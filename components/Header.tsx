@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function Header() {
   return (
@@ -21,7 +20,6 @@ export default function Header() {
           <Link href="#contact" className="px-3 py-2 text-sm text-foreground/80 hover:text-foreground">
             Contact
           </Link>
-          <ThemeToggle />
         </nav>
       </div>
     </header>
