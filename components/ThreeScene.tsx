@@ -30,12 +30,17 @@ function BubbleMaterial() {
   );
 }
 
-function BubblePortrait() {
+type BubblePortraitProps = {
+  onFadeChange?: (fade: number) => void;
+};
+
+function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
   const groupRef = useRef<THREE.Group>(null);
   const target = useRef({ rx: 0, ry: 0, tz: 0 });
   const shapesRef = useRef<THREE.Group>(null);
   const timeRef = useRef(0);
   const fadeRef = useRef(1);
+  const prevFadeRef = useRef(1);
   const { camera, size } = useThree();
   const mouseNDC = useRef(new THREE.Vector2());
   const mouseWorld = useRef(new THREE.Vector3());
@@ -115,6 +120,10 @@ function BubblePortrait() {
     if (shapesRef.current) {
       // Apply scroll fade to shape groups (scale down and hide)
       const fade = THREE.MathUtils.clamp(fadeRef.current, 0, 1);
+      if (onFadeChange && Math.abs(fade - prevFadeRef.current) > 0.001) {
+        prevFadeRef.current = fade;
+        onFadeChange(fade);
+      }
       const targetScale = Math.max(0.001, fade);
       const sG = THREE.MathUtils.damp(shapesRef.current.scale.x, targetScale, 8, delta);
       shapesRef.current.scale.setScalar(sG);
@@ -216,7 +225,11 @@ function BubblePortrait() {
   );
 }
 
-export default function ThreeScene() {
+type ThreeSceneProps = {
+  onFadeChange?: (fade: number) => void;
+};
+
+export default function ThreeScene({ onFadeChange }: ThreeSceneProps) {
   return (
     <div className="w-full h-[100svh]">
       <Canvas shadows camera={{ position: [0, 0, 6], fov: 35 }}>
@@ -224,7 +237,7 @@ export default function ThreeScene() {
         <directionalLight position={[5, 5, 5]} intensity={0.8} castShadow />
         <Suspense fallback={null}>
           <Environment preset="studio" />
-          <BubblePortrait />
+          <BubblePortrait onFadeChange={onFadeChange} />
         </Suspense>
         {/* Controls removed to make card static (no dragging) */}
       </Canvas>
