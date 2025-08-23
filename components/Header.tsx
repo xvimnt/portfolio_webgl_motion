@@ -15,10 +15,6 @@ export default function Header() {
             <Image src="/signature.svg" alt="Signature" width={200} height={60} className="h-20 w-auto" />
             <span className="sr-only">Home</span>
           </Link>
-          <p className="hidden md:block text-black dark:text-black text-base md:text-lg lg:text-xl leading-tight font-medium">
-            <span className="block">Frontend Developer & UI/UX Designer</span>
-            <span className="block">building delightful, high‑performance interfaces.</span>
-          </p>
         </div>
 
         {/* Right: actions */}
@@ -27,25 +23,22 @@ export default function Header() {
             <Link href="mailto:hello@example.com" aria-label="Let's talk">
               <Button
                 size="lg"
-                variant="ghost"
-                className="group rounded-full px-6 transition-colors bg-white/50 hover:bg-white/60 text-black ring-1 ring-white/30 dark:bg-white/10 dark:hover:bg-white/20 dark:text-black"
+                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-purple-600"
               >
-                <span className="inline-flex overflow-hidden w-0 group-hover:w-5 transition-all duration-200 ease-out">
+                <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
                   <Mail className="size-5" />
                 </span>
-                <span className="ml-0 group-hover:ml-3 transition-all duration-200 ease-out">Let&apos;s Talk</span>
+                <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out">Let&apos;s Talk</span>
               </Button>
             </Link>
             <Button
-              size="lg"
-              variant="outline"
-              className="group rounded-full px-6 transition-colors bg-white/40 hover:bg-white/50 dark:bg-white/5 dark:hover:bg-white/10 border-white/20 text-black dark:text-black"
-              aria-label="Open menu"
-            >
-              <span className="inline-flex overflow-hidden w-0 group-hover:w-5 transition-all duration-200 ease-out">
+                size="lg"
+                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-purple-600"
+              >
+              <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
                 <MenuIcon className="size-5" />
               </span>
-              <span className="ml-0 group-hover:ml-3 transition-all duration-200 ease-out">Menu</span>
+              <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out">Menu</span>
             </Button>
           </div>
         </div>
