@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, MeshTransmissionMaterial } from "@react-three/drei";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -33,10 +33,16 @@ function BubbleMaterial() {
 function BubblePortrait() {
   const groupRef = useRef<THREE.Group>(null);
   const target = useRef({ rx: 0, ry: 0, tz: 0 });
-  const reveal = useRef(0);
-  const secondBubbleRef = useRef<THREE.Group>(null);
   const shapesRef = useRef<THREE.Group>(null);
   const timeRef = useRef(0);
+  const fadeRef = useRef(1);
+  const { camera, size } = useThree();
+  const mouseNDC = useRef(new THREE.Vector2());
+  const mouseWorld = useRef(new THREE.Vector3());
+  const mouseWorldPrev = useRef(new THREE.Vector3());
+  const mouseVel = useRef(new THREE.Vector3());
+  const raycaster = useRef(new THREE.Raycaster());
+  const intersectPlane = useRef(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0));
 
   useEffect(() => {
     const main = document.querySelector("main");
@@ -48,16 +54,18 @@ function BubblePortrait() {
       const y = (scroller instanceof Window)
         ? window.scrollY
         : (scroller as HTMLElement).scrollTop;
-      const p = Math.max(0, Math.min(1.5, y / h));
+      const p = Math.max(0, Math.min(1, y / Math.max(1, h)));
+      // 1 at top, 0 after ~1 viewport of scroll
+      fadeRef.current = 1 - p;
       target.current.ry = p * 0.35;
       target.current.rx = -p * 0.12;
       target.current.tz = -p * 0.25;
-      // Reveal starts after ~1/2 screen scroll, fully visible by ~1 screen
-      reveal.current = Math.max(0, Math.min(1, (p - 0.5) / 0.5));
+      // Update scene tilt and depth on scroll
     };
     onScroll();
-    scroller.addEventListener("scroll", onScroll as any, { passive: true } as any);
-    return () => scroller.removeEventListener("scroll", onScroll as any);
+    const targetEl = (scroller instanceof Window) ? window : (scroller as HTMLElement);
+    targetEl.addEventListener("scroll", onScroll, { passive: true });
+    return () => targetEl.removeEventListener("scroll", onScroll);
   }, []);
 
   // Initialize base positions and motion parameters for floating shapes
@@ -69,8 +77,22 @@ function BubblePortrait() {
       child.userData.speed = 0.4 + 0.25 * (1 + Math.sin(i * 1.37));
       child.userData.amp = new THREE.Vector2(0.8 + (i % 3) * 0.25, 0.6 + ((i + 1) % 4) * 0.2);
       child.userData.phase = i * 0.9;
+      child.userData.vel = new THREE.Vector3();
     });
   }, []);
+
+  // Mouse tracking: convert screen coords -> NDC -> world on z=0 plane
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      const x = (e.clientX / Math.max(1, size.width)) * 2 - 1;
+      const y = -(e.clientY / Math.max(1, size.height)) * 2 + 1;
+      mouseNDC.current.set(x, y);
+      raycaster.current.setFromCamera(mouseNDC.current, camera);
+      raycaster.current.ray.intersectPlane(intersectPlane.current, mouseWorld.current);
+    };
+    window.addEventListener("mousemove", onMove, { passive: true });
+    return () => window.removeEventListener("mousemove", onMove);
+  }, [camera, size.width, size.height]);
 
   useFrame((_, delta) => {
     timeRef.current += delta;
@@ -80,26 +102,31 @@ function BubblePortrait() {
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, target.current.rx, 4, delta);
     g.position.z = THREE.MathUtils.damp(g.position.z, target.current.tz, 4, delta);
 
+    // Update mouse velocity in world space (units per second)
+    mouseVel.current.copy(mouseWorld.current).sub(mouseWorldPrev.current);
+    if (delta > 0) mouseVel.current.multiplyScalar(1 / Math.max(1e-4, delta));
+    mouseWorldPrev.current.copy(mouseWorld.current);
+
     // No text overlay fade for the first bubble; keep only scaling/position animations
 
-    // Animate second bubble entrance
-    const r = reveal.current;
-    const secondTargetScale = THREE.MathUtils.clamp(r, 0.001, 1); // grow from ~0 to 1
-    if (secondBubbleRef.current) {
-      const s2 = THREE.MathUtils.damp(secondBubbleRef.current.scale.x, secondTargetScale, 6, delta);
-      secondBubbleRef.current.scale.setScalar(s2);
-      // Slide from right to center
-      const targetX = THREE.MathUtils.lerp(2.6, 0, r);
-      secondBubbleRef.current.position.x = THREE.MathUtils.damp(secondBubbleRef.current.position.x, targetX, 6, delta);
-    }
+    // No second bubble; only decorative shapes remain
 
     // Subtle rotation for decorative shapes
     if (shapesRef.current) {
+      // Apply scroll fade to shape groups (scale down and hide)
+      const fade = THREE.MathUtils.clamp(fadeRef.current, 0, 1);
+      const targetScale = Math.max(0.001, fade);
+      const sG = THREE.MathUtils.damp(shapesRef.current.scale.x, targetScale, 8, delta);
+      shapesRef.current.scale.setScalar(sG);
+      shapesRef.current.visible = sG > 0.01;
+      
       shapesRef.current.rotation.y += delta * 0.05;
       shapesRef.current.rotation.x += delta * 0.02;
 
       // Per-shape floating motion
       const t = timeRef.current;
+      const ray = raycaster.current.ray;
+      const hasDepth = Math.abs(ray.direction.z) > 1e-5;
       shapesRef.current.children.forEach((child, i) => {
         const base: THREE.Vector3 = child.userData.base ?? child.position.clone();
         const speed: number = child.userData.speed ?? 0.5;
@@ -112,6 +139,42 @@ function BubblePortrait() {
         child.position.x = THREE.MathUtils.damp(child.position.x, tx, 3, delta);
         child.position.y = THREE.MathUtils.damp(child.position.y, ty, 3, delta);
         child.position.z = THREE.MathUtils.damp(child.position.z, tz, 3, delta);
+
+        // Mouse repulsion effect (velocity-aware, depth-aware)
+        const vel: THREE.Vector3 = child.userData.vel ?? (child.userData.vel = new THREE.Vector3());
+        // Compute mouse position at this child's z-depth along the camera ray
+        let mouseAtDepth = mouseWorld.current;
+        if (hasDepth) {
+          const tDepth = (child.position.z - ray.origin.z) / ray.direction.z;
+          mouseAtDepth = new THREE.Vector3().copy(ray.origin).addScaledVector(ray.direction, tDepth);
+        }
+        const toMouse = new THREE.Vector3().subVectors(child.position, mouseAtDepth);
+        const d = toMouse.length();
+        const radius = 1.6 + (i % 3) * 0.35; // larger influence radius per-shape
+        if (d < radius && d > 0.0001) {
+          const baseStrength = 4.2; // stronger base push
+          const speedBoost = THREE.MathUtils.clamp(mouseVel.current.length() * 0.03, 0, 4.0);
+          const strength = baseStrength + speedBoost; // stronger when mouse moves fast
+          const falloff = 1 - d / radius;
+          const dir = toMouse.normalize();
+          // Primary radial push away from mouse
+          vel.addScaledVector(dir, strength * falloff * delta);
+          // Extra push opposite to mouse motion for snappier reaction
+          const antiMouseMotion = new THREE.Vector3().copy(mouseVel.current).multiplyScalar(-0.003 * falloff * delta);
+          vel.add(antiMouseMotion);
+          // Lower damping when inside radius for quicker escape
+          vel.multiplyScalar(0.82);
+        } else {
+          // Normal damping when far from cursor
+          vel.multiplyScalar(0.90);
+        }
+        // Clamp velocity to avoid excessively large speeds
+        const maxSpeed = 2.5;
+        if (vel.lengthSq() > maxSpeed * maxSpeed) {
+          vel.setLength(maxSpeed);
+        }
+        child.position.add(vel);
+
         // Gentle self-rotation
         child.rotation.y += delta * 0.2 * Math.sign(Math.sin(phase));
         child.rotation.x += delta * 0.07 * Math.sign(Math.cos(phase));
@@ -147,18 +210,6 @@ function BubblePortrait() {
         <mesh position={[2.2, -2.0, -0.5]} rotation={[0.25, -0.1, 0.25]} castShadow receiveShadow>
           <torusKnotGeometry args={[0.5, 0.09, 120, 18]} />
           <BubbleMaterial />
-        </mesh>
-      </group>
-      {/* Second bubble group (appears and slides in on scroll) */}
-      <group ref={secondBubbleRef} position={[2.6, 0, 0]} scale={[0.001, 0.001, 0.001]}>
-        <mesh castShadow receiveShadow>
-          <sphereGeometry args={[1.1, 64, 64]} />
-          <BubbleMaterial />
-        </mesh>
-        <mesh rotation={[0, Math.PI, 0]}>
-          <sphereGeometry args={[1.0, 64, 64]} />
-          {/* Placeholder inner material for second bubble; can be replaced with another texture */}
-          <meshStandardMaterial color="#d1d5db" roughness={0.5} metalness={0} envMapIntensity={0.6} />
         </mesh>
       </group>
     </group>
