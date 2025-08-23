@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { animate, spring } from "@motionone/dom";
 import ThreeScene from "@/components/ThreeScene";
+import { Button } from "@/components/ui/button";
 
 export default function Hero() {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -44,18 +45,12 @@ export default function Hero() {
             I build delightful, high-performance interfaces with motion and 3D. Next.js, Tailwind, Motion One, and React Three Fiber.
           </p>
           <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href="#projects"
-              className="inline-flex items-center rounded-md bg-foreground text-background px-4 py-2 text-sm font-medium hover:bg-foreground/90 transition-colors"
-            >
-              View Projects
-            </a>
-            <a
-              href="#contact"
-              className="inline-flex items-center rounded-md border border-foreground/20 px-4 py-2 text-sm hover:bg-foreground/5 transition-colors"
-            >
-              Contact Me
-            </a>
+            <Button asChild>
+              <a href="#projects">View Projects</a>
+            </Button>
+            <Button variant="outline" asChild>
+              <a href="#contact">Contact Me</a>
+            </Button>
           </div>
         </div>
         <div className="flex justify-center md:justify-end">
