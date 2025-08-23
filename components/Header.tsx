@@ -7,7 +7,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 w-full backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-foreground/10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 flex items-center justify-between">
         <Link href="/" className="font-semibold tracking-tight">
-          <span className="text-base">Your Name</span>
+          <span className="text-base">Javier Monterroso</span>
           <span className="sr-only">Home</span>
         </Link>
         <nav className="flex items-center gap-2">

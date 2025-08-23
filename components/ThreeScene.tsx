@@ -1,16 +1,9 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Float, Environment } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Environment, Html, RoundedBox, Edges } from "@react-three/drei";
+import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
-
-const SHAPES: Array<"icosa" | "torusKnot" | "dodeca" | "sphere"> = [
-  "icosa",
-  "torusKnot",
-  "dodeca",
-  "sphere",
-];
 
 function GlassMaterial() {
   const materialRef = useRef<THREE.MeshPhysicalMaterial>(null!);
@@ -19,9 +12,9 @@ function GlassMaterial() {
     // Glassy, translucent material
     <meshPhysicalMaterial
       ref={materialRef}
-      transmission={1}
-      thickness={1.2}
-      roughness={0.1}
+      transmission={0.9}
+      thickness={1.4}
+      roughness={0.2}
       metalness={0}
       reflectivity={0.6}
       clearcoat={0.6}
@@ -29,79 +22,83 @@ function GlassMaterial() {
       ior={1.2}
       color="#ffffff"
       attenuationColor="#a78bfa" // violet tint
-      attenuationDistance={2.5}
+      attenuationDistance={1.5}
       envMapIntensity={1.2}
     />
   );
 }
 
-function GeometryByType({ type }: { type: (typeof SHAPES)[number] }) {
-  switch (type) {
-    case "torusKnot":
-      return <torusKnotGeometry args={[0.9, 0.25, 200, 24]} />;
-    case "dodeca":
-      return <dodecahedronGeometry args={[1.05, 0]} />;
-    case "sphere":
-      return <sphereGeometry args={[1.05, 64, 64]} />;
-    default:
-      return <icosahedronGeometry args={[1.05, 0]} />;
-  }
-}
+function CardGroup() {
+  const groupRef = useRef<THREE.Group>(null);
+  const target = useRef({ rx: 0, ry: 0, tz: 0 });
 
-function FloatingGlass() {
-  const [shapeIndex, setShapeIndex] = useState(0);
-  const [scale, setScale] = useState(1);
-  const targetScale = useRef(1);
-  const key = useMemo(() => SHAPES[shapeIndex], [shapeIndex]);
-
-  // Cycle shape every 4 seconds
   useEffect(() => {
-    const id = setInterval(() => {
-      // scale down a bit before swap, then back up
-      targetScale.current = 0.85;
-      setTimeout(() => {
-        setShapeIndex((i) => (i + 1) % SHAPES.length);
-        targetScale.current = 1;
-      }, 200);
-    }, 4000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Simple easing for scale without extra libs
-  useEffect(() => {
-    let raf = 0;
-    const ease = () => {
-      setScale((s) => {
-        const next = s + (targetScale.current - s) * 0.12; // lerp
-        return Math.abs(next - targetScale.current) < 0.002 ? targetScale.current : next;
-      });
-      raf = requestAnimationFrame(ease);
+    const main = document.querySelector("main");
+    const scroller: HTMLElement | Window = (main as HTMLElement) || window;
+    const onScroll = () => {
+      const h = (scroller instanceof Window)
+        ? window.innerHeight || 1
+        : (scroller as HTMLElement).clientHeight || 1;
+      const y = (scroller instanceof Window)
+        ? window.scrollY
+        : (scroller as HTMLElement).scrollTop;
+      const p = Math.max(0, Math.min(1.5, y / h));
+      target.current.ry = p * 0.35;
+      target.current.rx = -p * 0.12;
+      target.current.tz = -p * 0.25;
     };
-    raf = requestAnimationFrame(ease);
-    return () => cancelAnimationFrame(raf);
+    onScroll();
+    scroller.addEventListener("scroll", onScroll as any, { passive: true } as any);
+    return () => scroller.removeEventListener("scroll", onScroll as any);
   }, []);
+
+  useFrame((_, delta) => {
+    const g = groupRef.current;
+    if (!g) return;
+    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, target.current.ry, 4, delta);
+    g.rotation.x = THREE.MathUtils.damp(g.rotation.x, target.current.rx, 4, delta);
+    g.position.z = THREE.MathUtils.damp(g.position.z, target.current.tz, 4, delta);
+  });
 
   return (
-    <Float speed={1.1} rotationIntensity={1.1} floatIntensity={1.4}>
-      <mesh key={key} castShadow receiveShadow scale={scale}>
-        <GeometryByType type={SHAPES[shapeIndex]} />
+    <group ref={groupRef}>
+      <RoundedBox args={[3.2, 1.9, 0.12]} radius={0.16} smoothness={6} castShadow receiveShadow>
         <GlassMaterial />
-      </mesh>
-    </Float>
+        <Edges scale={1.002} threshold={15} color="#ffffff" />
+      </RoundedBox>
+      <Html center transform distanceFactor={1.7}>
+        <div className="pointer-events-none select-none text-center max-w-[520px] px-6">
+          <div className="mx-auto mb-4 h-20 w-20 md:h-24 md:w-24 rounded-full ring-2 ring-white/60 shadow-sm overflow-hidden">
+            <img
+              src="/photos/1.jpeg"
+              alt="Profile photo"
+              className="h-full w-full object-cover"
+              draggable={false}
+            />
+          </div>
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">
+            Frontend Developer & UI/UX Designer
+          </h2>
+          <p className="mt-3 text-sm md:text-base text-foreground/80">
+            I build delightful, high-performance interfaces with motion and 3D. Next.js, Tailwind, Motion One, and React Three Fiber.
+          </p>
+        </div>
+      </Html>
+    </group>
   );
 }
 
 export default function ThreeScene() {
   return (
-    <div className="h-[340px] w-[340px] md:h-[520px] md:w-[520px]">
-      <Canvas shadows camera={{ position: [3.4, 3.2, 3.4], fov: 50 }}>
-        <ambientLight intensity={0.3} />
-        <directionalLight position={[5, 5, 5]} intensity={1} castShadow />
+    <div className="h-[420px] w-[420px] md:h-[680px] md:w-[680px]">
+      <Canvas shadows camera={{ position: [0, 0, 6], fov: 35 }}>
+        <ambientLight intensity={0.6} />
+        <directionalLight position={[5, 5, 5]} intensity={0.8} castShadow />
         <Suspense fallback={null}>
           <Environment preset="studio" />
-          <FloatingGlass />
+          <CardGroup />
         </Suspense>
-        <OrbitControls enablePan={false} enableZoom={false} autoRotate autoRotateSpeed={0.8} />
+        {/* Controls removed to make card static (no dragging) */}
       </Canvas>
     </div>
   );

@@ -39,23 +39,7 @@ export default function Hero() {
     <section className="relative overflow-hidden min-h-[100svh] py-16 sm:py-24 flex items-center">
       <HeroGradientMesh />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-        <div>
-          <h1 ref={titleRef} className="text-4xl sm:text-5xl font-bold tracking-tight">
-            Frontend Developer & UI/UX Designer
-          </h1>
-          <p ref={subtitleRef} className="mt-4 text-lg text-foreground/80">
-            I build delightful, high-performance interfaces with motion and 3D. Next.js, Tailwind, Motion One, and React Three Fiber.
-          </p>
-          <div ref={ctaRef} className="mt-8 flex flex-wrap items-center gap-3">
-            <Button asChild>
-              <a href="#projects">View Projects</a>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href="#contact">Contact Me</a>
-            </Button>
-          </div>
-        </div>
-        <div className="flex justify-center md:justify-end">
+        <div className="flex justify-center md:justify-center md:col-span-2">
           <ThreeScene />
         </div>
       </div>
