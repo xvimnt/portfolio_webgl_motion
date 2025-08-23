@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { animate, spring } from "@motionone/dom";
 import ThreeScene from "@/components/ThreeScene";
 import { Button } from "@/components/ui/button";
+import HeroGradientMesh from "@/components/HeroGradientMesh";
 
 export default function Hero() {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -35,7 +36,8 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden py-16 sm:py-24">
+    <section className="relative overflow-hidden min-h-[100svh] py-16 sm:py-24 flex items-center">
+      <HeroGradientMesh />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
         <div>
           <h1 ref={titleRef} className="text-4xl sm:text-5xl font-bold tracking-tight">
