@@ -8,7 +8,7 @@ import { Mail, Menu as MenuIcon } from "lucide-react";
 export default function Header() {
   return (
     <header className="sticky top-8 z-50 w-full bg-transparent">
-      <div className="mx-auto max-w-6xl p-2 sm:p-6 flex items-center justify-between gap-6 rounded-2xl backdrop-blur-xl bg-white/5 dark:bg-white/5 ring-1 ring-white/15 dark:ring-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.03)] supports-[backdrop-filter]:bg-white/5 supports-[backdrop-filter]:backdrop-blur-xl">
+      <div className="mx-auto w-[90vw] max-w-7xl p-2 sm:p-6 flex items-center justify-between gap-6 rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm">
         {/* Left: signature + description */}
         <div className="flex items-center gap-3 min-w-0">
           <Link href="/" className="font-semibold tracking-tight flex items-center shrink-0">
