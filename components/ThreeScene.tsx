@@ -108,7 +108,7 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
 
     // Subtle rotation for decorative shapes
     if (shapesRef.current) {
-      // Apply scroll fade to shape groups (scale down and hide)
+      // Apply scroll fade to the hero shape (scale down and hide)
       const fade = THREE.MathUtils.clamp(fadeRef.current, 0, 1);
       if (onFadeChange && Math.abs(fade - prevFadeRef.current) > 0.001) {
         prevFadeRef.current = fade;
@@ -118,96 +118,31 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
       const sG = THREE.MathUtils.damp(shapesRef.current.scale.x, targetScale, 8, delta);
       shapesRef.current.scale.setScalar(sG);
       shapesRef.current.visible = sG > 0.01;
-      
-      shapesRef.current.rotation.y += delta * 0.05;
-      shapesRef.current.rotation.x += delta * 0.02;
 
-      // Per-shape floating motion
-      const t = timeRef.current;
-      const ray = raycaster.current.ray;
-      const hasDepth = Math.abs(ray.direction.z) > 1e-5;
-      shapesRef.current.children.forEach((child, i) => {
-        const base: THREE.Vector3 = child.userData.base ?? child.position.clone();
-        const speed: number = child.userData.speed ?? 0.5;
-        const amp: THREE.Vector2 = child.userData.amp ?? new THREE.Vector2(0.8, 0.6);
-        const phase: number = child.userData.phase ?? 0;
-        const tx = base.x + Math.sin(t * speed + phase) * amp.x * 1.2;
-        const ty = base.y + Math.cos(t * (speed * 0.9) + phase) * amp.y * 1.2;
-        const tz = base.z + Math.sin(t * (speed * 0.6) + phase) * 0.3;
-        // Damp towards target positions for smoothness
+      // Gentle group rotation
+      shapesRef.current.rotation.y += delta * 0.25;
+      shapesRef.current.rotation.x += delta * 0.08;
+
+      // Single child gentle bobbing around center
+      const child = shapesRef.current.children[0];
+      if (child) {
+        const t = timeRef.current;
+        const tx = Math.sin(t * 0.35) * 0.35;
+        const ty = Math.cos(t * 0.28) * 0.28;
+        const tz = Math.sin(t * 0.22) * 0.15;
         child.position.x = THREE.MathUtils.damp(child.position.x, tx, 3, delta);
         child.position.y = THREE.MathUtils.damp(child.position.y, ty, 3, delta);
         child.position.z = THREE.MathUtils.damp(child.position.z, tz, 3, delta);
-
-        // Mouse repulsion effect (velocity-aware, depth-aware)
-        const vel: THREE.Vector3 = child.userData.vel ?? (child.userData.vel = new THREE.Vector3());
-        // Compute mouse position at this child's z-depth along the camera ray
-        let mouseAtDepth = mouseWorld.current;
-        if (hasDepth) {
-          const tDepth = (child.position.z - ray.origin.z) / ray.direction.z;
-          mouseAtDepth = new THREE.Vector3().copy(ray.origin).addScaledVector(ray.direction, tDepth);
-        }
-        const toMouse = new THREE.Vector3().subVectors(child.position, mouseAtDepth);
-        const d = toMouse.length();
-        const radius = 1.6 + (i % 3) * 0.35; // larger influence radius per-shape
-        if (d < radius && d > 0.0001) {
-          const baseStrength = 4.2; // stronger base push
-          const speedBoost = THREE.MathUtils.clamp(mouseVel.current.length() * 0.03, 0, 4.0);
-          const strength = baseStrength + speedBoost; // stronger when mouse moves fast
-          const falloff = 1 - d / radius;
-          const dir = toMouse.normalize();
-          // Primary radial push away from mouse
-          vel.addScaledVector(dir, strength * falloff * delta);
-          // Extra push opposite to mouse motion for snappier reaction
-          const antiMouseMotion = new THREE.Vector3().copy(mouseVel.current).multiplyScalar(-0.003 * falloff * delta);
-          vel.add(antiMouseMotion);
-          // Lower damping when inside radius for quicker escape
-          vel.multiplyScalar(0.82);
-        } else {
-          // Normal damping when far from cursor
-          vel.multiplyScalar(0.90);
-        }
-        // Clamp velocity to avoid excessively large speeds
-        const maxSpeed = 2.5;
-        if (vel.lengthSq() > maxSpeed * maxSpeed) {
-          vel.setLength(maxSpeed);
-        }
-        child.position.add(vel);
-
-        // Gentle self-rotation
-        child.rotation.y += delta * 0.2 * Math.sign(Math.sin(phase));
-        child.rotation.x += delta * 0.07 * Math.sign(Math.cos(phase));
-      });
+      }
     }
   });
 
   return (
     <group ref={groupRef}>
-      {/* Decorative glassmorphism shapes floating around the photo */}
+      {/* Single central hero shape */}
       <group ref={shapesRef}>
-        {/* Scatter a set of shapes across a wide area */}
-        <mesh position={[-4.2, 1.2, -0.8]} rotation={[0.5, 0.2, 0.1]}>
-          <torusGeometry args={[0.9, 0.14, 64, 96]} />
-          <BubbleMaterial />
-        </mesh>
-        <mesh position={[3.6, -0.6, 0.2]} rotation={[0.2, 0.8, -0.3]}>
-          <icosahedronGeometry args={[0.7, 2]} />
-          <BubbleMaterial />
-        </mesh>
-        <mesh position={[-1.2, 2.4, -0.6]} rotation={[0.3, -0.5, 0.2]}>
-          <torusKnotGeometry args={[0.55, 0.1, 160, 24]} />
-          <BubbleMaterial />
-        </mesh>
-        <mesh position={[1.4, 1.8, -0.2]} rotation={[0.1, 0.3, 0.2]}>
-          <torusGeometry args={[0.6, 0.12, 64, 96]} />
-          <BubbleMaterial />
-        </mesh>
-        <mesh position={[-3.8, -1.4, 0]} rotation={[0.2, -0.3, 0.1]}>
-          <icosahedronGeometry args={[0.55, 1]} />
-          <BubbleMaterial />
-        </mesh>
-        <mesh position={[2.2, -2.0, -0.5]} rotation={[0.25, -0.1, 0.25]}>
-          <torusKnotGeometry args={[0.5, 0.09, 120, 18]} />
+        <mesh position={[0, 0, 0]} rotation={[0.2, 0.3, 0]}>
+          <torusKnotGeometry args={[1.0, 0.18, 220, 28]} />
           <BubbleMaterial />
         </mesh>
       </group>
@@ -221,10 +156,10 @@ type ThreeSceneProps = {
 
 export default function ThreeScene({ onFadeChange }: ThreeSceneProps) {
   return (
-    <div className="w-full h-[100svh] bg-[#0b0d10]">
+    <div className="w-full h-[100svh] bg-white">
       <Canvas shadows={false} camera={{ position: [0, 0, 6], fov: 35 }} onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.1;
-        gl.setClearColor(new THREE.Color('#0b0d10'), 1);
+        gl.setClearColor(new THREE.Color('#ffffff'), 1);
       }}>
         {/* No in-scene lights; illumination comes from Environment and background */}
         <Suspense fallback={null}>

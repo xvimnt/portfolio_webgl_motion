@@ -27,7 +27,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
   // Container is pointer-events-auto so the content is interactive when visible
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"
+      className="pointer-events-none mt-18 absolute inset-0 z-40 flex items-center justify-center"
       aria-hidden={p < 0.01}
     >
       <div className="w-[90vw] max-w-7xl grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
@@ -83,7 +83,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
           <div className="grid grid-rows-3 gap-4 md:gap-6 h-[80vh] md:h-[70vh]">
             {/* Unit 2: Left bottom (Photo) */}
             <div
-              className="row-span-2 rounded-2xl overflow-hidden ring-1 ring-black/5 shadow-sm h-full will-change-transform transform-gpu"
+              className="row-span-2 rounded-2xl overflow-hidden backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm h-full will-change-transform transform-gpu"
               style={{
                 transform: `translateX(${fromRightX(unitProgress(1))}vw)`,
                 opacity: unitProgress(1),

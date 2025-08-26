@@ -14,8 +14,10 @@ function makeRadialTexture(color: string, size = 256) {
   const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
   // Center strong color, fade to transparent at edges
   grad.addColorStop(0, `${color}`);
-  // Use transparent black at the edge to avoid white halos on dark backgrounds
-  grad.addColorStop(1, "rgba(0,0,0,0)");
+  // Keep strong color through most of the radius for visibility on white
+  grad.addColorStop(0.6, `${color}`);
+  // Use transparent white at the edge to blend cleanly on white backgrounds
+  grad.addColorStop(1, "rgba(255,255,255,0)");
 
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -47,7 +49,8 @@ export default function ThreeGradientBackground() {
         map: makeRadialTexture(c, 256),
         depthWrite: false,
         depthTest: false,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
+        transparent: true,
         toneMapped: false,
       })
     );
@@ -69,7 +72,7 @@ export default function ThreeGradientBackground() {
       s.position.x = Math.sin(t * speed + i) * amp + (i === 0 ? -6 : i === 1 ? 6 : 3);
       s.position.y = Math.cos(t * (speed * 0.9) + i * 1.3) * (amp * 0.5) + (i === 2 ? -3 : i === 1 ? 3.5 : 4.0);
       // Optional subtle pulse
-      const base = 9 + i * 1.8;
+      const base = 6 + i * 1.2;
       const pulse = 1 + Math.sin(t * (0.18 + i * 0.06)) * 0.05;
       s.scale.setScalar(base * pulse);
     });
@@ -84,7 +87,7 @@ export default function ThreeGradientBackground() {
             if (el) sprites.current[i] = el;
           }}
           material={mat}
-          scale={[20 + i * 4.0, 20 + i * 4.0, 1]}
+          scale={[14 + i * 3.0, 14 + i * 3.0, 1]}
           position={[
             i === 0 ? -8 : i === 1 ? 8 : 3.5,
             i === 2 ? -2.5 : i === 1 ? 3 : 4,
