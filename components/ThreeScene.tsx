@@ -1,9 +1,10 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, MeshTransmissionMaterial } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
+import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import ThreeGradientBackground from "@/components/ThreeGradientBackground";
-import { Suspense, useRef, useEffect } from "react";
+import { Suspense, useRef, useEffect, useMemo } from "react";
 import * as THREE from "three";
 
 function BubbleMaterial() {
@@ -63,18 +64,58 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
     return () => targetEl.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Initialize base positions and motion parameters for floating shapes
+  // Instanced scatter setup (particles over a surface)
+  const count = 1200;
+  const instRef = useRef<THREE.InstancedMesh | null>(null);
+  const agesRef = useRef<Float32Array>(new Float32Array(count));
+  const scalesRef = useRef<Float32Array>(new Float32Array(count));
+  const dummy = useRef(new THREE.Object3D());
+  const samplerRef = useRef<MeshSurfaceSampler | null>(null);
+  const _position = useRef(new THREE.Vector3());
+  const _normal = useRef(new THREE.Vector3());
+  const _scale = useRef(new THREE.Vector3());
+
+  // Surface to sample: torus knot (centered hero), non-indexed
+  const surfaceGeom = useMemo(() => new THREE.TorusKnotGeometry(1.8, 0.55, 160, 24).toNonIndexed(), []);
+  const particleGeom = useMemo(() => new THREE.SphereGeometry(0.06, 12, 12), []);
+  const particleMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, vertexColors: true }), []);
+
   useEffect(() => {
-    if (!shapesRef.current) return;
-    shapesRef.current.children.forEach((child, i) => {
-      // Store base position and motion params in userData
-      child.userData.base = child.position.clone();
-      child.userData.speed = 0.4 + 0.25 * (1 + Math.sin(i * 1.37));
-      child.userData.amp = new THREE.Vector2(0.8 + (i % 3) * 0.25, 0.6 + ((i + 1) % 4) * 0.2);
-      child.userData.phase = i * 0.9;
-      child.userData.vel = new THREE.Vector3();
-    });
-  }, []);
+    // Build sampler from the surface geometry
+    const surfaceMesh = new THREE.Mesh(surfaceGeom);
+    samplerRef.current = new MeshSurfaceSampler(surfaceMesh).build();
+
+    // Initialize ages, scales, colors, and matrices
+    const ages = agesRef.current;
+    const scales = scalesRef.current;
+    const inst = instRef.current;
+    if (!inst || !samplerRef.current) return;
+
+    const color = new THREE.Color();
+    const palette = [0xF20587, 0xF2D479, 0xF2C879, 0xF2B077, 0xF24405];
+
+    for (let i = 0; i < count; i++) {
+      ages[i] = Math.random();
+      // scale curve like example: faster grow/fade, more time at full size
+      const t = ages[i] > 0.5 ? 1 - ages[i] : ages[i];
+      const ease = ((n: number) => { n -= 1; return n * n * n + 1; })((t) * 2);
+      scales[i] = Math.abs(ease);
+
+      // random blossom-like colors
+      color.setHex(palette[Math.floor(Math.random() * palette.length)]);
+      inst.setColorAt(i, color);
+
+      // initial placement
+      samplerRef.current.sample(_position.current, _normal.current);
+      _normal.current.add(_position.current);
+      dummy.current.position.copy(_position.current);
+      dummy.current.scale.set(scales[i], scales[i], scales[i]);
+      dummy.current.lookAt(_normal.current);
+      dummy.current.updateMatrix();
+      inst.setMatrixAt(i, dummy.current.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  }, [surfaceGeom]);
 
   // Mouse tracking: convert screen coords -> NDC -> world on z=0 plane
   useEffect(() => {
@@ -119,32 +160,56 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
       shapesRef.current.scale.setScalar(sG);
       shapesRef.current.visible = sG > 0.01;
 
-      // Gentle group rotation
+      // Gentle group rotation and bobbing
       shapesRef.current.rotation.y += delta * 0.25;
       shapesRef.current.rotation.x += delta * 0.08;
+      const ty = Math.cos(timeRef.current * 0.28) * 0.15;
+      shapesRef.current.position.y = THREE.MathUtils.damp(shapesRef.current.position.y, ty, 3, delta);
 
-      // Single child gentle bobbing around center
-      const child = shapesRef.current.children[0];
-      if (child) {
-        const t = timeRef.current;
-        const tx = Math.sin(t * 0.35) * 0.35;
-        const ty = Math.cos(t * 0.28) * 0.28;
-        const tz = Math.sin(t * 0.22) * 0.15;
-        child.position.x = THREE.MathUtils.damp(child.position.x, tx, 3, delta);
-        child.position.y = THREE.MathUtils.damp(child.position.y, ty, 3, delta);
-        child.position.z = THREE.MathUtils.damp(child.position.z, tz, 3, delta);
+      // Animate instances: lifecycle and scaling
+      const inst = instRef.current;
+      const sampler = samplerRef.current;
+      if (inst && sampler) {
+        const ages = agesRef.current;
+        const scales = scalesRef.current;
+        for (let i = 0; i < count; i++) {
+          ages[i] += 0.005;
+          if (ages[i] >= 1) {
+            ages[i] = 0.001;
+            // resample new position
+            sampler.sample(_position.current, _normal.current);
+            _normal.current.add(_position.current);
+            dummy.current.position.copy(_position.current);
+            dummy.current.scale.set(0.001, 0.001, 0.001);
+            dummy.current.lookAt(_normal.current);
+            dummy.current.updateMatrix();
+            inst.setMatrixAt(i, dummy.current.matrix);
+            continue;
+          }
+
+          // update scale using easeOutCubic mirrored
+          const tNorm = ages[i] > 0.5 ? 1 - ages[i] : ages[i];
+          const ease = ((n: number) => { n -= 1; return n * n * n + 1; })((tNorm) * 2);
+          const prev = scales[i];
+          scales[i] = Math.abs(ease);
+          const s = scales[i] / Math.max(1e-5, prev || 1e-5);
+          _scale.current.set(s, s, s);
+
+          inst.getMatrixAt(i, dummy.current.matrix);
+          dummy.current.matrix.scale(_scale.current);
+          inst.setMatrixAt(i, dummy.current.matrix);
+        }
+        inst.instanceMatrix.needsUpdate = true;
       }
     }
   });
 
   return (
     <group ref={groupRef}>
-      {/* Single central hero shape */}
+      {/* Instanced scatter over a torus-knot surface */}
       <group ref={shapesRef}>
-        <mesh position={[0, 0, 0]} rotation={[0.2, 0.3, 0]}>
-          <torusKnotGeometry args={[1.0, 0.18, 220, 28]} />
-          <BubbleMaterial />
-        </mesh>
+        <instancedMesh ref={instRef} args={[particleGeom, particleMat, count]}>
+        </instancedMesh>
       </group>
     </group>
   );
