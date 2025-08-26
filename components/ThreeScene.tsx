@@ -2,30 +2,20 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, MeshTransmissionMaterial } from "@react-three/drei";
-import { Suspense, useEffect, useRef } from "react";
+import ThreeGradientBackground from "@/components/ThreeGradientBackground";
+import { Suspense, useRef, useEffect } from "react";
 import * as THREE from "three";
 
 function BubbleMaterial() {
+  // Unlit, constant color/brightness material
   return (
-    <MeshTransmissionMaterial
-      samples={8}
-      resolution={256}
-      transmission={1}
-      thickness={1.2}
-      roughness={0.08}
-      clearcoat={1}
-      clearcoatRoughness={0.12}
-      chromaticAberration={0.02}
-      anisotropicBlur={0.2}
-      distortion={0.05}
-      distortionScale={0.2}
-      temporalDistortion={0.05}
-      ior={1.25}
-      envMapIntensity={1.4}
-      color="#ffffff"
-      attenuationColor="#a78bfa"
-      attenuationDistance={2.0}
-      backside
+    <meshBasicMaterial
+      color="#f4f7fb"
+      opacity={0.85}
+      transparent
+      depthWrite
+      depthTest
+      toneMapped={false}
     />
   );
 }
@@ -196,27 +186,27 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
       {/* Decorative glassmorphism shapes floating around the photo */}
       <group ref={shapesRef}>
         {/* Scatter a set of shapes across a wide area */}
-        <mesh position={[-4.2, 1.2, -0.8]} rotation={[0.5, 0.2, 0.1]} castShadow receiveShadow>
+        <mesh position={[-4.2, 1.2, -0.8]} rotation={[0.5, 0.2, 0.1]}>
           <torusGeometry args={[0.9, 0.14, 64, 96]} />
           <BubbleMaterial />
         </mesh>
-        <mesh position={[3.6, -0.6, 0.2]} rotation={[0.2, 0.8, -0.3]} castShadow receiveShadow>
+        <mesh position={[3.6, -0.6, 0.2]} rotation={[0.2, 0.8, -0.3]}>
           <icosahedronGeometry args={[0.7, 2]} />
           <BubbleMaterial />
         </mesh>
-        <mesh position={[-1.2, 2.4, -0.6]} rotation={[0.3, -0.5, 0.2]} castShadow receiveShadow>
+        <mesh position={[-1.2, 2.4, -0.6]} rotation={[0.3, -0.5, 0.2]}>
           <torusKnotGeometry args={[0.55, 0.1, 160, 24]} />
           <BubbleMaterial />
         </mesh>
-        <mesh position={[1.4, 1.8, -0.2]} rotation={[0.1, 0.3, 0.2]} castShadow receiveShadow>
+        <mesh position={[1.4, 1.8, -0.2]} rotation={[0.1, 0.3, 0.2]}>
           <torusGeometry args={[0.6, 0.12, 64, 96]} />
           <BubbleMaterial />
         </mesh>
-        <mesh position={[-3.8, -1.4, 0]} rotation={[0.2, -0.3, 0.1]} castShadow receiveShadow>
+        <mesh position={[-3.8, -1.4, 0]} rotation={[0.2, -0.3, 0.1]}>
           <icosahedronGeometry args={[0.55, 1]} />
           <BubbleMaterial />
         </mesh>
-        <mesh position={[2.2, -2.0, -0.5]} rotation={[0.25, -0.1, 0.25]} castShadow receiveShadow>
+        <mesh position={[2.2, -2.0, -0.5]} rotation={[0.25, -0.1, 0.25]}>
           <torusKnotGeometry args={[0.5, 0.09, 120, 18]} />
           <BubbleMaterial />
         </mesh>
@@ -231,15 +221,19 @@ type ThreeSceneProps = {
 
 export default function ThreeScene({ onFadeChange }: ThreeSceneProps) {
   return (
-    <div className="w-full h-[100svh]">
-      <Canvas shadows camera={{ position: [0, 0, 6], fov: 35 }}>
-        <ambientLight intensity={0.6} />
-        <directionalLight position={[5, 5, 5]} intensity={0.8} castShadow />
+    <div className="w-full h-[100svh] bg-[#0b0d10]">
+      <Canvas shadows={false} camera={{ position: [0, 0, 6], fov: 35 }} onCreated={({ gl }) => {
+        gl.toneMappingExposure = 1.1;
+        gl.setClearColor(new THREE.Color('#0b0d10'), 1);
+      }}>
+        {/* No in-scene lights; illumination comes from Environment and background */}
         <Suspense fallback={null}>
-          <Environment preset="studio" />
+          {/* Neutral, soft environment to avoid harsh black/white swings on glass */}
+          <Environment preset="studio" blur={1.2} background={false} />
+          {/* Three.js gradient sprites background */}
+          <ThreeGradientBackground />
           <BubblePortrait onFadeChange={onFadeChange} />
         </Suspense>
-        {/* Controls removed to make card static (no dragging) */}
       </Canvas>
     </div>
   );

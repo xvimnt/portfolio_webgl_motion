@@ -23,7 +23,7 @@ export default function Header() {
             <Link href="mailto:hello@example.com" aria-label="Let's talk">
               <Button
                 size="lg"
-                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-purple-600"
+                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
                 <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
                   <Mail className="size-5" />
@@ -33,7 +33,7 @@ export default function Header() {
             </Link>
             <Button
                 size="lg"
-                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-purple-600"
+                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
               <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
                 <MenuIcon className="size-5" />

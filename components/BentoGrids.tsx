@@ -49,9 +49,9 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
                 I craft performant, delightful front‑ends with a focus on motion, clarity, and details.
               </p>
             </div>
-            {/* Unit 2: Left bottom (Recent Work) */}
+            {/* Unit 1: Right tall (Skills) */}
             <div
-              className="rounded-2xl overflow-hidden ring-1 ring-black/5 shadow-sm p-5 md:p-6 h-full will-change-transform transform-gpu"
+              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 h-full will-change-transform transform-gpu"
               style={{
                 transform: `translateX(${fromLeftX(unitProgress(2))}vw)`,
                 opacity: unitProgress(2),
@@ -81,7 +81,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
         {/* Right column */}
         <div className="pointer-events-auto">
           <div className="grid grid-rows-3 gap-4 md:gap-6 h-[80vh] md:h-[70vh]">
-            {/* Unit 1: Right tall (Skills) */}
+            {/* Unit 2: Left bottom (Photo) */}
             <div
               className="row-span-2 rounded-2xl overflow-hidden ring-1 ring-black/5 shadow-sm h-full will-change-transform transform-gpu"
               style={{
