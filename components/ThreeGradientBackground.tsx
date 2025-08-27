@@ -35,14 +35,14 @@ export default function ThreeGradientBackground() {
   const materials = useMemo(() => {
     // Colors inspired by previous mesh: violet, blue, warm light
     const colors = [
-      "rgba(95,107,107,1)",
-      "rgba(175,183,183,1)",
-      "rgba(174,216,203,1)",
-      "rgba(33,195,195,1)",
-      "rgba(33,195,195,1)",
-      "rgba(33,195,195,1)",
-      "rgba(33,195,195,1)",
-      "rgba(153,230,194,1)",
+      "rgba(51, 98, 119, 1)", // $paynes-gray
+      "rgba(142, 216, 212, 1)", // $tiffany-blue
+      "rgba(28, 54, 63, 1)", // $gunmetal
+      "rgba(103, 164, 161, 1)", // $verdigris
+      "rgba(212, 247, 251, 1)", // $light-cyan
+      "rgba(212, 247, 251, 1)", // $light-cyan
+      "rgba(212, 247, 251, 1)", // $light-cyan
+      "rgba(212, 247, 251, 1)", // $light-cyan
     ];
     return colors.map((c) =>
       new THREE.SpriteMaterial({

@@ -1,4 +1,5 @@
 import Hero from "@/components/Hero";
+import BackgroundAudio from "@/components/BackgroundAudio";
 
 export default function Home() {
   return (
@@ -9,6 +10,8 @@ export default function Home() {
           <Hero />
         </div>
       </section>
+      {/* Background audio with user-controlled playback */}
+      <BackgroundAudio />
     </main>
   );
 }
