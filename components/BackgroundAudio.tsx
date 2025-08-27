@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Music as MusicIcon } from "lucide-react";
+import { Music as MusicIcon, Minus, Loader2 } from "lucide-react";
 
 export default function BackgroundAudio() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -109,6 +109,7 @@ export default function BackgroundAudio() {
 
   // Inline header-styled button variant
     return (
+      <>
       <Button
         size="lg"
         onClick={toggle}
@@ -119,9 +120,38 @@ export default function BackgroundAudio() {
         <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
           <MusicIcon className="size-5" />
         </span>
-        <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out">
-          {ready ? (enabled ? "Music On" : "Music") : "Loading"}
+        <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out inline-flex items-center">
+          {!ready ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : enabled ? (
+            <span className="inline-flex items-end gap-1 h-5" aria-hidden="true">
+              <span className="eq-bar" style={{ animationDelay: "0ms" }} />
+              <span className="eq-bar" style={{ animationDelay: "150ms" }} />
+              <span className="eq-bar" style={{ animationDelay: "300ms" }} />
+              <span className="eq-bar" style={{ animationDelay: "450ms" }} />
+            </span>
+          ) : (
+            <Minus className="size-5" aria-hidden="true" />
+          )}
+          <span className="sr-only">
+            {!ready ? "Loading background music" : enabled ? "Background music is playing" : "Background music is off"}
+          </span>
         </span>
       </Button>
+      <style jsx>{`
+        .eq-bar {
+          width: 3px;
+          height: 6px;
+          background: currentColor;
+          border-radius: 2px;
+          display: inline-block;
+          animation: eq-bounce 1.1s infinite ease-in-out;
+        }
+        @keyframes eq-bounce {
+          0%, 100% { height: 6px; opacity: 0.7; }
+          50% { height: 18px; opacity: 1; }
+        }
+      `}</style>
+      </>
     );
 }
