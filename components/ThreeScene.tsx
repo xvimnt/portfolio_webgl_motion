@@ -78,7 +78,22 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
   // Surface to sample: torus knot (centered hero), non-indexed
   const surfaceGeom = useMemo(() => new THREE.TorusKnotGeometry(1.8, 0.55, 160, 24).toNonIndexed(), []);
   const particleGeom = useMemo(() => new THREE.SphereGeometry(0.06, 12, 12), []);
-  const particleMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, vertexColors: true }), []);
+  // Bright, fake-glass look using additive transparency to avoid darkness
+  const particleMat = useMemo(
+    () => new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xffffff),
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: false,
+      side: THREE.FrontSide,
+      dithering: true,
+    }),
+    []
+  );
+  // Constant bubble scale (small and consistent through time)
+  const CONST_SCALE = 0.12;
 
   useEffect(() => {
     // Build sampler from the surface geometry
@@ -91,25 +106,20 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
     const inst = instRef.current;
     if (!inst || !samplerRef.current) return;
 
-    const color = new THREE.Color();
-    const palette = [0xF20587, 0xF2D479, 0xF2C879, 0xF2B077, 0xF24405];
+    // No per-instance colors to keep glass clear
 
     for (let i = 0; i < count; i++) {
+      // Start with a constant scale for all bubbles
       ages[i] = Math.random();
-      // scale curve like example: faster grow/fade, more time at full size
-      const t = ages[i] > 0.5 ? 1 - ages[i] : ages[i];
-      const ease = ((n: number) => { n -= 1; return n * n * n + 1; })((t) * 2);
-      scales[i] = Math.abs(ease);
+      scales[i] = CONST_SCALE;
 
-      // random blossom-like colors
-      color.setHex(palette[Math.floor(Math.random() * palette.length)]);
-      inst.setColorAt(i, color);
+      // keep instances colorless (material uses white)
 
       // initial placement
       samplerRef.current.sample(_position.current, _normal.current);
       _normal.current.add(_position.current);
       dummy.current.position.copy(_position.current);
-      dummy.current.scale.set(scales[i], scales[i], scales[i]);
+      dummy.current.scale.set(CONST_SCALE, CONST_SCALE, CONST_SCALE);
       dummy.current.lookAt(_normal.current);
       dummy.current.updateMatrix();
       inst.setMatrixAt(i, dummy.current.matrix);
@@ -176,28 +186,17 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
           ages[i] += 0.005;
           if (ages[i] >= 1) {
             ages[i] = 0.001;
-            // resample new position
+            // resample new position and keep constant scale
             sampler.sample(_position.current, _normal.current);
             _normal.current.add(_position.current);
             dummy.current.position.copy(_position.current);
-            dummy.current.scale.set(0.001, 0.001, 0.001);
+            dummy.current.scale.set(CONST_SCALE, CONST_SCALE, CONST_SCALE);
             dummy.current.lookAt(_normal.current);
             dummy.current.updateMatrix();
             inst.setMatrixAt(i, dummy.current.matrix);
             continue;
           }
-
-          // update scale using easeOutCubic mirrored
-          const tNorm = ages[i] > 0.5 ? 1 - ages[i] : ages[i];
-          const ease = ((n: number) => { n -= 1; return n * n * n + 1; })((tNorm) * 2);
-          const prev = scales[i];
-          scales[i] = Math.abs(ease);
-          const s = scales[i] / Math.max(1e-5, prev || 1e-5);
-          _scale.current.set(s, s, s);
-
-          inst.getMatrixAt(i, dummy.current.matrix);
-          dummy.current.matrix.scale(_scale.current);
-          inst.setMatrixAt(i, dummy.current.matrix);
+          // No per-frame scaling; size remains constant
         }
         inst.instanceMatrix.needsUpdate = true;
       }
