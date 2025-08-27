@@ -78,15 +78,13 @@ function BubblePortrait({ onFadeChange }: BubblePortraitProps) {
   // Surface to sample: torus knot (centered hero), non-indexed
   const surfaceGeom = useMemo(() => new THREE.TorusKnotGeometry(1.8, 0.55, 160, 24).toNonIndexed(), []);
   const particleGeom = useMemo(() => new THREE.SphereGeometry(0.06, 12, 12), []);
-  // Bright, fake-glass look using additive transparency to avoid darkness
+  // Bright opaque material to avoid any darkening artifacts
   const particleMat = useMemo(
     () => new THREE.MeshBasicMaterial({
       color: new THREE.Color(0xffffff),
-      transparent: true,
-      opacity: 0.4,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      depthTest: false,
+      transparent: false,
+      depthWrite: true,
+      depthTest: true,
       side: THREE.FrontSide,
       dithering: true,
     }),
