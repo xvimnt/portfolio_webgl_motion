@@ -3,7 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Mail, Menu as MenuIcon } from "lucide-react";
+import { Mail, Menu, MenuIcon } from "lucide-react";
+import BackgroundAudio from "@/components/BackgroundAudio";
 
 export default function Header() {
   return (
@@ -20,6 +21,7 @@ export default function Header() {
         {/* Right: actions */}
         <div className="ml-auto flex items-center gap-3">
           <div className="flex items-center gap-2">
+            <BackgroundAudio />
             <Link href="mailto:hello@example.com" aria-label="Let's talk">
               <Button
                 size="lg"
@@ -46,3 +48,4 @@ export default function Header() {
     </header>
   );
 }
+

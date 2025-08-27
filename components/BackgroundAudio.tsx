@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Music as MusicIcon } from "lucide-react";
 
 export default function BackgroundAudio() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [enabled, setEnabled] = useState<boolean>(false); // start off until interaction
   const [ready, setReady] = useState<boolean>(false);
   const allowAutoStartRef = useRef<boolean>(true);
-
+  
   // Load persisted preference
   useEffect(() => {
     try {
@@ -105,40 +107,21 @@ export default function BackgroundAudio() {
     el.volume = Math.max(0, el.volume - 0.1);
   };
 
-  return (
-    <div className="pointer-events-auto fixed bottom-4 right-4 z-[100] flex items-center gap-2 select-none">
-      <button
-        type="button"
+  // Inline header-styled button variant
+    return (
+      <Button
+        size="lg"
         onClick={toggle}
-        className="rounded-full bg-black/70 text-white px-3 py-2 text-sm shadow-md hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/40"
         aria-pressed={enabled}
-        aria-label={enabled ? "Mute background music" : "Play background music"}
-        title={enabled ? "Mute" : "Play"}
+        aria-label={enabled ? "Mute background music" : ready ? "Play background music" : "Loading background music"}
+        className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
       >
-        {enabled ? "🔊 Music" : ready ? "▶️ Music" : "⌛ Loading"}
-      </button>
-      {enabled && (
-        <div className="hidden sm:flex items-center gap-1">
-          <button
-            type="button"
-            onClick={decreaseVolume}
-            className="rounded bg-black/60 text-white px-2 py-2 text-xs shadow hover:bg-black/70"
-            aria-label="Decrease volume"
-            title="Volume -"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            onClick={increaseVolume}
-            className="rounded bg-black/60 text-white px-2 py-2 text-xs shadow hover:bg-black/70"
-            aria-label="Increase volume"
-            title="Volume +"
-          >
-            +
-          </button>
-        </div>
-      )}
-    </div>
-  );
+        <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
+          <MusicIcon className="size-5" />
+        </span>
+        <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out">
+          {ready ? (enabled ? "Music On" : "Music") : "Loading"}
+        </span>
+      </Button>
+    );
 }
