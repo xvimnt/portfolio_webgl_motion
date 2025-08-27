@@ -34,7 +34,19 @@ export default function Header() {
     };
   }, []);
 
+  // Background audio logic via hook
+  const { enabled, ready, toggle } = useBackgroundAudio(() => {
+    // Click should always play regardless of bg music state
+    const el = clickRef.current;
+    if (!el) return;
+    try {
+      el.currentTime = 0;
+      void el.play();
+    } catch {}
+  });
+
   const playClick = useCallback(() => {
+    // Click should always play regardless of bg music state
     const el = clickRef.current;
     if (!el) return;
     try {
@@ -44,16 +56,14 @@ export default function Header() {
   }, []);
 
   const playHover = useCallback(() => {
+    if (!enabled) return; // gate SFX behind bg music playing
     const el = hoverRef.current;
     if (!el) return;
     try {
       el.currentTime = 0;
       void el.play();
     } catch {}
-  }, []);
-
-  // Background audio logic via hook
-  const { enabled, ready, toggle } = useBackgroundAudio(playClick);
+  }, [enabled]);
 
   return (
     <header className="sticky top-8 z-50 w-full bg-transparent">
