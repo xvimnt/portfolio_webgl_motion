@@ -1,12 +1,35 @@
 "use client";
 
+import { useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Mail, Menu, MenuIcon } from "lucide-react";
+import { Mail, MenuIcon } from "lucide-react";
 import BackgroundAudio from "@/components/BackgroundAudio";
 
 export default function Header() {
+  // Simple click SFX for header button interactions
+  const clickRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    const el = new Audio("/digital-click.mp3");
+    el.preload = "auto";
+    el.volume = 0.5;
+    clickRef.current = el;
+    return () => {
+      el.pause();
+      clickRef.current = null;
+    };
+  }, []);
+
+  const playClick = useCallback(() => {
+    const el = clickRef.current;
+    if (!el) return;
+    try {
+      el.currentTime = 0;
+      void el.play();
+    } catch {}
+  }, []);
+
   return (
     <header className="sticky top-8 z-50 w-full bg-transparent">
       <div className="mx-auto w-[90vw] max-w-7xl p-2 sm:p-6 flex items-center justify-between gap-6 rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm">
@@ -21,10 +44,11 @@ export default function Header() {
         {/* Right: actions */}
         <div className="ml-auto flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <BackgroundAudio />
+            <BackgroundAudio clickSfx={playClick} />
             <Link href="mailto:hello@example.com" aria-label="Let's talk">
               <Button
                 size="lg"
+                onClick={playClick}
                 className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
                 <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
@@ -35,6 +59,7 @@ export default function Header() {
             </Link>
             <Button
                 size="lg"
+                onClick={playClick}
                 className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
               <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">

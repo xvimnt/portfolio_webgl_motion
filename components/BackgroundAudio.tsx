@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Music as MusicIcon, Minus, Loader2 } from "lucide-react";
 
-export default function BackgroundAudio() {
+type BackgroundAudioProps = {
+  clickSfx?: () => void;
+};
+
+export default function BackgroundAudio({ clickSfx }: BackgroundAudioProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [enabled, setEnabled] = useState<boolean>(false); // start off until interaction
   const [ready, setReady] = useState<boolean>(false);
@@ -77,6 +81,7 @@ export default function BackgroundAudio() {
   }, [enabled]);
 
   const toggle = async () => {
+    try { clickSfx?.(); } catch {}
     const el = audioRef.current;
     if (!el) return;
     if (enabled) {
