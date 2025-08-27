@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Mail, MenuIcon, ArrowRight } from "lucide-react";
+import { Mail, ArrowRight } from "lucide-react";
 import BackgroundAudio from "@/components/BackgroundAudio";
 
 export default function Header() {
@@ -68,10 +68,22 @@ export default function Header() {
                 onClick={playClick}
                 className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
-              <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
-                <MenuIcon className="size-5" />
-              </span>
-              <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out">Menu</span>
+                <span className="flex items-center">
+                  <span className="group-hover:text-white transition-colors duration-200">Menu</span>
+                  {/* Custom icon: one center line by default; on hover, two lines appear from the top and settle to top/bottom. Final state aligned (-4, 0, +4). */}
+                  <span className="relative inline-flex w-4 h-4 ml-2 text-black group-hover:text-white transition-colors duration-200">
+                    {/* New top line: appears from above and settles at -4px */}
+                    <span className="absolute inset-x-0 top-1/2 -translate-y-[8px] transition-transform duration-250 ease-out group-hover:-translate-y-[4px] group-hover:delay-50">
+                      <span className="block h-[2px] w-full bg-current rounded opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100" />
+                    </span>
+                    {/* Middle line: only visible line by default, remains centered */}
+                    <span className="absolute inset-x-0 top-1/2 h-[2px] bg-current rounded" />
+                    {/* New bottom line: appears from below, then settles at +4px (no crossing with middle) */}
+                    <span className="absolute inset-x-0 top-1/2 translate-y-[8px] transition-transform duration-250 ease-out group-hover:translate-y-[4px] group-hover:delay-100">
+                      <span className="block h-[2px] w-full bg-current rounded opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100" />
+                    </span>
+                  </span>
+                </span>
             </Button>
           </div>
         </div>
