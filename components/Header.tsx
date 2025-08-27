@@ -10,8 +10,10 @@ import BackgroundAudio from "@/components/BackgroundAudio";
 export default function Header() {
   // Simple click SFX for header button interactions
   const clickRef = useRef<HTMLAudioElement | null>(null);
+  // Hover SFX for all header buttons
+  const hoverRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
-    const el = new Audio("/digital-click.mp3");
+    const el = new Audio("/sounds/digital-click.mp3");
     el.preload = "auto";
     el.volume = 0.5;
     clickRef.current = el;
@@ -21,8 +23,28 @@ export default function Header() {
     };
   }, []);
 
+  useEffect(() => {
+    const el = new Audio("/sounds/hover.mp3");
+    el.preload = "auto";
+    el.volume = 0.4;
+    hoverRef.current = el;
+    return () => {
+      el.pause();
+      hoverRef.current = null;
+    };
+  }, []);
+
   const playClick = useCallback(() => {
     const el = clickRef.current;
+    if (!el) return;
+    try {
+      el.currentTime = 0;
+      void el.play();
+    } catch {}
+  }, []);
+
+  const playHover = useCallback(() => {
+    const el = hoverRef.current;
     if (!el) return;
     try {
       el.currentTime = 0;
@@ -36,7 +58,7 @@ export default function Header() {
         {/* Left: signature + description */}
         <div className="flex items-center gap-3 min-w-0">
           <Link href="/" className="font-semibold tracking-tight flex items-center shrink-0">
-            <Image src="/signature.svg" alt="Signature" width={200} height={60} className="h-20 w-auto" />
+            <Image src="/svgs/signature.svg" alt="Signature" width={200} height={60} className="h-20 w-auto" />
             <span className="sr-only">Home</span>
           </Link>
         </div>
@@ -44,11 +66,14 @@ export default function Header() {
         {/* Right: actions */}
         <div className="ml-auto flex items-center gap-3">
           <div className="flex items-center gap-2">
+            {/* Audio button */}
             <BackgroundAudio clickSfx={playClick} />
+            {/* Mail button */}
             <Link href="mailto:hello@example.com" aria-label="Let's talk">
               <Button
                 size="lg"
                 onClick={playClick}
+                onMouseEnter={playHover}
                 className="group relative overflow-visible rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
                 {/* Left arrow appears from outside-left on hover */}
@@ -63,10 +88,12 @@ export default function Header() {
                 </span>
               </Button>
             </Link>
+            {/* Menu button */}
             <Button
                 size="lg"
                 onClick={playClick}
-                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
+                onMouseEnter={playHover}
+                  className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
                 <span className="flex items-center">
                   <span className="group-hover:text-white transition-colors duration-200">Menu</span>

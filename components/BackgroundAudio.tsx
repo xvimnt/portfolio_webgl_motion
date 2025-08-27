@@ -30,7 +30,7 @@ export default function BackgroundAudio({ clickSfx }: BackgroundAudioProps) {
 
   // Initialize audio element once
   useEffect(() => {
-    const el = new Audio("/background.mp3");
+    const el = new Audio("/sounds/background.mp3");
     el.loop = true;
     el.preload = "auto";
     el.volume = 0.2; // gentle volume

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { animate, spring } from "@motionone/dom";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
-import { Button } from "@/components/ui/button";
 import BentoGrids from "@/components/BentoGrids";
 
 export default function Hero() {
