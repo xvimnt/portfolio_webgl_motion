@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Music as MusicIcon, Minus, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type BackgroundAudioProps = {
-  clickSfx?: () => void;
+export type UseBackgroundAudio = {
+  enabled: boolean;
+  ready: boolean;
+  toggle: () => Promise<void> | void;
+  increaseVolume: () => void;
+  decreaseVolume: () => void;
 };
 
-export default function BackgroundAudio({ clickSfx }: BackgroundAudioProps) {
+export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [enabled, setEnabled] = useState<boolean>(false); // start off until interaction
+  const [enabled, setEnabled] = useState<boolean>(false);
   const [ready, setReady] = useState<boolean>(false);
   const allowAutoStartRef = useRef<boolean>(true);
-  
+
   // Load persisted preference
   useEffect(() => {
     try {
@@ -80,8 +82,10 @@ export default function BackgroundAudio({ clickSfx }: BackgroundAudioProps) {
     } catch {}
   }, [enabled]);
 
-  const toggle = async () => {
-    try { clickSfx?.(); } catch {}
+  const toggle = useCallback(async () => {
+    try {
+      clickSfx?.();
+    } catch {}
     const el = audioRef.current;
     if (!el) return;
     if (enabled) {
@@ -99,64 +103,19 @@ export default function BackgroundAudio({ clickSfx }: BackgroundAudioProps) {
         setEnabled(true);
       } catch {}
     }
-  };
+  }, [clickSfx, enabled]);
 
-  const increaseVolume = () => {
+  const increaseVolume = useCallback(() => {
     const el = audioRef.current;
     if (!el) return;
     el.volume = Math.min(1, el.volume + 0.1);
-  };
-  const decreaseVolume = () => {
+  }, []);
+
+  const decreaseVolume = useCallback(() => {
     const el = audioRef.current;
     if (!el) return;
     el.volume = Math.max(0, el.volume - 0.1);
-  };
+  }, []);
 
-  // Inline header-styled button variant
-    return (
-      <>
-      <Button
-        size="lg"
-        onClick={toggle}
-        aria-pressed={enabled}
-        aria-label={enabled ? "Mute background music" : ready ? "Play background music" : "Loading background music"}
-        className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
-      >
-        <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
-          <MusicIcon className="size-5" />
-        </span>
-        <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out inline-flex items-center">
-          {!ready ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : enabled ? (
-            <span className="inline-flex items-end gap-1 h-5" aria-hidden="true">
-              <span className="eq-bar" style={{ animationDelay: "0ms" }} />
-              <span className="eq-bar" style={{ animationDelay: "150ms" }} />
-              <span className="eq-bar" style={{ animationDelay: "300ms" }} />
-              <span className="eq-bar" style={{ animationDelay: "450ms" }} />
-            </span>
-          ) : (
-            <Minus className="size-5" aria-hidden="true" />
-          )}
-          <span className="sr-only">
-            {!ready ? "Loading background music" : enabled ? "Background music is playing" : "Background music is off"}
-          </span>
-        </span>
-      </Button>
-      <style jsx>{`
-        .eq-bar {
-          width: 3px;
-          height: 6px;
-          background: currentColor;
-          border-radius: 2px;
-          display: inline-block;
-          animation: eq-bounce 1.1s infinite ease-in-out;
-        }
-        @keyframes eq-bounce {
-          0%, 100% { height: 6px; opacity: 0.7; }
-          50% { height: 18px; opacity: 1; }
-        }
-      `}</style>
-      </>
-    );
+  return { enabled, ready, toggle, increaseVolume, decreaseVolume };
 }

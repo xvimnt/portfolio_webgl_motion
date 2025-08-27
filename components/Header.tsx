@@ -4,8 +4,8 @@ import { useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Mail, ArrowRight } from "lucide-react";
-import BackgroundAudio from "@/components/BackgroundAudio";
+import { Mail, ArrowRight, Music as MusicIcon, Minus, Loader2 } from "lucide-react";
+import { useBackgroundAudio } from "@/hooks/useBackgroundAudio";
 
 export default function Header() {
   // Simple click SFX for header button interactions
@@ -52,6 +52,9 @@ export default function Header() {
     } catch {}
   }, []);
 
+  // Background audio logic via hook
+  const { enabled, ready, toggle } = useBackgroundAudio(playClick);
+
   return (
     <header className="sticky top-8 z-50 w-full bg-transparent">
       <div className="mx-auto w-[90vw] max-w-7xl p-2 sm:p-6 flex items-center justify-between gap-6 rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm">
@@ -66,8 +69,50 @@ export default function Header() {
         {/* Right: actions */}
         <div className="ml-auto flex items-center gap-3">
           <div className="flex items-center gap-2">
-            {/* Audio button */}
-            <BackgroundAudio clickSfx={playClick} />
+            {/* Audio button (inline UI, hook-powered) */}
+            <Button
+              size="lg"
+              onClick={toggle}
+              onMouseEnter={playHover}
+              aria-pressed={enabled}
+              aria-label={enabled ? "Mute background music" : ready ? "Play background music" : "Loading background music"}
+              className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
+            >
+              <span className="inline-flex overflow-hidden w-0 group-hover:w-5 group-hover:text-white transition-all duration-200 ease-out">
+                <MusicIcon className="size-5" />
+              </span>
+              <span className="ml-0 group-hover:ml-3 group-hover:text-white transition-all duration-200 ease-out inline-flex items-center">
+                {!ready ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : enabled ? (
+                  <span className="inline-flex items-end gap-1 h-5" aria-hidden="true">
+                    <span className="eq-bar" style={{ animationDelay: "0ms" }} />
+                    <span className="eq-bar" style={{ animationDelay: "150ms" }} />
+                    <span className="eq-bar" style={{ animationDelay: "300ms" }} />
+                    <span className="eq-bar" style={{ animationDelay: "450ms" }} />
+                  </span>
+                ) : (
+                  <Minus className="size-5" aria-hidden="true" />
+                )}
+                <span className="sr-only">
+                  {!ready ? "Loading background music" : enabled ? "Background music is playing" : "Background music is off"}
+                </span>
+              </span>
+            </Button>
+            <style jsx>{`
+              .eq-bar {
+                width: 3px;
+                height: 6px;
+                background: currentColor;
+                border-radius: 2px;
+                display: inline-block;
+                animation: eq-bounce 1.1s infinite ease-in-out;
+              }
+              @keyframes eq-bounce {
+                0%, 100% { height: 6px; opacity: 0.7; }
+                50% { height: 18px; opacity: 1; }
+              }
+            `}</style>
             {/* Mail button */}
             <Link href="mailto:hello@example.com" aria-label="Let's talk">
               <Button
@@ -93,7 +138,7 @@ export default function Header() {
                 size="lg"
                 onClick={playClick}
                 onMouseEnter={playHover}
-                  className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
+                className="group rounded-full px-6 transition-colors bg-white text-black hover:bg-black"
               >
                 <span className="flex items-center">
                   <span className="group-hover:text-white transition-colors duration-200">Menu</span>
