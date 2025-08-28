@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, spring } from "@motionone/dom";
 import ThreeScene from "@/components/ThreeScene";
+import BottomObject from "@/components/BottomObject";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
 
@@ -47,6 +48,10 @@ export default function Hero() {
         <div className="pointer-events-auto">
           <Header />
         </div>
+      </div>
+      {/* Bottom overlay: spinning object and label (outside scene) */}
+      <div className="pointer-events-none absolute left-0 right-0 bottom-2 sm:bottom-3 md:bottom-4 z-50 flex justify-center">
+        <BottomObject />
       </div>
       {/* Bento grids cross-slide in from sides as shapes fade out */}
       <BentoGrids progress={Math.max(0, Math.min(1, 1 - fade))} />
