@@ -4,6 +4,8 @@ import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { Environment } from "@react-three/drei";
+import { animate } from "@motionone/dom";
 
 // Type guard: only Perspective/Orthographic cameras implement updateProjectionMatrix
 function hasUpdateProjectionMatrix(
@@ -35,20 +37,23 @@ function SpinningObj() {
     const scale = target / maxDim;
     obj.scale.setScalar(scale);
 
-    // Glass-like material
+    // Diamond-like material
     obj.traverse((child: any) => {
       if (child.isMesh) {
         child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color("#a3b8ff"), // subtle blue tint
-          transmission: 1.0, // real-time refraction
-          thickness: 0.6,
-          ior: 1.3,
-          roughness: 0.08,
+          color: new THREE.Color("#ffffff"), // no tint
+          transmission: 1.0,
+          thickness: 0.18,
+          ior: 2.4, // diamond-like IOR
+          roughness: 0.005,
           metalness: 0.0,
           clearcoat: 1.0,
-          clearcoatRoughness: 0.1,
-          attenuationColor: new THREE.Color("#a3b8ff"),
-          attenuationDistance: 2.0,
+          clearcoatRoughness: 0.01,
+          specularIntensity: 0.6,
+          specularColor: new THREE.Color('#ffffff'),
+          attenuationColor: new THREE.Color("#ffffff"),
+          attenuationDistance: 1000,
+          envMapIntensity: 2.0,
           transparent: true,
           opacity: 1.0,
         });
@@ -60,7 +65,7 @@ function SpinningObj() {
     // Auto-fit camera distance based on bounding sphere to avoid clipping
     const sphere = new THREE.Sphere();
     new THREE.Box3().setFromObject(obj).getBoundingSphere(sphere);
-    const margin = 2.2; // even smaller margin to bring object closer/larger
+    const margin = 2.6; // even smaller margin to bring object closer/larger
 
     // If it's a perspective camera, compute distance from FOV
     const persp = camera as THREE.PerspectiveCamera;
@@ -84,7 +89,7 @@ function SpinningObj() {
     if (groupRef.current) {
       groupRef.current.rotation.y += delta * 0.8;
       // Lift the model within the canvas to prevent bottom cutoff
-      groupRef.current.position.y = -1.9;
+      groupRef.current.position.y = -2.6;
     }
   });
 
@@ -105,6 +110,8 @@ export default function BottomObject() {
 
   // Visibility: show after 5s, hide when user scrolls down
   const [visible, setVisible] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 5000);
@@ -127,10 +134,35 @@ export default function BottomObject() {
     };
   }, []);
 
+  // When it becomes visible, play a fade-in + slight rise animation
+  useEffect(() => {
+    if (!visible) return;
+    const el = wrapperRef.current;
+    const label = labelRef.current;
+    const a1 = el
+      ? animate(
+          el,
+          { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0px)"] },
+          { duration: 3, easing: "ease-out" }
+        )
+      : null;
+    const a2 = label
+      ? animate(
+          label,
+          { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0px)"] },
+          { duration: 3, easing: "ease-out", delay: 0.15 }
+        )
+      : null;
+    return () => {
+      a1?.cancel();
+      a2?.cancel();
+    };
+  }, [visible]);
+
   if (!visible) return null;
 
   return (
-    <div className="pointer-events-none flex flex-col items-center gap-0 pb-4">
+    <div ref={wrapperRef} className="pointer-events-none flex flex-col items-center gap-0 pb-4" style={{ opacity: 0 }}>
       <div className="pointer-events-none" style={{ width: 220, height: 260, overflow: "visible" }}>
         <Canvas
           dpr={dpr}
@@ -140,7 +172,7 @@ export default function BottomObject() {
             gl.setClearColor(new THREE.Color(0x000000), 0); // transparent
             // Enhance PBR/transmission appearance
             gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = 1.1;
+            gl.toneMappingExposure = 1.2;
             // Use physically correct lighting
             // @ts-ignore - property name varies across Three versions
             gl.physicallyCorrectLights = true;
@@ -150,15 +182,17 @@ export default function BottomObject() {
           }}
        >
           <Suspense fallback={null}>
+            {/* Realistic reflections */}
+            <Environment preset="studio" />
             {/* simple neutral light */}
-            <ambientLight intensity={0.4} />
-            <hemisphereLight color={new THREE.Color('#bfd5ff')} groundColor={new THREE.Color('#ffffff')} intensity={0.35} />
-            <directionalLight position={[2, 3, 5]} intensity={0.4} />
+            <ambientLight intensity={0.35} color={new THREE.Color('#ffffff')} />
+            <hemisphereLight color={new THREE.Color('#ffffff')} groundColor={new THREE.Color('#ffffff')} intensity={0.35} />
+            <directionalLight position={[2, 3, 5]} intensity={0.5} color={new THREE.Color('#ffffff')} />
             <SpinningObj />
           </Suspense>
         </Canvas>
       </div>
-      <p className="text-xs leading-none text-black select-none">scroll down</p>
+      <p ref={labelRef} className="text-sm leading-none text-gray-500 select-none" style={{ opacity: 0 }}>scroll down</p>
     </div>
   );
 }
