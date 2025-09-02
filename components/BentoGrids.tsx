@@ -4,13 +4,14 @@ import React from "react";
 import Image from "next/image";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
+import { CheckCircle2, Globe2, Code2 } from "lucide-react";
 
 type BentoGridsProps = {
   // 0 = hidden/off-screen, 1 = fully in place
   progress: number;
 };
 
-const SOCIAL_MEDIA_ICON_SIZE = 48;
+const SOCIAL_MEDIA_ICON_SIZE = 56;
 
 function RotatingShape() {
   const meshRef = React.useRef<Mesh>(null!);
@@ -50,6 +51,17 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
   const fromRightX = (pr: number) => (1 - pr) * 40; // vw
   const fromUpY = (pr: number) => (1 - pr) * -15; // vh
   const fromDownY = (pr: number) => (1 - pr) * 15; // vh
+  
+  // Companies logos to display as bubbles (files live in `public/images/`)
+  const companyLogos = [
+    "/images/uclah.png",
+    "/images/ufinet.jpg",
+    "/images/safedose.png",
+    "/images/liftnet.jpeg",
+    "/images/pavus.png",
+    "/images/disatel.png",
+    "/images/ecotermo.jpeg",
+  ];
 
   return (
     <div
@@ -61,7 +73,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
         <div className="grid grid-cols-2 md:grid-cols-4 grid-rows-6 md:grid-rows-4 gap-4 md:gap-6 h-[85vh] md:h-[78vh] pointer-events-auto">
           {/* Extra top-left metric (Unit 6) - desktop col1 row1, hidden on mobile (falls naturally later) */}
           <div
-            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            className="hidden md:flex relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-6 gap-4 flex-col justify-end will-change-transform transform-gpu"
             style={{
               gridColumn: '1 / span 1',
               gridRow: '3 / span 2',
@@ -70,8 +82,34 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
-            <p className="text-xs text-black/60">First round of funding</p>
-            <p className="text-xl font-semibold text-black">75%</p>
+            <div className="pointer-events-none absolute top-2 right-2 opacity-80">
+              <Image src="/svgs/abstract-shape.svg" alt="" width={128} height={128} />
+            </div>
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="h-8 w-8 text-black" />
+              <div className="flex flex-col gap-0">
+                <p className="text-2xl font-semibold text-black">+20</p>
+                <p className="text-xs text-black/60">Successful projects</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Globe2 className="h-8 w-8 text-black" />
+              <div className="flex flex-col gap-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-2xl font-semibold text-black">5</p>
+                </div>
+                <p className="text-xs text-black/60">Countries</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Code2 className="h-8 w-8 text-black" />
+              <div className="flex flex-col gap-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-2xl font-semibold text-black">10+</p>
+                </div>
+                <p className="text-xs text-black/60">Different technologies</p>
+              </div>
+            </div>
           </div>
           {/* Unit 0: Top-left small (LinkedIn) - mobile only */}
           <a
@@ -163,7 +201,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
 
           {/* Extra top-right metric (Unit 7) */}
           <div
-            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex-col justify-center text-center will-change-transform transform-gpu"
             style={{
               gridColumn: '4 / span 1',
               gridRow: '3 / span 1',
@@ -172,8 +210,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
-            <p className="text-xs text-black/60">New Users</p>
-            <p className="text-xl font-semibold text-black">57K</p>
+            <p className="text-[72px] font-semibold text-black -mt-4">6+</p>
+            <p className="text-xs text-black/60 -mt-2">Years of professional experience</p>
           </div>
 
           {/* Unit 2: Left middle (About) */}
@@ -193,9 +231,9 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             </p>
           </div>
 
-          {/* Unit 3: Right middle (Skills) */}
+          {/* Unit 3: Companies */}
           <div
-            className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu"
+            className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu flex flex-col items-center justify-center gap-4"
             style={{
               gridColumn: '4 / span 1',
               gridRow: '1 / span 2',
@@ -204,12 +242,15 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
             }}
           >
-            <h3 className="text-black text-lg font-semibold mb-2">Skills</h3>
-            <div className="flex flex-wrap gap-2 min-h-[220px] content-start">
-              {["React", "Next.js", "TypeScript", "Three.js", "Tailwind", "Framer/Motion"].map((s) => (
-                <span key={s} className="px-3 py-1 rounded-full bg-black/5 text-black text-sm">
-                  {s}
-                </span>
+            <h3 className="text-black text-lg md:text-xl text-center font-semibold">Trusted by 10+ companies</h3>
+            <div className="w-full flex flex-wrap items-center justify-center gap-3">
+              {companyLogos.map((src) => (
+                <div
+                  key={src}
+                  className="size-12 md:size-14 rounded-full bg-white ring-1 ring-black/5 shadow-sm flex items-center justify-center overflow-hidden hover:scale-[1.04] transition-transform"
+                >
+                  <Image src={src} alt="Company logo" width={44} height={44} className="object-contain p-1 opacity-90" />
+                </div>
               ))}
             </div>
           </div>
@@ -241,7 +282,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
 
           {/* Bottom-left stat (Unit 8) */}
           <div
-            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-row gap-4 items-center justify-center will-change-transform transform-gpu"
             style={{
               gridColumn: '2 / span 1',
               gridRow: '4 / span 1',
@@ -250,13 +291,25 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
-            <p className="text-xs text-black/60">Daily New Clients</p>
-            <p className="text-xl font-semibold text-black">54</p>
+            <div className="flex flex-col gap-0">
+              <p className="text-4xl font-semibold text-black">C2</p>
+              <p className="text-xs text-black/60">Spanish</p>
+            </div>
+            <p>•</p>
+            <div className="flex flex-col gap-0">
+              <p className="text-4xl font-semibold text-black">C1</p>
+              <p className="text-xs text-black/60">English</p>
+            </div>
+            <p>•</p>
+            <div className="flex flex-col gap-0">
+              <p className="text-4xl font-semibold text-black">B2</p>
+              <p className="text-xs text-black/60">French</p>
+            </div>
           </div>
 
           {/* Bottom-right stat (Unit 9) */}
           <div
-            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex-col justify-center will-change-transform transform-gpu"
             style={{
               gridColumn: '3 / span 2',
               gridRow: '4 / span 1',
@@ -265,9 +318,9 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
-            <div className="flex items-center gap-4 w-full">
+            <div className="flex items-center gap-0 w-full ml-7">
               <p className="text-2xl font-semibold text-black flex-1">
-                Building the future with the latest AI tools and the best design.
+                Building the future with the latest AI tools and design trends.
               </p>
               <div className="relative w-40 h-28 md:w-48 md:h-32 shrink-0 overflow-hidden rounded-xl">
                 <Canvas camera={{ position: [2.2, 1.8, 2.6], fov: 50 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
