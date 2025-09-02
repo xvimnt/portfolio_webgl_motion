@@ -108,10 +108,13 @@ export default function BottomObject() {
     return Math.max(1, Math.min(2, window.devicePixelRatio || 1));
   }, []);
 
-  // Visibility: show after 5s, hide when user scrolls down
+  // Visibility: show after 5s
   const [visible, setVisible] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLParagraphElement>(null);
+
+  // Scroll-driven fade (1 at top, 0 after ~1 viewport of scroll)
+  const [fade, setFade] = useState(1);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 5000);
@@ -119,22 +122,26 @@ export default function BottomObject() {
   }, []);
 
   useEffect(() => {
+    const main = document.querySelector("main");
+    const scroller: HTMLElement | Window = (main as HTMLElement) || window;
     const onScroll = () => {
-      if (typeof window !== "undefined" && window.scrollY > 10) {
-        setVisible(false);
-      }
+      const h = (scroller instanceof Window)
+        ? window.innerHeight || 1
+        : (scroller as HTMLElement).clientHeight || 1;
+      const y = (scroller instanceof Window)
+        ? window.scrollY
+        : (scroller as HTMLElement).scrollTop;
+      const p = Math.max(0, Math.min(1, y / Math.max(1, h)));
+      setFade(1 - p);
     };
-    if (typeof window !== "undefined") {
-      window.addEventListener("scroll", onScroll, { passive: true } as AddEventListenerOptions);
-    }
-    return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener("scroll", onScroll as EventListener);
-      }
-    };
+    // initialize
+    onScroll();
+    const targetEl = (scroller instanceof Window) ? window : (scroller as HTMLElement);
+    targetEl.addEventListener("scroll", onScroll as EventListener, { passive: true } as AddEventListenerOptions);
+    return () => targetEl.removeEventListener("scroll", onScroll as EventListener);
   }, []);
 
-  // When it becomes visible, play a fade-in + slight rise animation
+  // When it becomes visible, play a fade-in + slight rise animation toward current fade
   useEffect(() => {
     if (!visible) return;
     const el = wrapperRef.current;
@@ -142,14 +149,14 @@ export default function BottomObject() {
     const a1 = el
       ? animate(
           el,
-          { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0px)"] },
+          { opacity: [0, Math.max(0, Math.min(1, fade))], transform: ["translateY(8px)", "translateY(0px)"] },
           { duration: 3, easing: "ease-out" }
         )
       : null;
     const a2 = label
       ? animate(
           label,
-          { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0px)"] },
+          { opacity: [0, Math.max(0, Math.min(1, fade))], transform: ["translateY(8px)", "translateY(0px)"] },
           { duration: 3, easing: "ease-out", delay: 0.15 }
         )
       : null;
@@ -157,13 +164,19 @@ export default function BottomObject() {
       a1?.cancel();
       a2?.cancel();
     };
-  }, [visible]);
+  }, [visible, fade]);
 
   if (!visible) return null;
 
+  const clampedFade = Math.max(0, Math.min(1, fade));
+  const scale = Math.max(0.001, clampedFade);
+
   return (
     <div ref={wrapperRef} className="pointer-events-none flex flex-col items-center gap-0 pb-4" style={{ opacity: 0 }}>
-      <div className="pointer-events-none" style={{ width: 220, height: 260, overflow: "visible" }}>
+      <div
+        className="pointer-events-none"
+        style={{ width: 220, height: 260, overflow: "visible", opacity: clampedFade, transform: `scale(${scale})` }}
+      >
         <Canvas
           dpr={dpr}
           gl={{ alpha: true, antialias: true }}
@@ -192,7 +205,7 @@ export default function BottomObject() {
           </Suspense>
         </Canvas>
       </div>
-      <p ref={labelRef} className="text-sm leading-none text-gray-500 select-none" style={{ opacity: 0 }}>scroll down</p>
+      <p ref={labelRef} className="text-sm leading-none text-gray-500 select-none" style={{ opacity: clampedFade }}>scroll down</p>
     </div>
   );
 }
