@@ -4,7 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
-import { CheckCircle2, Globe2, Code2 } from "lucide-react";
+import { CheckCircle2, Globe2, Code2, Star } from "lucide-react";
 
 type BentoGridsProps = {
   // 0 = hidden/off-screen, 1 = fully in place
@@ -55,6 +55,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
   // Companies logos to display as bubbles (files live in `public/images/`)
   const companyLogos = [
     "/images/uclah.png",
+    "/images/affiliated.png",
     "/images/ufinet.jpg",
     "/images/safedose.png",
     "/images/liftnet.jpeg",
@@ -105,7 +106,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               <Code2 className="h-8 w-8 text-black" />
               <div className="flex flex-col gap-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-2xl font-semibold text-black">10+</p>
+                  <p className="text-2xl font-semibold text-black">15+</p>
                 </div>
                 <p className="text-xs text-black/60">Different technologies</p>
               </div>
@@ -242,16 +243,22 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
             }}
           >
-            <h3 className="text-black text-lg md:text-xl text-center font-semibold">Trusted by 10+ companies</h3>
-            <div className="w-full flex flex-wrap items-center justify-center gap-3">
-              {companyLogos.map((src) => (
+            <h3 className="text-black text-lg md:text-xl text-center font-semibold">Trusted By<br /> 15+ Companies</h3>
+            <div className="w-full flex items-center justify-center">
+              {companyLogos.slice(0, 5).map((src, i) => (
                 <div
                   key={src}
-                  className="size-12 md:size-14 rounded-full bg-white ring-1 ring-black/5 shadow-sm flex items-center justify-center overflow-hidden hover:scale-[1.04] transition-transform"
+                  className={`relative size-10 md:size-12 rounded-full bg-white ring-2 ring-white shadow-sm overflow-hidden hover:scale-[1.03] transition-transform ${i !== 0 ? '-ml-3' : ''}`}
                 >
-                  <Image src={src} alt="Company logo" width={44} height={44} className="object-contain p-1 opacity-90" />
+                  <Image src={src} alt="Company logo" fill sizes="48px" className="object-contain p-1" />
                 </div>
               ))}
+              <div className="relative size-10 md:size-12 rounded-full -ml-3 bg-[#336277] text-white ring-2 ring-white shadow-sm flex items-center justify-center text-xs md:text-sm font-semibold">
+                10<span className="ml-0.5">+</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-black/70">
+              <p className="text-xs md:text-sm">Collaborated with teams worldwide</p>
             </div>
           </div>
 
