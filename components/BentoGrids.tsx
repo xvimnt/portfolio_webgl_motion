@@ -51,6 +51,15 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
   const fromRightX = (pr: number) => (1 - pr) * 40; // vw
   const fromUpY = (pr: number) => (1 - pr) * -15; // vh
   const fromDownY = (pr: number) => (1 - pr) * 15; // vh
+  // Blind effect helpers
+  const blindY = (pr: number) => Math.max(0.001, pr); // kept if needed elsewhere
+  const blindX = (pr: number) => Math.max(0.001, pr); // horizontal reveal
+  // Center-out reveal without squish using CSS clip-path (inset left/right equally)
+  const centerReveal = (pr: number) => {
+    const pct = Math.max(0, Math.min(1, pr));
+    const side = ((1 - pct) * 50).toFixed(2) + '%';
+    return `inset(0 ${side} 0 ${side})`;
+  };
   
   // Time-based stagger controller for the eight desktop units (consistent delay between entries)
   // Order mapping (0..7):
@@ -78,14 +87,20 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
       clearTimeout(steppingRef.current);
       steppingRef.current = null;
     }
-    const step = () => {
-      const cur = visibleRef.current;
-      if (cur === targetIndex) return; // done
-      const next = cur < targetIndex ? cur + 1 : cur - 1;
-      setVisibleIndex(next);
-      steppingRef.current = setTimeout(step, stepDelayMs);
+    const cur = visibleRef.current;
+    // If scrolling up (target decreased), jump instantly with no delay
+    if (targetIndex <= cur) {
+      setVisibleIndex(targetIndex);
+      return;
+    }
+    // Scrolling down: step forward with delay
+    const stepForward = () => {
+      const curNow = visibleRef.current;
+      if (curNow >= targetIndex) return; // reached
+      setVisibleIndex(curNow + 1);
+      steppingRef.current = setTimeout(stepForward, stepDelayMs);
     };
-    step();
+    stepForward();
     return () => {
       if (steppingRef.current) {
         clearTimeout(steppingRef.current);
@@ -146,9 +161,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '1 / span 1',
               gridRow: '3 / span 2',
-              transform: `translateY(${fromUpY(unitStep(5))}vh)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(5)),
               opacity: unitStep(5),
-              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+              transition: 'clip-path 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
             <div className="pointer-events-none absolute top-2 right-2 opacity-80">
@@ -231,9 +247,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '2 / span 2',
               gridRow: '1 / span 1',
-              transform: `translateY(${fromUpY(unitStep(1))}vh)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(1)),
               opacity: unitStep(1),
-              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+              transition: 'clip-path 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
             <h3 className="text-xl text-center font-semibold text-black">We have many ways to connect</h3>
@@ -272,9 +289,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '4 / span 1',
               gridRow: '3 / span 1',
-              transform: `translateY(${fromUpY(unitStep(4))}vh)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(4)),
               opacity: unitStep(4),
-              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+              transition: 'clip-path 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
             <p className="text-[72px] font-semibold text-black -mt-4">6+</p>
@@ -287,9 +305,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '1 / span 1',
               gridRow: '1 / span 2',
-              transform: `translateX(${fromLeftX(unitStep(0))}vw)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(0)),
               opacity: unitStep(0),
-              transition: 'transform 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
+              transition: 'clip-path 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
             }}
           >
             <h3 className="text-black text-3xl font-semibold mb-8">Smart, Faster, and more efficient.</h3>
@@ -308,9 +327,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '4 / span 1',
               gridRow: '1 / span 2',
-              transform: `translateX(${fromRightX(unitStep(2))}vw)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(2)),
               opacity: unitStep(2),
-              transition: 'transform 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
+              transition: 'clip-path 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
             }}
           >
             <h3 className="text-black text-lg md:text-xl text-center font-semibold">Trusted By<br /> 15+ Companies</h3>
@@ -338,9 +358,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '2 / span 2',
               gridRow: '2 / span 2',
-              transform: `translateY(${fromDownY(unitStep(3))}vh)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(3)),
               opacity: unitStep(3),
-              transition: 'transform 640ms cubic-bezier(0.22,1,0.36,1), opacity 640ms ease-out',
+              transition: 'clip-path 640ms cubic-bezier(0.22,1,0.36,1), opacity 640ms ease-out',
             }}
           >
             <div className="relative h-full aspect-square">
@@ -363,9 +384,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '2 / span 1',
               gridRow: '4 / span 1',
-              transform: `translateY(${fromDownY(unitStep(6))}vh)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(6)),
               opacity: unitStep(6),
-              transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
+              transition: 'clip-path 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
             <div className="flex flex-col gap-0">
@@ -390,9 +412,10 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '3 / span 2',
               gridRow: '4 / span 1',
-              transform: `translateY(${fromDownY(unitStep(7))}vh)`,
+              transform: 'none',
+              clipPath: centerReveal(unitStep(7)),
               opacity: unitStep(7),
-              transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
+              transition: 'clip-path 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
             <div className="flex items-center gap-0 w-full ml-7">
