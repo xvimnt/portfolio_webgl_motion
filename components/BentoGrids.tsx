@@ -10,159 +10,246 @@ type BentoGridsProps = {
 
 export default function BentoGrids({ progress }: BentoGridsProps) {
   const p = Math.max(0, Math.min(1, progress));
-  // Row-by-row stagger driven by scroll progress.
-  // We treat the layout as 5 reveal units (rows in reading order):
-  // 0: Left top icons row, 1: Left (About), 2: Right top (Photo), 3: Left bottom (Skills), 4: Right bottom (Contact)
-  const totalUnits = 5;
+  // Layout units placed around a centered photo
+  // 0: Top-left small (LinkedIn)
+  // 1: Top-right small (WhatsApp)
+  // 2: Left middle (About)
+  // 3: Right middle (Skills)
+  // 4: Center (Photo)
+  // 5: Bottom center (Contact)
+  // 6: Top-left metric card
+  // 7: Top-right metric card
+  // 8: Bottom-left stat card
+  // 9: Bottom-right stat card
+  const totalUnits = 10; // keep spacing the same even after removing Contact
   const unitProgress = (index: number) => {
-    // Map global progress [0,1] to per-unit progress with uniform staging.
-    // pr = clamp01(p*totalUnits - index)
     const pr = p * totalUnits - index;
     return Math.max(0, Math.min(1, pr));
   };
-  // Helper to get horizontal offset for a unit revealing from a side.
   const fromLeftX = (pr: number) => (1 - pr) * -40; // vw
   const fromRightX = (pr: number) => (1 - pr) * 40; // vw
-  // We use Tailwind transitions to slide in/out from both sides per row
-  // Container is pointer-events-auto so the content is interactive when visible
+  const fromUpY = (pr: number) => (1 - pr) * -15; // vh
+  const fromDownY = (pr: number) => (1 - pr) * 15; // vh
+
   return (
     <div
-      className="pointer-events-none mt-18 absolute inset-0 z-40 flex items-center justify-center"
+      className="pointer-events-none mt-36 absolute inset-0 z-40 flex items-center justify-center"
       aria-hidden={p < 0.01}
     >
-      <div className="w-[90vw] max-w-7xl grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-        {/* Left column */}
-        <div className="pointer-events-auto">
-          <div className="grid gap-4 md:gap-6 h-[80vh] md:h-[70vh]" style={{ gridTemplateRows: "120px 1fr 1fr" }}>
-            {/* Unit 0: New top icons row (LinkedIn | Photo | Instagram) */}
-            <div
-              className="will-change-transform transform-gpu"
+      <div className="w-[90vw] max-w-7xl">
+        {/* 4x4 responsive grid, center photo spans 2x2 in middle */}
+        <div className="grid grid-cols-2 md:grid-cols-4 grid-rows-6 md:grid-rows-4 gap-4 md:gap-6 h-[85vh] md:h-[78vh] pointer-events-auto">
+          {/* Extra top-left metric (Unit 6) - desktop col1 row1, hidden on mobile (falls naturally later) */}
+          <div
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            style={{
+              gridColumn: '1 / span 1',
+              gridRow: '1 / span 2',
+              transform: `translateY(${fromUpY(unitProgress(6))}vh)`,
+              opacity: unitProgress(6),
+              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+            }}
+          >
+            <p className="text-xs text-black/60">First round of funding</p>
+            <p className="text-xl font-semibold text-black">75%</p>
+          </div>
+          {/* Unit 0: Top-left small (LinkedIn) - mobile only */}
+          <a
+            href="https://www.linkedin.com/in/xvimnt/"
+            target="_blank"
+            rel="noreferrer"
+            className="md:hidden rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu h-full"
+            style={{
+              gridColumn: '1 / span 1',
+              gridRow: '1 / span 1',
+              transform: `translateY(${fromUpY(unitProgress(0))}vh)`,
+              opacity: unitProgress(0),
+              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+            }}
+          >
+            <span className="sr-only">LinkedIn</span>
+            <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={36} height={36} />
+          </a>
+
+          {/* Unit 1: Top-right small (WhatsApp) - mobile only */}
+          <a
+            href="https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great"
+            target="_blank"
+            rel="noreferrer"
+            className="md:hidden rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu h-full"
+            style={{
+              gridColumn: '2 / span 1',
+              gridRow: '1 / span 1',
+              transform: `translateY(${fromUpY(unitProgress(1))}vh)`,
+              opacity: unitProgress(1),
+              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+            }}
+          >
+            <span className="sr-only">WhatsApp</span>
+            <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={36} height={36} />
+          </a>
+
+          {/* Desktop: three social tiles in row 1 across columns 2-3 */}
+          <div
+            className="hidden md:grid grid-cols-3 gap-4 h-full"
+            style={{
+              gridColumn: '2 / span 2',
+              gridRow: '1 / span 1',
+            }}
+          >
+            <a
+              href="https://www.linkedin.com/in/xvimnt/"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu"
               style={{
-                transform: `translateX(${fromLeftX(unitProgress(0))}vw)`,
+                transform: `translateY(${fromUpY(unitProgress(0))}vh)`,
                 opacity: unitProgress(0),
-                transition:
-                  "transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out",
+                transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
               }}
             >
-              <div className="grid grid-cols-3 gap-4 h-full">
-                {/* LinkedIn tile */}
-                <a
-                  href="https://www.linkedin.com/in/xvimnt/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center"
-                >
-                  <span className="sr-only">LinkedIn</span>
-                  <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={40} height={40} />
-                </a>
-                {/* Photo tile */}
-                <div className="rounded-2xl overflow-hidden backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm relative">
-                  <Image
-                    src="/photos/1.png"
-                    alt="Profile photo"
-                    fill
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover"
-                    priority
-                  />
-                </div>
-                {/* WhatsApp tile */}
-                <a
-                  href="https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center"
-                >
-                  <span className="sr-only">WhatsApp</span>
-                  <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={40} height={40} />
-                </a>
-              </div>
-            </div>
-            {/* Unit 1: Left (About) */}
-            <div
-              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 h-full will-change-transform transform-gpu"
+              <span className="sr-only">LinkedIn</span>
+              <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={28} height={28} />
+            </a>
+
+            <a
+              href="https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu"
               style={{
-                transform: `translateX(${fromLeftX(unitProgress(1))}vw)`,
+                transform: `translateY(${fromUpY(unitProgress(0.5))}vh)`,
+                opacity: unitProgress(0.5),
+                transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+              }}
+            >
+              <span className="sr-only">WhatsApp</span>
+              <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={28} height={28} />
+            </a>
+
+            <a
+              href="mailto:jvmonteros98@gmail.com?subject=Hello%20Xavi&body=Hey%20there!"
+              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu"
+              style={{
+                transform: `translateY(${fromUpY(unitProgress(1))}vh)`,
                 opacity: unitProgress(1),
-                transition:
-                  "transform 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out",
+                transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
               }}
             >
-              <h3 className="text-black text-lg font-semibold mb-2">About Me</h3>
-              <p className="text-black/80 text-sm leading-relaxed">
-                I craft performant, delightful front‑ends with a focus on motion, clarity, and details.
-              </p>
-            </div>
-            {/* Unit 3: Left bottom (Skills) */}
-            <div
-              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 h-full will-change-transform transform-gpu"
-              style={{
-                transform: `translateX(${fromLeftX(unitProgress(3))}vw)`,
-                opacity: unitProgress(3),
-                transition:
-                  "transform 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out",
-              }}
-            >
-              <h3 className="text-black text-lg font-semibold mb-2">Skills</h3>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  "React",
-                  "Next.js",
-                  "TypeScript",
-                  "Three.js",
-                  "Tailwind",
-                  "Framer/Motion",
-                ].map((s) => (
-                  <span key={s} className="px-3 py-1 rounded-full bg-black/5 text-black text-sm">
-                    {s}
-                  </span>
-                ))}
-              </div>
+              <span className="sr-only">Gmail</span>
+              <Image src="/svgs/gmail.svg" alt="Gmail" width={28} height={28} />
+            </a>
+          </div>
+
+          {/* Extra top-right metric (Unit 7) */}
+          <div
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            style={{
+              gridColumn: '4 / span 1',
+              gridRow: '3 / span 1',
+              transform: `translateY(${fromUpY(unitProgress(7))}vh)`,
+              opacity: unitProgress(7),
+              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+            }}
+          >
+            <p className="text-xs text-black/60">New Users</p>
+            <p className="text-xl font-semibold text-black">57K</p>
+          </div>
+
+          {/* Unit 2: Left middle (About) */}
+          <div
+            className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu"
+            style={{
+              gridColumn: '1 / span 1',
+              gridRow: '3 / span 2',
+              transform: `translateX(${fromLeftX(unitProgress(2))}vw)`,
+              opacity: unitProgress(2),
+              transition: 'transform 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
+            }}
+          >
+            <h3 className="text-black text-lg font-semibold mb-2">About Me</h3>
+            <p className="text-black/80 text-sm leading-relaxed min-h-[220px]">
+              I craft performant, delightful front‑ends with a focus on motion, clarity, and details.
+            </p>
+          </div>
+
+          {/* Unit 3: Right middle (Skills) */}
+          <div
+            className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu"
+            style={{
+              gridColumn: '4 / span 1',
+              gridRow: '1 / span 2',
+              transform: `translateX(${fromRightX(unitProgress(3))}vw)`,
+              opacity: unitProgress(3),
+              transition: 'transform 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
+            }}
+          >
+            <h3 className="text-black text-lg font-semibold mb-2">Skills</h3>
+            <div className="flex flex-wrap gap-2 min-h-[220px] content-start">
+              {["React", "Next.js", "TypeScript", "Three.js", "Tailwind", "Framer/Motion"].map((s) => (
+                <span key={s} className="px-3 py-1 rounded-full bg-black/5 text-black text-sm">
+                  {s}
+                </span>
+              ))}
             </div>
           </div>
-        </div>
 
-        {/* Right column */}
-        <div className="pointer-events-auto">
-          <div className="grid grid-rows-3 gap-4 md:gap-6 h-[80vh] md:h-[70vh]">
-            {/* Unit 2: Right top (Photo) */}
-            <div
-              className="row-span-2 rounded-2xl overflow-hidden backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm h-full will-change-transform transform-gpu"
-              style={{
-                transform: `translateX(${fromRightX(unitProgress(2))}vw)`,
-                opacity: unitProgress(2),
-                transition:
-                  "transform 680ms cubic-bezier(0.22,1,0.36,1), opacity 680ms ease-out",
-              }}
-            >
-              <div className="relative w-full h-full">
-                <Image
-                  src="/photos/1.png"
-                  alt="Photo tile"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover"
-                  priority
-                />
-              </div>
+          {/* Unit 4: Center (Photo) - spans 2x2 in middle on md, square filling full height */}
+          <div
+            className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/60 backdrop-blur-xl flex items-center justify-center will-change-transform transform-gpu h-full w-full"
+            style={{
+              gridColumn: '2 / span 2',
+              gridRow: '2 / span 2',
+              transform: `translateY(${fromDownY(unitProgress(4))}vh)`,
+              opacity: unitProgress(4),
+              transition: 'transform 640ms cubic-bezier(0.22,1,0.36,1), opacity 640ms ease-out',
+            }}
+          >
+            <div className="relative h-full aspect-square">
+              <Image
+                src="/photos/1.png"
+                alt="Center portrait"
+                fill
+                sizes="(max-width: 768px) 90vw, 40vw"
+                className="object-cover "
+                priority
+              />
             </div>
-            {/* Unit 4: Right bottom (Contact) */}
-            <div
-              className="rounded-2xl backdrop-blur-xl bg-white/50 ring-1 ring-black/5 shadow-sm p-5 md:p-6 h-full will-change-transform transform-gpu"
-              style={{
-                transform: `translateX(${fromRightX(unitProgress(4))}vw)`,
-                opacity: unitProgress(4),
-                transition:
-                  "transform 700ms cubic-bezier(0.22,1,0.36,1), opacity 700ms ease-out",
-              }}
-            >
-              <h3 className="text-black text-lg font-semibold mb-2">Contact</h3>
-              <p className="text-black/80 text-sm">Available for freelance & collaborations.</p>
-            </div>
+          </div>
+
+          {/* Removed Contact row as requested */}
+
+          {/* Bottom-left stat (Unit 8) */}
+          <div
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            style={{
+              gridColumn: '2 / span 1',
+              gridRow: '4 / span 1',
+              transform: `translateY(${fromDownY(unitProgress(8))}vh)`,
+              opacity: unitProgress(8),
+              transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
+            }}
+          >
+            <p className="text-xs text-black/60">Daily New Clients</p>
+            <p className="text-xl font-semibold text-black">54</p>
+          </div>
+
+          {/* Bottom-right stat (Unit 9) */}
+          <div
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
+            style={{
+              gridColumn: '3 / span 2',
+              gridRow: '4 / span 1',
+              transform: `translateY(${fromDownY(unitProgress(9))}vh)`,
+              opacity: unitProgress(9),
+              transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
+            }}
+          >
+            <p className="text-xs text-black/60">Projects</p>
+            <p className="text-xl font-semibold text-black">4.875</p>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
