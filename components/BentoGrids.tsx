@@ -193,7 +193,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
-            <h3 className="text-xl text-center font-semibold text-black">Find me on social media</h3>
+            <h3 className="text-xl text-center font-semibold text-black">We have many ways to connect</h3>
             <div className="mt-1 flex items-center justify-center gap-4">
             {[1,2].map((i) => (
                 <div
@@ -208,7 +208,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
                   href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-3 hover:shadow-md transition-shadow"
+                  className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2.5 w-[56px] h-[56px] hover:shadow-md transition-shadow"
                 >
                   <Image src={src} alt={alt} width={36} height={36} className="opacity-90" />
                 </a>
@@ -240,7 +240,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
 
           {/* Unit 2: Left middle (About) */}
           <div
-            className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu"
+            className="relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu overflow-hidden"
             style={{
               gridColumn: '1 / span 1',
               gridRow: '1 / span 2',
@@ -249,10 +249,14 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
             }}
           >
-            <h3 className="text-black text-lg font-semibold mb-2">About Me</h3>
-            <p className="text-black/80 text-sm leading-relaxed min-h-[220px]">
-              I craft performant, delightful front‑ends with a focus on motion, clarity, and details.
-            </p>
+            <h3 className="text-black text-3xl font-semibold mb-8">Smart, Faster, and more efficient.</h3>
+            {/* Decorative waves at the bottom */}
+            <img
+              src="/svgs/waves-abstract.svg"
+              alt=""
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 -bottom-60 -left-2 -rotate-15 w-full select-none opacity-80"
+            />
           </div>
 
           {/* Unit 3: Companies */}
