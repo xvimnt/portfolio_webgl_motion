@@ -64,6 +64,31 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
     "/images/ecotermo.jpeg",
   ];
 
+  // Social media icons to show inside the integrations card
+  const socialLinks = [
+    {
+      href: "https://www.linkedin.com/in/xvimnt/",
+      src: "/svgs/linkedin.svg",
+      alt: "LinkedIn",
+    },
+    {
+      href:
+        "https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great",
+      src: "/svgs/whatsapp.svg",
+      alt: "WhatsApp",
+    },
+    {
+      href: "mailto:jvmonteros98@gmail.com?subject=Hello%20Xavi&body=Hey%20there!",
+      src: "/svgs/gmail.svg",
+      alt: "Gmail",
+    },
+    {
+      href: "https://github.com/xvimnt",
+      src: "/svgs/github.svg",
+      alt: "GitHub",
+    },
+  ];
+
   return (
     <div
       className="pointer-events-none mt-36 absolute inset-0 z-40 flex items-center justify-center"
@@ -112,92 +137,90 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               </div>
             </div>
           </div>
-          {/* Unit 0: Top-left small (LinkedIn) - mobile only */}
-          <a
-            href="https://www.linkedin.com/in/xvimnt/"
-            target="_blank"
-            rel="noreferrer"
-            className="md:hidden rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu h-full"
-            style={{
-              gridColumn: '1 / span 1',
-              gridRow: '1 / span 1',
-              transform: `translateY(${fromUpY(unitProgress(0))}vh)`,
-              opacity: unitProgress(0),
-              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
-            }}
-          >
-            <span className="sr-only">LinkedIn</span>
-            <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={36} height={36} />
-          </a>
-
-          {/* Unit 1: Top-right small (WhatsApp) - mobile only */}
-          <a
-            href="https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great"
-            target="_blank"
-            rel="noreferrer"
-            className="md:hidden rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu h-full"
-            style={{
-              gridColumn: '2 / span 1',
-              gridRow: '1 / span 1',
-              transform: `translateY(${fromUpY(unitProgress(1))}vh)`,
-              opacity: unitProgress(1),
-              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
-            }}
-          >
-            <span className="sr-only">WhatsApp</span>
-            <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
-          </a>
-
-          {/* Desktop: three social tiles in row 1 across columns 2-3 */}
+          {/* Single integrations-style social card - mobile (glass style) */}
           <div
-            className="hidden md:grid grid-cols-3 gap-4 h-full"
+            className="md:hidden rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 will-change-transform transform-gpu h-full flex flex-col gap-3"
+            style={{
+              gridColumn: '1 / span 2',
+              gridRow: '1 / span 1',
+              transform: `translateY(${fromUpY(unitProgress(0.5))}vh)`,
+              opacity: unitProgress(0.5),
+              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
+            }}
+          >
+            <div className="flex items-center gap-2 text-black/70 text-xs">
+              <Star className="h-4 w-4 text-black/60" />
+              <span className="text-black/70">Awesome integrations</span>
+            </div>
+            <h3 className="text-base font-semibold text-black">Works with your favorite tools</h3>
+            <div className="mt-1 flex items-center gap-3">
+              {[1,2,3].map((i) => (
+                <div
+                  aria-hidden
+                  key={i}
+                  className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2.5 opacity-40 pointer-events-none w-[48px] h-[48px]"
+                />
+              ))}
+              {socialLinks.map(({ href, src, alt }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2.5 hover:shadow-md transition-shadow"
+                >
+                  <Image src={src} alt={alt} width={28} height={28} className="opacity-90" />
+                </a>
+              ))}
+              {[1,2,3].map((i) => (
+                <div
+                  aria-hidden
+                  key={i}
+                  className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2.5 opacity-40 pointer-events-none w-[48px] h-[48px]"
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Single integrations-style social card - desktop (glass style) */}
+          <div
+            className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-6 flex-col justify-center gap-3 will-change-transform transform-gpu h-full"
             style={{
               gridColumn: '2 / span 2',
               gridRow: '1 / span 1',
+              transform: `translateY(${fromUpY(unitProgress(0.7))}vh)`,
+              opacity: unitProgress(0.7),
+              transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
-            <a
-              href="https://www.linkedin.com/in/xvimnt/"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu"
-              style={{
-                transform: `translateY(${fromUpY(unitProgress(0))}vh)`,
-                opacity: unitProgress(0),
-                transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
-              }}
-            >
-              <span className="sr-only">LinkedIn</span>
-              <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
-            </a>
-
-            <a
-              href="https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu"
-              style={{
-                transform: `translateY(${fromUpY(unitProgress(0.5))}vh)`,
-                opacity: unitProgress(0.5),
-                transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
-              }}
-            >
-              <span className="sr-only">WhatsApp</span>
-              <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
-            </a>
-
-            <a
-              href="mailto:jvmonteros98@gmail.com?subject=Hello%20Xavi&body=Hey%20there!"
-              className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm flex items-center justify-center will-change-transform transform-gpu"
-              style={{
-                transform: `translateY(${fromUpY(unitProgress(1))}vh)`,
-                opacity: unitProgress(1),
-                transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
-              }}
-            >
-              <span className="sr-only">Gmail</span>
-              <Image src="/svgs/gmail.svg" alt="Gmail" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
-            </a>
+            <h3 className="text-xl text-center font-semibold text-black">Find me on social media</h3>
+            <div className="mt-1 flex items-center justify-center gap-4">
+            {[1,2].map((i) => (
+                <div
+                  aria-hidden
+                  key={i}
+                  className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2.5 opacity-40 pointer-events-none w-[56px] h-[56px]"
+                />
+              ))}
+              {socialLinks.map(({ href, src, alt }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-3 hover:shadow-md transition-shadow"
+                >
+                  <Image src={src} alt={alt} width={36} height={36} className="opacity-90" />
+                </a>
+              ))}
+              {[1,2].map((i) => (
+                <div
+                  aria-hidden
+                  key={i}
+                  className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2.5 opacity-40 pointer-events-none w-[56px] h-[56px]"
+                />
+              ))}
+            </div>
           </div>
 
           {/* Extra top-right metric (Unit 7) */}
