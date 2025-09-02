@@ -52,6 +52,49 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
   const fromUpY = (pr: number) => (1 - pr) * -15; // vh
   const fromDownY = (pr: number) => (1 - pr) * 15; // vh
   
+  // Time-based stagger controller for the eight desktop units (consistent delay between entries)
+  // Order mapping (0..7):
+  // 0: Unit 2 (About)
+  // 1: Desktop social card
+  // 2: Unit 3 (Companies)
+  // 3: Unit 4 (Center Photo)
+  // 4: Extra top-right metric (Unit 7)
+  // 5: Extra top-left metric (Unit 6)
+  // 6: Bottom-left stat (Unit 8)
+  // 7: Bottom-right stat (Unit 9)
+  const seqCount = 8;
+  const stepDelayMs = 2000; // 2s between entries
+  const [visibleIndex, setVisibleIndex] = React.useState(-1);
+  const targetIndex = React.useMemo(() => {
+    // Map scroll progress to the target index bucket 0..7 (-1 means none)
+    const t = Math.floor(p * seqCount) - 1;
+    return Math.max(-1, Math.min(seqCount - 1, t));
+  }, [p]);
+  const steppingRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const visibleRef = React.useRef(visibleIndex);
+  visibleRef.current = visibleIndex;
+  React.useEffect(() => {
+    if (steppingRef.current) {
+      clearTimeout(steppingRef.current);
+      steppingRef.current = null;
+    }
+    const step = () => {
+      const cur = visibleRef.current;
+      if (cur === targetIndex) return; // done
+      const next = cur < targetIndex ? cur + 1 : cur - 1;
+      setVisibleIndex(next);
+      steppingRef.current = setTimeout(step, stepDelayMs);
+    };
+    step();
+    return () => {
+      if (steppingRef.current) {
+        clearTimeout(steppingRef.current);
+        steppingRef.current = null;
+      }
+    };
+  }, [targetIndex]);
+  const unitStep = (orderIndex: number) => (orderIndex <= visibleIndex ? 1 : 0);
+  
   // Companies logos to display as bubbles (files live in `public/images/`)
   const companyLogos = [
     "/images/uclah.png",
@@ -103,8 +146,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '1 / span 1',
               gridRow: '3 / span 2',
-              transform: `translateY(${fromUpY(unitProgress(6))}vh)`,
-              opacity: unitProgress(6),
+              transform: `translateY(${fromUpY(unitStep(5))}vh)`,
+              opacity: unitStep(5),
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
@@ -114,7 +157,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             <div className="flex items-center gap-3">
               <CheckCircle2 className="h-8 w-8 text-black" />
               <div className="flex flex-col gap-0">
-                <p className="text-2xl font-semibold text-black">+20</p>
+                <p className="text-2xl font-semibold text-black">20+</p>
                 <p className="text-xs text-black/60">Successful projects</p>
               </div>
             </div>
@@ -188,8 +231,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '2 / span 2',
               gridRow: '1 / span 1',
-              transform: `translateY(${fromUpY(unitProgress(0.7))}vh)`,
-              opacity: unitProgress(0.7),
+              transform: `translateY(${fromUpY(unitStep(1))}vh)`,
+              opacity: unitStep(1),
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
@@ -229,8 +272,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '4 / span 1',
               gridRow: '3 / span 1',
-              transform: `translateY(${fromUpY(unitProgress(7))}vh)`,
-              opacity: unitProgress(7),
+              transform: `translateY(${fromUpY(unitStep(4))}vh)`,
+              opacity: unitStep(4),
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
@@ -244,8 +287,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '1 / span 1',
               gridRow: '1 / span 2',
-              transform: `translateX(${fromLeftX(unitProgress(2))}vw)`,
-              opacity: unitProgress(2),
+              transform: `translateX(${fromLeftX(unitStep(0))}vw)`,
+              opacity: unitStep(0),
               transition: 'transform 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
             }}
           >
@@ -265,8 +308,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '4 / span 1',
               gridRow: '1 / span 2',
-              transform: `translateX(${fromRightX(unitProgress(3))}vw)`,
-              opacity: unitProgress(3),
+              transform: `translateX(${fromRightX(unitStep(2))}vw)`,
+              opacity: unitStep(2),
               transition: 'transform 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
             }}
           >
@@ -295,8 +338,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '2 / span 2',
               gridRow: '2 / span 2',
-              transform: `translateY(${fromDownY(unitProgress(4))}vh)`,
-              opacity: unitProgress(4),
+              transform: `translateY(${fromDownY(unitStep(3))}vh)`,
+              opacity: unitStep(3),
               transition: 'transform 640ms cubic-bezier(0.22,1,0.36,1), opacity 640ms ease-out',
             }}
           >
@@ -306,7 +349,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
                 alt="Center portrait"
                 fill
                 sizes="(max-width: 768px) 90vw, 40vw"
-                className="object-cover "
+                className="object-cover pointer-events-none"
                 priority
               />
             </div>
@@ -320,8 +363,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '2 / span 1',
               gridRow: '4 / span 1',
-              transform: `translateY(${fromDownY(unitProgress(8))}vh)`,
-              opacity: unitProgress(8),
+              transform: `translateY(${fromDownY(unitStep(6))}vh)`,
+              opacity: unitStep(6),
               transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
@@ -347,8 +390,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             style={{
               gridColumn: '3 / span 2',
               gridRow: '4 / span 1',
-              transform: `translateY(${fromDownY(unitProgress(9))}vh)`,
-              opacity: unitProgress(9),
+              transform: `translateY(${fromDownY(unitStep(7))}vh)`,
+              opacity: unitStep(7),
               transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
