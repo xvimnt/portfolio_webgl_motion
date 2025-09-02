@@ -2,11 +2,31 @@
 
 import React from "react";
 import Image from "next/image";
+import { Canvas, useFrame } from "@react-three/fiber";
+import type { Mesh } from "three";
 
 type BentoGridsProps = {
   // 0 = hidden/off-screen, 1 = fully in place
   progress: number;
 };
+
+const SOCIAL_MEDIA_ICON_SIZE = 48;
+
+function RotatingShape() {
+  const meshRef = React.useRef<Mesh>(null!);
+  useFrame((state, delta) => {
+    if (meshRef.current) {
+      meshRef.current.rotation.x += delta * 0.5;
+      meshRef.current.rotation.y += delta * 0.8;
+    }
+  });
+  return (
+    <mesh ref={meshRef} rotation={[0.6, 0.4, 0]}>
+      <torusKnotGeometry args={[0.6, 0.22, 180, 32]} />
+      <meshStandardMaterial color="#2c2c2c" metalness={0.2} roughness={0.4} />
+    </mesh>
+  );
+}
 
 export default function BentoGrids({ progress }: BentoGridsProps) {
   const p = Math.max(0, Math.min(1, progress));
@@ -44,7 +64,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             className="hidden md:flex rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 flex-col justify-center will-change-transform transform-gpu"
             style={{
               gridColumn: '1 / span 1',
-              gridRow: '1 / span 2',
+              gridRow: '3 / span 2',
               transform: `translateY(${fromUpY(unitProgress(6))}vh)`,
               opacity: unitProgress(6),
               transition: 'transform 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
@@ -86,7 +106,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             }}
           >
             <span className="sr-only">WhatsApp</span>
-            <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={36} height={36} />
+            <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
           </a>
 
           {/* Desktop: three social tiles in row 1 across columns 2-3 */}
@@ -109,7 +129,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               }}
             >
               <span className="sr-only">LinkedIn</span>
-              <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={28} height={28} />
+              <Image src="/svgs/linkedin.svg" alt="LinkedIn" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
             </a>
 
             <a
@@ -124,7 +144,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               }}
             >
               <span className="sr-only">WhatsApp</span>
-              <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={28} height={28} />
+              <Image src="/svgs/whatsapp.svg" alt="WhatsApp" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
             </a>
 
             <a
@@ -137,7 +157,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               }}
             >
               <span className="sr-only">Gmail</span>
-              <Image src="/svgs/gmail.svg" alt="Gmail" width={28} height={28} />
+              <Image src="/svgs/gmail.svg" alt="Gmail" width={SOCIAL_MEDIA_ICON_SIZE} height={SOCIAL_MEDIA_ICON_SIZE} />
             </a>
           </div>
 
@@ -161,7 +181,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 md:p-6 will-change-transform transform-gpu"
             style={{
               gridColumn: '1 / span 1',
-              gridRow: '3 / span 2',
+              gridRow: '1 / span 2',
               transform: `translateX(${fromLeftX(unitProgress(2))}vw)`,
               opacity: unitProgress(2),
               transition: 'transform 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
@@ -245,8 +265,18 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'transform 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
-            <p className="text-xs text-black/60">Projects</p>
-            <p className="text-xl font-semibold text-black">4.875</p>
+            <div className="flex items-center gap-4 w-full">
+              <p className="text-2xl font-semibold text-black flex-1">
+                Building the future with the latest AI tools and the best design.
+              </p>
+              <div className="relative w-40 h-28 md:w-48 md:h-32 shrink-0 overflow-hidden rounded-xl">
+                <Canvas camera={{ position: [2.2, 1.8, 2.6], fov: 50 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
+                  <ambientLight intensity={0.6} />
+                  <directionalLight position={[2, 3, 4]} intensity={1} />
+                  <RotatingShape />
+                </Canvas>
+              </div>
+            </div>
           </div>
         </div>
       </div>
