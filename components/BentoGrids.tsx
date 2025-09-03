@@ -405,14 +405,37 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
             }}
           >
             <div className="relative h-full aspect-square">
-              <Image
-                src="/photos/1.png"
-                alt="Center portrait"
-                fill
-                sizes="(max-width: 768px) 90vw, 40vw"
-                className="object-cover pointer-events-none"
-                priority
-              />
+              {/* Back plant (behind portrait) */}
+              <div className="pointer-events-none absolute inset-x-30 bottom-0 z-0 w-full flex justify-center">
+                <img
+                  src="/images/plant2.png"
+                  alt=""
+                  aria-hidden
+                  className="w-[82%] max-w-[320px] md:max-w-[360px] opacity-90 select-none"
+                />
+              </div>
+
+              {/* Portrait (middle layer) */}
+              <div className="relative z-10 h-full">
+                <Image
+                  src="/photos/1.png"
+                  alt="Center portrait"
+                  fill
+                  sizes="(max-width: 768px) 90vw, 40vw"
+                  className="object-cover pointer-events-none"
+                  priority
+                />
+              </div>
+
+              {/* Front plant (in front of portrait) */}
+              <div className="pointer-events-none absolute -bottom-15 -inset-x-40 z-20">
+                <img
+                  src="/images/plant1.png"
+                  alt=""
+                  aria-hidden
+                  className="w-24 md:w-28 lg:w-[200px] select-none"
+                />
+              </div>
             </div>
           </div>
 
