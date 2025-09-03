@@ -406,12 +406,12 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
           >
             <div className="relative h-full aspect-square">
               {/* Back plant (behind portrait) */}
-              <div className="pointer-events-none absolute inset-x-30 bottom-0 z-0 w-full flex justify-center">
+              <div className="pointer-events-none absolute inset-x-50 -bottom-30 z-0 w-full flex justify-center">
                 <img
-                  src="/images/plant2.png"
+                  src="/images/plant1.png"
                   alt=""
                   aria-hidden
-                  className="w-[82%] max-w-[320px] md:max-w-[360px] opacity-90 select-none"
+                  className="w-[80%] max-w-[310px] md:max-w-[320px] opacity-90 select-none"
                 />
               </div>
 
@@ -428,13 +428,78 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               </div>
 
               {/* Front plant (in front of portrait) */}
-              <div className="pointer-events-none absolute -bottom-15 -inset-x-40 z-20">
+              <div className="pointer-events-none absolute bottom-0 -inset-x-55 z-20">
                 <img
-                  src="/images/plant1.png"
+                  src="/images/plant2.png"
                   alt=""
                   aria-hidden
-                  className="w-24 md:w-28 lg:w-[200px] select-none"
+                  className="w-24 md:w-28 lg:w-[220px] select-none"
                 />
+              </div>
+
+              {/* Arrow overlay (highest layer) */}
+              <div className="pointer-events-none absolute top-8 -left-20 z-30">
+                <img
+                  src="/svgs/arrow1.svg"
+                  alt=""
+                  aria-hidden
+                  className="w-10 md:w-20 lg:w-60 opacity-90 select-none"
+                />
+              </div>
+
+              {/* Glassmorphism stats pill (front-most) */}
+              <div className="pointer-events-none absolute bottom-3 left-2 md:bottom-4 md:-left-12 z-40">
+                <div className="rounded-2xl backdrop-blur-xl bg-white/25 ring-1 ring-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.25)] px-2 py-1.5 md:px-3 md:py-2">
+                  <div className="flex items-center gap-1.5 md:gap-2.5">
+                    {/* Services block */}
+                    <div className="min-w-[62px] md:min-w-[82px]">
+                      <p className="text-[9px] md:text-[11px] text-black">Services</p>
+                      <div className="mt-0.5 h-1.5 w-[48px] md:w-[64px] rounded-full bg-black/10 overflow-hidden">
+                        <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-green-400 to-green-500" />
+                      </div>
+                      <p className="mt-0.5 text-[9px] md:text-[11px] text-green-600 font-medium">+172 (+11%)</p>
+                    </div>
+
+                    {/* Return block */}
+                    <div className="min-w-[62px] md:min-w-[82px]">
+                      <p className="text-[9px] md:text-[11px] text-black">Return</p>
+                      <div className="mt-0.5 h-1.5 w-[48px] md:w-[64px] rounded-full bg-black/10 overflow-hidden">
+                        <div className="h-full w-[60%] rounded-full bg-gradient-to-r from-sky-400 to-blue-500" />
+                      </div>
+                      <p className="mt-0.5 text-[9px] md:text-[11px] text-sky-600 font-medium">+110 (+24%)</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Glassmorphism progress pill (top-right) */}
+              <div className="pointer-events-none absolute top-3 left-2 md:top-5 md:-left-25 z-40">
+                <div className="rounded-2xl backdrop-blur-xl bg-white/25 ring-1 ring-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.25)] px-3 py-2 md:px-4 md:py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-10 h-10 md:w-12 md:h-12">
+                      {/* Background circle */}
+                      <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
+                        <circle cx="18" cy="18" r="14" className="fill-none" stroke="rgba(255,255,255,0.25)" strokeWidth="4" />
+                        {/* Progress ~75% */}
+                        <circle
+                          cx="18" cy="18" r="14" className="fill-none"
+                          stroke="#facc15"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeDasharray="87.96"
+                          strokeDashoffset="22"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 rotate-0 flex items-center justify-center">
+                        <span className="text-[10px] md:text-xs font-semibold text-yellow-600 select-none">+5</span>
+                      </div>
+                    </div>
+                    <div className="leading-tight select-none">
+                      <p className="text-[10px] md:text-xs text-black">Projects</p>
+                      <p className="text-[10px] md:text-xs text-gray-400">this month</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
