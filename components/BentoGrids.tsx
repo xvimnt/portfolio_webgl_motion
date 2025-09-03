@@ -112,41 +112,31 @@ export default function BentoGrids({ progress, onFinalFadeChange }: BentoGridsPr
     };
   }, [targetIndex]);
   const unitStep = (orderIndex: number) => (orderIndex <= visibleIndex ? 1 : 0);
-  
-  // Final fade trigger: once the last unit (order 7) is visible, wait one step delay,
-  // then fade out all cards together and fade in the heading. Resets when scrolling up.
-  const [finalFade, setFinalFade] = React.useState(false);
-  const finalFadeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Scroll-driven close: only after the last card is visible AND some extra scroll has happened
+  const lastRevealPRef = React.useRef<number | null>(null);
+  // Capture the progress p when the last card becomes visible; reset if we scroll back up
   React.useEffect(() => {
-    // If user scrolls up before last card, cancel and hide heading
-    if (visibleIndex < 7) {
-      if (finalFadeTimerRef.current) {
-        clearTimeout(finalFadeTimerRef.current);
-        finalFadeTimerRef.current = null;
-      }
-      if (finalFade) setFinalFade(false);
-      // notify hidden
-      if (onFinalFadeChange) onFinalFadeChange(false);
-      return;
+    if (visibleIndex >= 7) {
+      if (lastRevealPRef.current == null) lastRevealPRef.current = p;
+    } else {
+      lastRevealPRef.current = null;
     }
-    // When last card is visible, wait the same step delay before showing heading
-    if (!finalFade && !finalFadeTimerRef.current) {
-      finalFadeTimerRef.current = setTimeout(() => {
-        setFinalFade(true);
-        if (onFinalFadeChange) onFinalFadeChange(true);
-        finalFadeTimerRef.current = null;
-      }, stepDelayMs);
-    }
-    return () => {
-      if (finalFadeTimerRef.current) {
-        clearTimeout(finalFadeTimerRef.current);
-        finalFadeTimerRef.current = null;
-      }
-    };
-  }, [visibleIndex, finalFade, stepDelayMs]);
-  
-  // When finalFade is true, closeFactor goes to 0, collapsing cards via clip-path
-  const closeFactor = finalFade ? 0 : 1;
+  }, [visibleIndex, p]);
+
+  const canClose = lastRevealPRef.current != null;
+  // Require a small extra scroll delta after lastReveal to start closing
+  const extraDelta = 0.02; // 2% of progress after the last card appears
+  const effectiveCloseStart = canClose ? Math.max(0, (lastRevealPRef.current as number) + extraDelta) : Infinity;
+  const closeSpan = 0.12; // spread the close over ~12% scroll for nicer control
+  const closeT = canClose ? Math.max(0, Math.min(1, (p - effectiveCloseStart) / closeSpan)) : 0; // 0..1
+  const closeFactor = 1 - closeT; // 1 -> open, 0 -> fully closed
+
+  // Notify CTA visibility based on how far into close we are
+  React.useEffect(() => {
+    if (!onFinalFadeChange) return;
+    const visible = canClose && closeT >= 0.4; // show CTA only after last card and 40% into close
+    onFinalFadeChange(visible);
+  }, [canClose, closeT, onFinalFadeChange]);
   
   // Typewriter effect for Unit 2 second line
   const typeWords = React.useMemo(
