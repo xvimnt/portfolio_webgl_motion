@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { animate, spring } from "@motionone/dom";
 import ThreeScene from "@/components/ThreeScene";
 import BottomObject from "@/components/BottomObject";
@@ -14,6 +14,8 @@ export default function Hero() {
   const ctaRef = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState(1);
   const [ctaVisible, setCtaVisible] = useState(false);
+  const [readyToClose, setReadyToClose] = useState(false);
+  const [closeProgress, setCloseProgress] = useState(0); // 0..1
 
   useEffect(() => {
     if (titleRef.current) {
@@ -39,8 +41,23 @@ export default function Hero() {
     }
   }, []);
 
+  // When we are no longer ready (scrolled back up before last card), reset close progress
+  useEffect(() => {
+    if (!readyToClose && closeProgress !== 0) setCloseProgress(0);
+  }, [readyToClose, closeProgress]);
+
+  const onWheel = useCallback(
+    (e: React.WheelEvent<HTMLElement>) => {
+      if (!readyToClose) return; // only drive close after last card visible
+      const k = 0.0016; // sensitivity
+      const next = Math.max(0, Math.min(1, closeProgress + e.deltaY * k));
+      if (next !== closeProgress) setCloseProgress(next);
+    },
+    [readyToClose, closeProgress]
+  );
+
   return (
-    <section className="relative overflow-hidden min-h-[100svh] flex items-start">
+    <section className="relative overflow-hidden min-h-[100svh] flex items-start" onWheel={onWheel}>
       {/* Full-width 3D scene */}
       <div className="w-full h-full">
         <ThreeScene onFadeChange={setFade} />
@@ -56,7 +73,12 @@ export default function Hero() {
         <BottomObject />
       </div>
       {/* Bento grids cross-slide in from sides as shapes fade out */}
-      <BentoGrids progress={Math.max(0, Math.min(1, 1 - fade))} onFinalFadeChange={setCtaVisible} />
+      <BentoGrids
+        progress={Math.max(0, 1 - fade)}
+        onFinalFadeChange={setCtaVisible}
+        onReadyToCloseChange={setReadyToClose}
+        closeProgress={closeProgress}
+      />
       <CTAText show={ctaVisible} />
     </section>
   );

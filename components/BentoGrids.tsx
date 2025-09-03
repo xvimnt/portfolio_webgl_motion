@@ -11,6 +11,10 @@ type BentoGridsProps = {
   progress: number;
   // Notifies when the final CTA phase becomes visible/hidden
   onFinalFadeChange?: (visible: boolean) => void;
+  // Optional external driver for the close progress (0..1). If provided, overrides internal close computation
+  closeProgress?: number;
+  // Notifies when the last card is visible and we are ready to start closing on further scroll
+  onReadyToCloseChange?: (ready: boolean) => void;
 };
 
 const SOCIAL_MEDIA_ICON_SIZE = 56;
@@ -31,8 +35,9 @@ function RotatingShape() {
   );
 }
 
-export default function BentoGrids({ progress, onFinalFadeChange }: BentoGridsProps) {
-  const p = Math.max(0, Math.min(1, progress));
+export default function BentoGrids({ progress, onFinalFadeChange, closeProgress, onReadyToCloseChange }: BentoGridsProps) {
+  // Allow p to exceed 1 so further scroll can drive the close animation
+  const p = Math.max(0, progress);
   // Layout units placed around a centered photo
   // 0: Top-left small (LinkedIn)
   // 1: Top-right small (WhatsApp)
@@ -124,11 +129,16 @@ export default function BentoGrids({ progress, onFinalFadeChange }: BentoGridsPr
   }, [visibleIndex, p]);
 
   const canClose = lastRevealPRef.current != null;
+  // Inform parent whether we are ready to close
+  React.useEffect(() => {
+    if (onReadyToCloseChange) onReadyToCloseChange(canClose);
+  }, [canClose, onReadyToCloseChange]);
   // Require a small extra scroll delta after lastReveal to start closing
   const extraDelta = 0.02; // 2% of progress after the last card appears
   const effectiveCloseStart = canClose ? Math.max(0, (lastRevealPRef.current as number) + extraDelta) : Infinity;
   const closeSpan = 0.12; // spread the close over ~12% scroll for nicer control
-  const closeT = canClose ? Math.max(0, Math.min(1, (p - effectiveCloseStart) / closeSpan)) : 0; // 0..1
+  const internalCloseT = canClose ? Math.max(0, Math.min(1, (p - effectiveCloseStart) / closeSpan)) : 0; // 0..1
+  const closeT = typeof closeProgress === 'number' ? Math.max(0, Math.min(1, closeProgress)) : internalCloseT;
   const closeFactor = 1 - closeT; // 1 -> open, 0 -> fully closed
 
   // Notify CTA visibility based on how far into close we are
