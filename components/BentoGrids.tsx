@@ -61,6 +61,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
     return `inset(0 ${side} 0 ${side})`;
   };
   
+  
   // Time-based stagger controller for the eight desktop units (consistent delay between entries)
   // Order mapping (0..7):
   // 0: Unit 2 (About)
@@ -109,6 +110,38 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
     };
   }, [targetIndex]);
   const unitStep = (orderIndex: number) => (orderIndex <= visibleIndex ? 1 : 0);
+  
+  // Final fade trigger: once the last unit (order 7) is visible, wait one step delay,
+  // then fade out all cards together and fade in the heading. Resets when scrolling up.
+  const [finalFade, setFinalFade] = React.useState(false);
+  const finalFadeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => {
+    // If user scrolls up before last card, cancel and hide heading
+    if (visibleIndex < 7) {
+      if (finalFadeTimerRef.current) {
+        clearTimeout(finalFadeTimerRef.current);
+        finalFadeTimerRef.current = null;
+      }
+      if (finalFade) setFinalFade(false);
+      return;
+    }
+    // When last card is visible, wait the same step delay before showing heading
+    if (!finalFade && !finalFadeTimerRef.current) {
+      finalFadeTimerRef.current = setTimeout(() => {
+        setFinalFade(true);
+        finalFadeTimerRef.current = null;
+      }, stepDelayMs);
+    }
+    return () => {
+      if (finalFadeTimerRef.current) {
+        clearTimeout(finalFadeTimerRef.current);
+        finalFadeTimerRef.current = null;
+      }
+    };
+  }, [visibleIndex, finalFade, stepDelayMs]);
+  
+  // When finalFade is true, closeFactor goes to 0, collapsing cards via clip-path
+  const closeFactor = finalFade ? 0 : 1;
   
   // Typewriter effect for Unit 2 second line
   const typeWords = React.useMemo(
@@ -190,7 +223,9 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
     >
       <div className="w-[90vw] max-w-7xl">
         {/* 4x4 responsive grid, center photo spans 2x2 in middle */}
-        <div className="grid grid-cols-2 md:grid-cols-4 grid-rows-6 md:grid-rows-4 gap-4 md:gap-6 h-[85vh] md:h-[78vh] pointer-events-auto">
+        <div
+          className="grid grid-cols-2 md:grid-cols-4 grid-rows-6 md:grid-rows-4 gap-4 md:gap-6 h-[85vh] md:h-[78vh] pointer-events-auto"
+        >
           {/* Extra top-left metric (Unit 6) - desktop col1 row1, hidden on mobile (falls naturally later) */}
           <div
             className="hidden md:flex relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-6 gap-4 flex-col justify-end will-change-transform transform-gpu"
@@ -198,8 +233,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '1 / span 1',
               gridRow: '3 / span 2',
               transform: 'none',
-              clipPath: centerReveal(unitStep(5)),
-              opacity: unitStep(5),
+              clipPath: centerReveal(unitStep(5) * closeFactor),
+              opacity: unitStep(5) * closeFactor,
               transition: 'clip-path 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
@@ -284,8 +319,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '2 / span 2',
               gridRow: '1 / span 1',
               transform: 'none',
-              clipPath: centerReveal(unitStep(1)),
-              opacity: unitStep(1),
+              clipPath: centerReveal(unitStep(1) * closeFactor),
+              opacity: unitStep(1) * closeFactor,
               transition: 'clip-path 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
@@ -326,8 +361,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '4 / span 1',
               gridRow: '3 / span 1',
               transform: 'none',
-              clipPath: centerReveal(unitStep(4)),
-              opacity: unitStep(4),
+              clipPath: centerReveal(unitStep(4) * closeFactor),
+              opacity: unitStep(4) * closeFactor,
               transition: 'clip-path 520ms cubic-bezier(0.22,1,0.36,1), opacity 520ms ease-out',
             }}
           >
@@ -342,8 +377,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '1 / span 1',
               gridRow: '1 / span 2',
               transform: 'none',
-              clipPath: centerReveal(unitStep(0)),
-              opacity: unitStep(0),
+              clipPath: centerReveal(unitStep(0) * closeFactor),
+              opacity: unitStep(0) * closeFactor,
               transition: 'clip-path 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
             }}
           >
@@ -368,8 +403,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '4 / span 1',
               gridRow: '1 / span 2',
               transform: 'none',
-              clipPath: centerReveal(unitStep(2)),
-              opacity: unitStep(2),
+              clipPath: centerReveal(unitStep(2) * closeFactor),
+              opacity: unitStep(2) * closeFactor,
               transition: 'clip-path 620ms cubic-bezier(0.22,1,0.36,1), opacity 620ms ease-out',
             }}
           >
@@ -399,8 +434,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '2 / span 2',
               gridRow: '2 / span 2',
               transform: 'none',
-              clipPath: centerReveal(unitStep(3)),
-              opacity: unitStep(3),
+              clipPath: centerReveal(unitStep(3) * closeFactor),
+              opacity: unitStep(3) * closeFactor,
               transition: 'clip-path 640ms cubic-bezier(0.22,1,0.36,1), opacity 640ms ease-out',
             }}
           >
@@ -513,8 +548,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '2 / span 1',
               gridRow: '4 / span 1',
               transform: 'none',
-              clipPath: centerReveal(unitStep(6)),
-              opacity: unitStep(6),
+              clipPath: centerReveal(unitStep(6) * closeFactor),
+              opacity: unitStep(6) * closeFactor,
               transition: 'clip-path 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
@@ -541,8 +576,8 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               gridColumn: '3 / span 2',
               gridRow: '4 / span 1',
               transform: 'none',
-              clipPath: centerReveal(unitStep(7)),
-              opacity: unitStep(7),
+              clipPath: centerReveal(unitStep(7) * closeFactor),
+              opacity: unitStep(7) * closeFactor,
               transition: 'clip-path 560ms cubic-bezier(0.22,1,0.36,1), opacity 560ms ease-out',
             }}
           >
@@ -558,6 +593,21 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
                 </Canvas>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Fade-in heading when cards fade out (after last card + one step delay) */}
+        <div
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          style={{
+            opacity: finalFade ? 1 : 0,
+            transform: `translateY(${finalFade ? 0 : 20}px)`,
+            transition: 'opacity 420ms cubic-bezier(0.22,1,0.36,1), transform 420ms cubic-bezier(0.22,1,0.36,1)'
+          }}
+        >
+          <div className="text-center px-4">
+            <h2 className="text-3xl md:text-5xl font-semibold text-black">Let’s build something great</h2>
+            <p className="mt-2 text-sm md:text-base text-black/60">High-impact apps, AI tools, and delightful experiences.</p>
           </div>
         </div>
       </div>
