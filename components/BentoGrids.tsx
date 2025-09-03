@@ -9,6 +9,8 @@ import { CheckCircle2, Globe2, Code2, Star } from "lucide-react";
 type BentoGridsProps = {
   // 0 = hidden/off-screen, 1 = fully in place
   progress: number;
+  // Notifies when the final CTA phase becomes visible/hidden
+  onFinalFadeChange?: (visible: boolean) => void;
 };
 
 const SOCIAL_MEDIA_ICON_SIZE = 56;
@@ -29,7 +31,7 @@ function RotatingShape() {
   );
 }
 
-export default function BentoGrids({ progress }: BentoGridsProps) {
+export default function BentoGrids({ progress, onFinalFadeChange }: BentoGridsProps) {
   const p = Math.max(0, Math.min(1, progress));
   // Layout units placed around a centered photo
   // 0: Top-left small (LinkedIn)
@@ -123,12 +125,15 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
         finalFadeTimerRef.current = null;
       }
       if (finalFade) setFinalFade(false);
+      // notify hidden
+      if (onFinalFadeChange) onFinalFadeChange(false);
       return;
     }
     // When last card is visible, wait the same step delay before showing heading
     if (!finalFade && !finalFadeTimerRef.current) {
       finalFadeTimerRef.current = setTimeout(() => {
         setFinalFade(true);
+        if (onFinalFadeChange) onFinalFadeChange(true);
         finalFadeTimerRef.current = null;
       }, stepDelayMs);
     }
@@ -596,20 +601,7 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
           </div>
         </div>
 
-        {/* Fade-in heading when cards fade out (after last card + one step delay) */}
-        <div
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
-          style={{
-            opacity: finalFade ? 1 : 0,
-            transform: `translateY(${finalFade ? 0 : 20}px)`,
-            transition: 'opacity 420ms cubic-bezier(0.22,1,0.36,1), transform 420ms cubic-bezier(0.22,1,0.36,1)'
-          }}
-        >
-          <div className="text-center px-4">
-            <h2 className="text-3xl md:text-5xl font-semibold text-black">Let’s build something great</h2>
-            <p className="mt-2 text-sm md:text-base text-black/60">High-impact apps, AI tools, and delightful experiences.</p>
-          </div>
-        </div>
+        {/* CTA overlay moved to CTAText component */}
       </div>
     </div>
   );

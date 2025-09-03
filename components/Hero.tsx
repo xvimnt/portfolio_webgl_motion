@@ -6,12 +6,14 @@ import ThreeScene from "@/components/ThreeScene";
 import BottomObject from "@/components/BottomObject";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
+import CTAText from "@/components/CTAText";
 
 export default function Hero() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const subtitleRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState(1);
+  const [ctaVisible, setCtaVisible] = useState(false);
 
   useEffect(() => {
     if (titleRef.current) {
@@ -54,7 +56,8 @@ export default function Hero() {
         <BottomObject />
       </div>
       {/* Bento grids cross-slide in from sides as shapes fade out */}
-      <BentoGrids progress={Math.max(0, Math.min(1, 1 - fade))} />
+      <BentoGrids progress={Math.max(0, Math.min(1, 1 - fade))} onFinalFadeChange={setCtaVisible} />
+      <CTAText show={ctaVisible} />
     </section>
   );
 }
