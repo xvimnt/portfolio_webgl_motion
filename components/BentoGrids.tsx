@@ -110,6 +110,42 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
   }, [targetIndex]);
   const unitStep = (orderIndex: number) => (orderIndex <= visibleIndex ? 1 : 0);
   
+  // Typewriter effect for Unit 2 second line
+  const typeWords = React.useMemo(
+    () => ["Enterprise Apps", "Chatbots", "Web Designs", "AI Tools", "AI Flows", "Landing Pages"],
+    []
+  );
+  const [twWord, setTwWord] = React.useState(0);
+  const [twText, setTwText] = React.useState("");
+  const [twDel, setTwDel] = React.useState(false);
+  React.useEffect(() => {
+    const current = typeWords[twWord];
+    const typeSpeed = 80; // ms per char when typing
+    const deleteSpeed = 40; // ms per char when deleting
+    const holdTime = 1100; // pause when fully typed
+    const gapTime = 250; // pause before typing next word
+    let t: ReturnType<typeof setTimeout> | null = null;
+    if (!twDel) {
+      if (twText.length < current.length) {
+        t = setTimeout(() => setTwText(current.slice(0, twText.length + 1)), typeSpeed);
+      } else {
+        t = setTimeout(() => setTwDel(true), holdTime);
+      }
+    } else {
+      if (twText.length > 0) {
+        t = setTimeout(() => setTwText(current.slice(0, twText.length - 1)), deleteSpeed);
+      } else {
+        t = setTimeout(() => {
+          setTwDel(false);
+          setTwWord((w) => (w + 1) % typeWords.length);
+        }, gapTime);
+      }
+    }
+    return () => {
+      if (t) clearTimeout(t);
+    };
+  }, [twText, twDel, twWord, typeWords]);
+  
   // Companies logos to display as bubbles (files live in `public/images/`)
   const companyLogos = [
     "/images/uclah.png",
@@ -311,7 +347,11 @@ export default function BentoGrids({ progress }: BentoGridsProps) {
               transition: 'clip-path 600ms cubic-bezier(0.22,1,0.36,1), opacity 600ms ease-out',
             }}
           >
-            <h3 className="text-black text-3xl font-semibold mb-8">Smart, Faster, and more efficient.</h3>
+            <h3 className="text-black text-3xl font-semibold mb-8">
+              I build
+              <br />
+              <span>{twText}</span>
+            </h3>
             {/* Decorative waves at the bottom */}
             <img
               src="/svgs/waves-abstract.svg"
