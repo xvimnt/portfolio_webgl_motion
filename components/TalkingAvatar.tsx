@@ -95,30 +95,33 @@ function AvatarModel({ analyserRef, micActive }: AvatarModelProps) {
       for (let i = 10; i < 28; i++) mid += data[i] || 0;
       for (let i = 28; i < 55; i++) high += data[i] || 0;
 
-      const amp = Math.min(1, (low / (8 * 255)) * 2.4);
-      const midAmp = Math.min(1, (mid / (18 * 255)) * 2.6);
-      const highAmp = Math.min(1, (high / (27 * 255)) * 3.0);
+      const amp = Math.min(1, (low / (8 * 255)) * 2.1);
+      const midAmp = Math.min(1, (mid / (18 * 255)) * 2.2);
+      const highAmp = Math.min(1, (high / (27 * 255)) * 2.5);
 
-      jawTarget = amp * 0.85;
-      aaTarget = midAmp * 0.65;
-      eTarget = highAmp * 0.55;
-      oTarget = Math.max(0, amp - highAmp) * 0.5;
-      uTarget = Math.max(0, midAmp - amp) * 0.4;
-      smileTarget = 0.15 + highAmp * 0.25;
+      // Keep combined mouth opening bounded <= 0.85 so the face never over-stretches
+      jawTarget = Math.min(0.65, amp * 0.65);
+      aaTarget = Math.min(0.30, midAmp * 0.30);
+      eTarget = Math.min(0.35, highAmp * 0.35);
+      oTarget = Math.min(0.35, Math.max(0, amp - highAmp) * 0.35);
+      uTarget = Math.min(0.30, Math.max(0, midAmp - amp) * 0.30);
+      smileTarget = 0.12 + highAmp * 0.18;
     } else {
-      // Organic conversational speech cadence (with brief natural pauses)
+      // Organic conversational speech cadence (bounded so mouth never over-opens)
       const phrase = Math.sin(t * 0.85) + 0.5 * Math.sin(t * 0.35);
-      const isSpeaking = phrase > -0.35 ? 1 : 0.08;
+      const isSpeaking = phrase > -0.35 ? 1 : 0.05;
       const syllable =
-        Math.max(0, Math.sin(t * 8.2) * 0.55 + Math.sin(t * 13.7) * 0.35 + 0.25) *
+        Math.max(0, Math.sin(t * 8.2) * 0.55 + Math.sin(t * 13.7) * 0.35 + 0.20) *
         isSpeaking;
 
-      jawTarget = Math.min(0.85, syllable * 0.72);
-      aaTarget = Math.max(0, Math.sin(t * 6.4)) * syllable * 0.55;
-      oTarget = Math.max(0, Math.sin(t * 4.7 + 1.2)) * syllable * 0.5;
-      eTarget = Math.max(0, Math.sin(t * 5.9 + 2.4)) * syllable * 0.45;
-      uTarget = Math.max(0, Math.sin(t * 3.8 + 0.7)) * syllable * 0.35;
-      smileTarget = 0.18 + Math.max(0, Math.sin(t * 1.1)) * 0.14;
+      // Blend cleanly between vowel shapes without stacking jaw drops
+      const vowelPhase = (Math.sin(t * 2.9) + 1) * 0.5;
+      jawTarget = Math.min(0.68, syllable * 0.62);
+      aaTarget = vowelPhase < 0.35 ? syllable * 0.25 : 0;
+      oTarget = vowelPhase >= 0.35 && vowelPhase < 0.65 ? syllable * 0.42 : 0;
+      eTarget = vowelPhase >= 0.65 && vowelPhase < 0.85 ? syllable * 0.35 : 0;
+      uTarget = vowelPhase >= 0.85 ? syllable * 0.38 : 0;
+      smileTarget = 0.14 + Math.max(0, Math.sin(t * 1.1)) * 0.12;
     }
 
     const s = smoothRef.current;
@@ -145,8 +148,8 @@ function AvatarModel({ analyserRef, micActive }: AvatarModelProps) {
   });
 
   return (
-    <group ref={groupRef} position={[-0.02, -0.35, 0]}>
-      <primitive object={scene} />
+    <group ref={groupRef}>
+      <primitive object={scene} position={[0, -1.36, 0]} />
     </group>
   );
 }
@@ -204,7 +207,7 @@ export default function TalkingAvatar() {
     <div className="relative h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0, 0.04, 0.42], fov: 30, near: 0.05, far: 10 }}
+        camera={{ position: [0, 0.06, 0.76], fov: 30, near: 0.05, far: 15 }}
         gl={{ alpha: true, antialias: true }}
         className="h-full w-full"
       >
