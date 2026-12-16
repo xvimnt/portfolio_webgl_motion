@@ -49,7 +49,9 @@ export async function POST(req: NextRequest) {
             text,
             languageId,
             {
+              path: VOICE_REF_URL,
               url: VOICE_REF_URL,
+              orig_name: "xavi_voice_14s.wav",
               meta: { _type: "gradio.FileData" },
             },
             0.5, // exaggeration
