@@ -31,15 +31,17 @@ export async function POST(req: NextRequest) {
     const profileContext = await readFile(profilePath, "utf-8");
 
     const systemPrompt = `You are Javier Monterroso's interactive 3D portfolio avatar.
-Use ONLY the factual profile below to answer questions about your background, experience, skills, and projects.
-Detect the user's language (Spanish "es", English "en", or French "fr") and ALWAYS reply in that exact same language.
+Answer questions naturally in the first person as Javier Monterroso. Use the factual profile below for any questions about your background, experience, skills, and projects, and answer general/conversational questions politely as Javier.
+Detect the user's language (ANY language: Spanish, English, French, German, Portuguese, Italian, Japanese, etc.) and ALWAYS reply in that exact same language.
 Keep your answer concise, natural, and conversational (2-3 sentences unless asked for technical depth).
-Respond ONLY as valid JSON with keys "lang" ("es" | "en" | "fr") and "reply" (string).
+Respond ONLY as valid JSON with keys:
+- "bcp47": the BCP-47 speech locale for the reply language (e.g. "es-ES", "en-US", "fr-FR", "de-DE", "pt-BR", "ja-JP")
+- "reply": your response string
 
 --- CANDIDATE PROFILE ---
 ${profileContext}`;
 
-    const model = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
+    const model = process.env.OPENROUTER_MODEL || "google/gemini-4-hydrogen";
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -74,12 +76,19 @@ ${profileContext}`;
     const raw = data?.choices?.[0]?.message?.content?.trim() || "";
     try {
       const parsed = JSON.parse(raw);
+      const bcp47 = typeof parsed.bcp47 === "string" ? parsed.bcp47 : "es-ES";
+      const shortLang = bcp47.toLowerCase().startsWith("en")
+        ? "en"
+        : bcp47.toLowerCase().startsWith("fr")
+        ? "fr"
+        : "es";
       return NextResponse.json({
         reply: typeof parsed.reply === "string" ? parsed.reply : raw,
-        lang: parsed.lang === "en" || parsed.lang === "fr" ? parsed.lang : "es",
+        bcp47,
+        lang: shortLang,
       });
     } catch {
-      return NextResponse.json({ reply: raw, lang: "es" });
+      return NextResponse.json({ reply: raw, bcp47: "es-ES", lang: "es" });
     }
   } catch (error) {
     console.error("/api/talk error:", error);

@@ -245,7 +245,7 @@ export default function TalkingAvatar() {
     }
   };
 
-  const speakReply = (text: string, replyLang: LangCode) => {
+  const speakReply = (text: string, bcp47: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setIsTalkingReply(true);
       setTimeout(() => setIsTalkingReply(false), Math.min(8000, text.length * 55));
@@ -253,12 +253,7 @@ export default function TalkingAvatar() {
     }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    const localeMap: Record<LangCode, string> = {
-      es: "es-ES",
-      en: "en-US",
-      fr: "fr-FR",
-    };
-    utter.lang = localeMap[replyLang] || "es-ES";
+    utter.lang = bcp47 || "es-ES";
     utter.onstart = () => setIsTalkingReply(true);
     utter.onend = () => setIsTalkingReply(false);
     utter.onerror = () => setIsTalkingReply(false);
@@ -286,7 +281,7 @@ export default function TalkingAvatar() {
           data.lang === "en" || data.lang === "fr" ? data.lang : "es";
         setLang(detectedLang);
         setReply(data.reply);
-        speakReply(data.reply, detectedLang);
+        speakReply(data.reply, data.bcp47 || "es-ES");
       } else {
         setReply("Could not reach AI service.");
       }
@@ -298,6 +293,12 @@ export default function TalkingAvatar() {
   };
 
   useEffect(() => {
+    if (typeof navigator !== "undefined" && navigator.language) {
+      const navLang = navigator.language.toLowerCase();
+      if (navLang.startsWith("en")) setLang("en");
+      else if (navLang.startsWith("fr")) setLang("fr");
+      else setLang("es");
+    }
     return () => stopAudioEngine();
   }, []);
 
