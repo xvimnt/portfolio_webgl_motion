@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import TalkingAvatar from "./TalkingAvatar";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 import { CheckCircle2, Globe2, Code2, Star } from "lucide-react";
@@ -455,16 +456,9 @@ export default function BentoGrids({ progress, onFinalFadeChange, closeProgress,
                 />
               </div>
 
-              {/* Portrait (middle layer) */}
-              <div className="relative z-10 h-full">
-                <Image
-                  src="/photos/1.png"
-                  alt="Center portrait"
-                  fill
-                  sizes="(max-width: 768px) 90vw, 40vw"
-                  className="object-cover pointer-events-none"
-                  priority
-                />
+              {/* 3D Talking Avatar (middle layer) */}
+              <div className="relative z-10 h-full w-full">
+                <TalkingAvatar />
               </div>
 
               {/* Front plant (in front of portrait) */}
