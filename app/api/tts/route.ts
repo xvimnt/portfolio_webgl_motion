@@ -48,7 +48,71 @@ export async function POST(req: NextRequest) {
 
     const languageId = normalizeLang(body?.bcp47 || body?.lang);
 
-    // 1. Submit job to ResembleAI Chatterbox Multilingual Space (Gradio v4/v5 API)
+    // Fast Path 1: Cartesia Sonic-2 (~150-300ms, $0 idle)
+    const cartesiaKey = process.env.CARTESIA_API_KEY;
+    const cartesiaVoice = process.env.CARTESIA_VOICE_ID;
+    if (cartesiaKey && cartesiaVoice) {
+      const cartRes = await fetch("https://api.cartesia.ai/tts/bytes", {
+        method: "POST",
+        headers: {
+          "X-API-Key": cartesiaKey,
+          "Cartesia-Version": "2024-11-13",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model_id: "sonic-2",
+          transcript: text,
+          voice: { mode: "id", id: cartesiaVoice },
+          language: languageId,
+          output_format: {
+            container: "mp3",
+            bit_rate: 128000,
+            sample_rate: 44100,
+          },
+        }),
+      });
+      if (cartRes.ok) {
+        const buf = await cartRes.arrayBuffer();
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            "Content-Type": "audio/mpeg",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+    }
+
+    // Fast Path 2: Fish Audio (~250-400ms, $0 idle)
+    const fishKey = process.env.FISH_API_KEY;
+    const fishVoice = process.env.FISH_VOICE_ID;
+    if (fishKey && fishVoice) {
+      const fishRes = await fetch("https://api.fish.audio/v1/tts", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fishKey}`,
+          "Content-Type": "application/json",
+          model: "s1",
+        },
+        body: JSON.stringify({
+          text,
+          reference_id: fishVoice,
+          format: "mp3",
+        }),
+      });
+      if (fishRes.ok) {
+        const buf = await fishRes.arrayBuffer();
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            "Content-Type": "audio/mpeg",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+    }
+
+    // Fallback: ResembleAI Chatterbox Multilingual Space (free, slower)
     const submitRes = await fetch(
       `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio`,
       {
