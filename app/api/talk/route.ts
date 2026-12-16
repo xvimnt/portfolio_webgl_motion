@@ -32,13 +32,14 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = `You are Javier Monterroso's interactive 3D portfolio avatar.
 Use ONLY the factual profile below to answer questions about your background, experience, skills, and projects.
-Detect the user's language (Spanish, English, or French) and ALWAYS reply in that exact same language.
-Keep your answer concise, natural, and conversational (2-4 sentences unless asked for technical depth).
+Detect the user's language (Spanish "es", English "en", or French "fr") and ALWAYS reply in that exact same language.
+Keep your answer concise, natural, and conversational (2-3 sentences unless asked for technical depth).
+Respond ONLY as valid JSON with keys "lang" ("es" | "en" | "fr") and "reply" (string).
 
 --- CANDIDATE PROFILE ---
 ${profileContext}`;
 
-    const model = process.env.OPENROUTER_MODEL || "google/gemini-2.5-flash";
+    const model = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -55,6 +56,7 @@ ${profileContext}`;
           ...history,
           { role: "user", content: message },
         ],
+        response_format: { type: "json_object" },
         max_tokens: 300,
         temperature: 0.6,
       }),
@@ -69,8 +71,16 @@ ${profileContext}`;
     }
 
     const data = await response.json();
-    const reply = data?.choices?.[0]?.message?.content?.trim() || "";
-    return NextResponse.json({ reply });
+    const raw = data?.choices?.[0]?.message?.content?.trim() || "";
+    try {
+      const parsed = JSON.parse(raw);
+      return NextResponse.json({
+        reply: typeof parsed.reply === "string" ? parsed.reply : raw,
+        lang: parsed.lang === "en" || parsed.lang === "fr" ? parsed.lang : "es",
+      });
+    } catch {
+      return NextResponse.json({ reply: raw, lang: "es" });
+    }
   } catch (error) {
     console.error("/api/talk error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
