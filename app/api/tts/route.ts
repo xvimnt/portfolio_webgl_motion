@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { consumeTtsQuota, getClientIp } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,6 +30,15 @@ function truncateAtWord(text: string, max = 290): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const quota = consumeTtsQuota(clientIp);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { error: "RATE_LIMIT_EXCEEDED" },
+        { status: 429, headers: { "Retry-After": String(quota.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json();
     const rawText = typeof body?.text === "string" ? body.text : "";
     const text = truncateAtWord(rawText, 290);
@@ -64,9 +74,8 @@ export async function POST(req: NextRequest) {
     );
 
     if (!submitRes.ok) {
-      const err = await submitRes.text();
       return NextResponse.json(
-        { error: "HF Space submit failed", detail: err },
+        { error: "HF Space submit failed" },
         { status: 502 }
       );
     }
@@ -108,13 +117,33 @@ export async function POST(req: NextRequest) {
 
     if (!audioUrl) {
       return NextResponse.json(
-        { error: "No audio URL returned", raw: sseText.slice(0, 400) },
+        { error: "No audio URL returned" },
+        { status: 502 }
+      );
+    }
+
+    let validatedAudioUrl: URL;
+    try {
+      validatedAudioUrl = new URL(audioUrl);
+      const expectedHost = new URL(HF_SPACE_BASE).hostname;
+      if (
+        validatedAudioUrl.protocol !== "https:" ||
+        validatedAudioUrl.hostname !== expectedHost
+      ) {
+        return NextResponse.json(
+          { error: "Invalid audio URL host" },
+          { status: 502 }
+        );
+      }
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid audio URL" },
         { status: 502 }
       );
     }
 
     // 3. Fetch generated WAV and stream back to client
-    const audioRes = await fetch(audioUrl);
+    const audioRes = await fetch(validatedAudioUrl.toString());
     if (!audioRes.ok) {
       return NextResponse.json(
         { error: "Failed to download generated audio" },

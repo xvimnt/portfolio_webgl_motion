@@ -9,9 +9,9 @@ import { animate } from "@motionone/dom";
 
 // Type guard: only Perspective/Orthographic cameras implement updateProjectionMatrix
 function hasUpdateProjectionMatrix(
-  c: any
+  c: unknown
 ): c is THREE.PerspectiveCamera | THREE.OrthographicCamera {
-  return typeof c?.updateProjectionMatrix === "function";
+  return typeof (c as THREE.PerspectiveCamera)?.updateProjectionMatrix === "function";
 }
 
 function SpinningObj() {
@@ -38,9 +38,9 @@ function SpinningObj() {
     obj.scale.setScalar(scale);
 
     // Diamond-like material
-    obj.traverse((child: any) => {
-      if (child.isMesh) {
-        child.material = new THREE.MeshPhysicalMaterial({
+    obj.traverse((child: THREE.Object3D) => {
+      if ((child as THREE.Mesh).isMesh) {
+        (child as THREE.Mesh).material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color("#ffffff"), // no tint
           transmission: 1.0,
           thickness: 0.18,
@@ -69,7 +69,7 @@ function SpinningObj() {
 
     // If it's a perspective camera, compute distance from FOV
     const persp = camera as THREE.PerspectiveCamera;
-    if ((persp as any).isPerspectiveCamera) {
+    if (persp.isPerspectiveCamera) {
       const fovRad = THREE.MathUtils.degToRad(persp.fov);
       const dist = (sphere.radius * margin) / Math.sin(fovRad / 2);
       persp.position.set(0, 0, dist);
@@ -83,7 +83,7 @@ function SpinningObj() {
         camera.updateProjectionMatrix();
       }
     }
-  }, [obj]);
+  }, [obj, camera]);
 
   useFrame((_, delta) => {
     if (groupRef.current) {
@@ -172,10 +172,10 @@ export default function BottomObject() {
   const scale = Math.max(0.001, clampedFade);
 
   return (
-    <div ref={wrapperRef} className="pointer-events-none flex flex-col items-center gap-0 pb-4" style={{ opacity: 0 }}>
+    <div ref={wrapperRef} className="pointer-events-none flex flex-col items-center gap-0 pb-2 sm:pb-4" style={{ opacity: 0 }}>
       <div
-        className="pointer-events-none"
-        style={{ width: 220, height: 260, overflow: "visible", opacity: clampedFade, transform: `scale(${scale})` }}
+        className="pointer-events-none w-36 sm:w-52 h-40 sm:h-60"
+        style={{ overflow: "visible", opacity: clampedFade, transform: `scale(${scale})` }}
       >
         <Canvas
           dpr={dpr}
@@ -187,10 +187,8 @@ export default function BottomObject() {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.2;
             // Use physically correct lighting
-            // @ts-ignore - property name varies across Three versions
-            gl.physicallyCorrectLights = true;
+            (gl as unknown as Record<string, boolean>).physicallyCorrectLights = true;
             // Ensure sRGB output for correct colors
-            // @ts-ignore - Three types may differ across versions
             gl.outputColorSpace = THREE.SRGBColorSpace;
           }}
        >
@@ -205,7 +203,7 @@ export default function BottomObject() {
           </Suspense>
         </Canvas>
       </div>
-      <p ref={labelRef} className="text-sm leading-none text-gray-500 select-none" style={{ opacity: clampedFade }}>scroll down</p>
+      <p ref={labelRef} className="text-xs sm:text-sm leading-none text-gray-500 select-none" style={{ opacity: clampedFade }}>scroll down</p>
     </div>
   );
 }

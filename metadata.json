@@ -1,0 +1,6 @@
+{
+  "name": "Portfolio WebGL Motion",
+  "description": "Portfolio showcasing frontend, UI/UX, motion, and 3D WebGL work.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

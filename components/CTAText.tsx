@@ -5,7 +5,7 @@ type Props = { show?: boolean };
 export default function CTAText({ show = false }: Props) {
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"
+      className="hidden md:flex pointer-events-none absolute inset-0 z-40 items-center justify-center"
       style={{
         opacity: show ? 1 : 0,
         transform: `translateY(${show ? 0 : 20}px)`,

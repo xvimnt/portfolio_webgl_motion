@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
+import { consumeIpQuota, getClientIp, refundIpQuota } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -9,7 +10,18 @@ type ChatMessage = {
   content: string;
 };
 
+let cachedProfileContext: string | null = null;
+
+async function getProfileContext(): Promise<string> {
+  if (cachedProfileContext !== null) return cachedProfileContext;
+  const profilePath = path.join(process.cwd(), "data", "profile.md");
+  cachedProfileContext = await readFile(profilePath, "utf-8");
+  return cachedProfileContext;
+}
+
 export async function POST(req: NextRequest) {
+  let reservedIp: string | null = null;
+
   try {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
@@ -20,20 +32,60 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const message = typeof body?.message === "string" ? body.message.trim() : "";
-    const history: ChatMessage[] = Array.isArray(body?.history) ? body.history.slice(-6) : [];
+    const message =
+      typeof body?.message === "string" ? body.message.trim().slice(0, 600) : "";
 
     if (!message) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
 
-    const profilePath = path.join(process.cwd(), "data", "profile.md");
-    const profileContext = await readFile(profilePath, "utf-8");
+    const clientIp = getClientIp(req);
+    const quota = consumeIpQuota(clientIp);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        {
+          error: "RATE_LIMIT_EXCEEDED",
+          limit: quota.limit,
+          remaining: 0,
+          resetAt: quota.resetAt,
+          retryAfterSeconds: quota.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(quota.retryAfterSeconds),
+            "X-RateLimit-Limit": String(quota.limit),
+            "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Reset": String(Math.ceil(quota.resetAt / 1000)),
+          },
+        }
+      );
+    }
+    reservedIp = clientIp;
+
+    const history: ChatMessage[] = Array.isArray(body?.history)
+      ? body.history
+          .slice(-6)
+          .filter(
+            (m: unknown): m is ChatMessage =>
+              Boolean(m) &&
+              typeof m === "object" &&
+              ((m as ChatMessage).role === "user" ||
+                (m as ChatMessage).role === "assistant") &&
+              typeof (m as ChatMessage).content === "string"
+          )
+          .map((m: ChatMessage) => ({
+            role: m.role,
+            content: m.content.trim().slice(0, 600),
+          }))
+      : [];
+
+    const profileContext = await getProfileContext();
 
     const systemPrompt = `You are Javier Monterroso's interactive 3D portfolio avatar.
 Answer questions naturally in the first person as Javier Monterroso. Use the factual profile below for any questions about your background, experience, skills, and projects, and answer general/conversational questions politely as Javier.
 Detect the user's language (ANY language: Spanish, English, French, German, Portuguese, Italian, Japanese, etc.) and ALWAYS reply in that exact same language.
-Keep your answer concise, natural, and conversational (2-3 sentences unless asked for technical depth).
+Keep your answer concise, natural, and conversational (1-2 short sentences unless asked for technical depth).
 Respond ONLY as valid JSON with keys:
 - "bcp47": the BCP-47 speech locale for the reply language (e.g. "es-ES", "en-US", "fr-FR", "de-DE", "pt-BR", "ja-JP")
 - "reply": your response string
@@ -58,39 +110,60 @@ ${profileContext}`;
           ...history,
           { role: "user", content: message },
         ],
+        reasoning: {
+          effort: "minimal",
+          exclude: true,
+        },
         response_format: { type: "json_object" },
-        max_tokens: 1000,
+        max_tokens: 280,
         temperature: 0.6,
       }),
     });
 
     if (!response.ok) {
-      const errText = await response.text();
+      refundIpQuota(clientIp);
+      reservedIp = null;
       return NextResponse.json(
-        { error: "OpenRouter request failed", detail: errText },
+        { error: "OpenRouter request failed" },
         { status: response.status }
       );
     }
 
     const data = await response.json();
     const raw = data?.choices?.[0]?.message?.content?.trim() || "";
+    const rateHeaders = {
+      "X-RateLimit-Limit": String(quota.limit),
+      "X-RateLimit-Remaining": String(quota.remaining),
+      "X-RateLimit-Reset": String(Math.ceil(quota.resetAt / 1000)),
+    };
+
     try {
       const parsed = JSON.parse(raw);
-      const bcp47 = typeof parsed.bcp47 === "string" ? parsed.bcp47 : "es-ES";
-      const shortLang = bcp47.toLowerCase().startsWith("en")
-        ? "en"
+      const bcp47 = typeof parsed.bcp47 === "string" ? parsed.bcp47 : "en-US";
+      const shortLang = bcp47.toLowerCase().startsWith("es")
+        ? "es"
         : bcp47.toLowerCase().startsWith("fr")
         ? "fr"
-        : "es";
-      return NextResponse.json({
-        reply: typeof parsed.reply === "string" ? parsed.reply : raw,
-        bcp47,
-        lang: shortLang,
-      });
+        : "en";
+      return NextResponse.json(
+        {
+          reply: typeof parsed.reply === "string" ? parsed.reply : raw,
+          bcp47,
+          lang: shortLang,
+          remaining: quota.remaining,
+        },
+        { headers: rateHeaders }
+      );
     } catch {
-      return NextResponse.json({ reply: raw, bcp47: "es-ES", lang: "es" });
+      return NextResponse.json(
+        { reply: raw, bcp47: "en-US", lang: "en", remaining: quota.remaining },
+        { headers: rateHeaders }
+      );
     }
   } catch (error) {
+    if (reservedIp) {
+      refundIpQuota(reservedIp);
+    }
     console.error("/api/talk error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

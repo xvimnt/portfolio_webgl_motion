@@ -94,6 +94,7 @@ export default function MouseSpotlight({
     };
     window.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchstart", onMove, { passive: true });
 
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -231,9 +232,10 @@ export default function MouseSpotlight({
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      window.removeEventListener("mousemove", onMove as any);
-      window.removeEventListener("touchmove", onMove as any);
-      window.removeEventListener("resize", resize as any);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchstart", onMove);
+      window.removeEventListener("resize", resize);
     };
   }, [trailLength, thickness, glow, intensity, followLerp, color]);
 
@@ -242,7 +244,7 @@ export default function MouseSpotlight({
       aria-hidden
       ref={canvasRef}
       className={[
-        "fixed left-0 top-0 z-30 h-screen w-screen pointer-events-none",
+        "fixed inset-0 z-30 h-[100dvh] w-[100dvw] pointer-events-none",
         // Screen/lighten blends make the glow feel like a lit comet
         "mix-blend-screen",
         className,

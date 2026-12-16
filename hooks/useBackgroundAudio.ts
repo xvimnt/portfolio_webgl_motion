@@ -5,117 +5,68 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type UseBackgroundAudio = {
   enabled: boolean;
   ready: boolean;
-  toggle: () => Promise<void> | void;
+  toggle: () => void;
   increaseVolume: () => void;
   decreaseVolume: () => void;
 };
 
 export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [enabled, setEnabled] = useState<boolean>(false);
-  const [ready, setReady] = useState<boolean>(false);
-  const allowAutoStartRef = useRef<boolean>(true);
+  const enabledRef = useRef<boolean>(false);
+  const hasPlayedWelcomeRef = useRef<boolean>(false);
 
-  // Load persisted preference
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("bg-audio-enabled");
-      if (saved === "true") {
-        setEnabled(false); // will start on interaction
-        allowAutoStartRef.current = true;
-      } else if (saved === "false") {
-        setEnabled(false);
-        allowAutoStartRef.current = false; // do not autostart on interaction if user opted out
-      }
-    } catch {}
+  const notifySoundState = useCallback((isEnabled: boolean, playWelcome: boolean) => {
+    if (typeof window === "undefined") return;
+    (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled = isEnabled;
+    window.dispatchEvent(
+      new CustomEvent("portfolio:sound-toggled", {
+        detail: { enabled: isEnabled, playWelcome },
+      })
+    );
   }, []);
 
-  // Initialize audio element once
+  // Allow external flows (like accepting the camera interview modal) to sync sound state cleanly
   useEffect(() => {
-    const el = new Audio("/sounds/background.mp3");
-    el.loop = true;
-    el.preload = "auto";
-    el.volume = 0.2; // gentle volume
-    el.addEventListener("canplay", () => setReady(true), { once: true });
-    audioRef.current = el;
-
-    // Start on first user interaction if allowed
-    let started = false;
-    const startOnInteract = async () => {
-      if (started) return;
-      if (!allowAutoStartRef.current) return;
-      if (!audioRef.current) return;
-      try {
-        await audioRef.current.play();
-        started = true;
-        setEnabled(true);
-        removeListeners();
-      } catch {
-        // Still blocked; keep listeners and show Play button
+    const handleExternalSet = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ enabled?: boolean; playWelcome?: boolean }>
+      ).detail;
+      const next = Boolean(detail?.enabled);
+      if (enabledRef.current === next) return;
+      enabledRef.current = next;
+      setEnabled(next);
+      const shouldPlayWelcome = Boolean(detail?.playWelcome) && next && !hasPlayedWelcomeRef.current;
+      if (shouldPlayWelcome) {
+        hasPlayedWelcomeRef.current = true;
       }
+      notifySoundState(next, shouldPlayWelcome);
     };
 
-    const removeListeners = () => {
-      window.removeEventListener("pointerdown", startOnInteract);
-      window.removeEventListener("keydown", startOnInteract);
-      window.removeEventListener("touchstart", startOnInteract);
-      window.removeEventListener("scroll", startOnInteract, { capture: true } as any);
-    };
-
-    window.addEventListener("pointerdown", startOnInteract, { passive: true });
-    window.addEventListener("keydown", startOnInteract, { passive: true });
-    window.addEventListener("touchstart", startOnInteract, { passive: true });
-    // Use capture so it fires even in scrollable containers
-    window.addEventListener("scroll", startOnInteract, { capture: true, passive: true });
-
+    window.addEventListener("portfolio:set-sound", handleExternalSet);
     return () => {
-      el.pause();
-      audioRef.current = null;
-      removeListeners();
+      window.removeEventListener("portfolio:set-sound", handleExternalSet);
     };
-  }, []);
+  }, [notifySoundState]);
 
-  // Persist preference
-  useEffect(() => {
-    try {
-      localStorage.setItem("bg-audio-enabled", enabled ? "true" : "false");
-    } catch {}
-  }, [enabled]);
-
-  const toggle = useCallback(async () => {
+  const toggle = useCallback(() => {
     try {
       clickSfx?.();
     } catch {}
-    const el = audioRef.current;
-    if (!el) return;
-    if (enabled) {
-      el.pause();
-      setEnabled(false);
-      return;
+
+    const next = !enabledRef.current;
+    enabledRef.current = next;
+    setEnabled(next);
+
+    const shouldPlayWelcome = next && !hasPlayedWelcomeRef.current;
+    if (shouldPlayWelcome) {
+      hasPlayedWelcomeRef.current = true;
     }
-    try {
-      await el.play();
-      setEnabled(true);
-    } catch {
-      // Some browsers still block until explicit gesture; this handler is a gesture, so retry
-      try {
-        await el.play();
-        setEnabled(true);
-      } catch {}
-    }
-  }, [clickSfx, enabled]);
+    // Dispatch synchronously inside the user click gesture so the welcome voice plays immediately
+    notifySoundState(next, shouldPlayWelcome);
+  }, [clickSfx, notifySoundState]);
 
-  const increaseVolume = useCallback(() => {
-    const el = audioRef.current;
-    if (!el) return;
-    el.volume = Math.min(1, el.volume + 0.1);
-  }, []);
+  const increaseVolume = useCallback(() => {}, []);
+  const decreaseVolume = useCallback(() => {}, []);
 
-  const decreaseVolume = useCallback(() => {
-    const el = audioRef.current;
-    if (!el) return;
-    el.volume = Math.max(0, el.volume - 0.1);
-  }, []);
-
-  return { enabled, ready, toggle, increaseVolume, decreaseVolume };
+  return { enabled, ready: true, toggle, increaseVolume, decreaseVolume };
 }
