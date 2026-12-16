@@ -1,0 +1,135 @@
+import { NextRequest, NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const HF_SPACE_BASE =
+  "https://resembleai-chatterbox-multilingual-tts.hf.space";
+const VOICE_REF_URL =
+  "https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_voice_14s.wav";
+
+const SUPPORTED_LANGS = new Set([
+  "ar", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "it", "ja",
+  "ko", "ms", "nl", "no", "pl", "pt", "ru", "sv", "sw", "tr", "zh",
+]);
+
+function normalizeLang(input?: string): string {
+  if (!input) return "es";
+  const code = input.toLowerCase().split(/[-_]/)[0];
+  return SUPPORTED_LANGS.has(code) ? code : "en";
+}
+
+function truncateAtWord(text: string, max = 290): string {
+  const clean = text.trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 100 ? cut.slice(0, lastSpace) : cut).trim();
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const rawText = typeof body?.text === "string" ? body.text : "";
+    const text = truncateAtWord(rawText, 290);
+    if (!text) {
+      return NextResponse.json({ error: "Text is required" }, { status: 400 });
+    }
+
+    const languageId = normalizeLang(body?.bcp47 || body?.lang);
+
+    // 1. Submit job to ResembleAI Chatterbox Multilingual Space (Gradio v4/v5 API)
+    const submitRes = await fetch(
+      `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          data: [
+            text,
+            languageId,
+            {
+              url: VOICE_REF_URL,
+              meta: { _type: "gradio.FileData" },
+            },
+            0.5, // exaggeration
+            0.8, // temperature
+            0,   // seed
+            0.5, // cfg/pace
+          ],
+        }),
+      }
+    );
+
+    if (!submitRes.ok) {
+      const err = await submitRes.text();
+      return NextResponse.json(
+        { error: "HF Space submit failed", detail: err },
+        { status: 502 }
+      );
+    }
+
+    const { event_id } = (await submitRes.json()) as { event_id?: string };
+    if (!event_id) {
+      return NextResponse.json(
+        { error: "Missing event_id from HF Space" },
+        { status: 502 }
+      );
+    }
+
+    // 2. Poll SSE result stream for output audio URL
+    const sseRes = await fetch(
+      `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio/${event_id}`
+    );
+    if (!sseRes.ok) {
+      return NextResponse.json(
+        { error: "HF Space SSE failed" },
+        { status: 502 }
+      );
+    }
+
+    const sseText = await sseRes.text();
+    let audioUrl: string | null = null;
+    for (const line of sseText.split("\n")) {
+      if (line.startsWith("data:")) {
+        const payload = line.slice(5).trim();
+        try {
+          const parsed = JSON.parse(payload);
+          if (Array.isArray(parsed) && parsed[0]?.url) {
+            audioUrl = parsed[0].url;
+          }
+        } catch {
+          // ignore non-JSON heartbeat/status lines
+        }
+      }
+    }
+
+    if (!audioUrl) {
+      return NextResponse.json(
+        { error: "No audio URL returned", raw: sseText.slice(0, 400) },
+        { status: 502 }
+      );
+    }
+
+    // 3. Fetch generated WAV and stream back to client
+    const audioRes = await fetch(audioUrl);
+    if (!audioRes.ok) {
+      return NextResponse.json(
+        { error: "Failed to download generated audio" },
+        { status: 502 }
+      );
+    }
+
+    const arrayBuffer = await audioRes.arrayBuffer();
+    return new NextResponse(arrayBuffer, {
+      status: 200,
+      headers: {
+        "Content-Type": audioRes.headers.get("content-type") || "audio/wav",
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    console.error("/api/tts error:", error);
+    return NextResponse.json({ error: "TTS error" }, { status: 500 });
+  }
+}

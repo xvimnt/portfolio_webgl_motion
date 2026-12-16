@@ -245,7 +245,41 @@ export default function TalkingAvatar() {
     }
   };
 
-  const speakReply = (text: string, bcp47: string) => {
+  const speakReply = async (text: string, bcp47: string) => {
+    try {
+      const ttsRes = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, bcp47 }),
+      });
+      if (ttsRes.ok) {
+        const blob = await ttsRes.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        const ctx = new AudioContext();
+        const source = ctx.createMediaElementSource(audio);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.65;
+        source.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          stopAudioEngine();
+        };
+
+        audioElRef.current = audio;
+        audioCtxRef.current = ctx;
+        analyserRef.current = analyser;
+        setIsPlayingIntro(true);
+        await audio.play();
+        return;
+      }
+    } catch {
+      // Fallback to browser speechSynthesis below if HF Space is busy
+    }
+
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setIsTalkingReply(true);
       setTimeout(() => setIsTalkingReply(false), Math.min(8000, text.length * 55));
