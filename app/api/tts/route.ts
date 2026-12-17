@@ -6,8 +6,16 @@ export const maxDuration = 60;
 
 const HF_SPACE_BASE =
   "https://resembleai-chatterbox-multilingual-tts.hf.space";
-const VOICE_REF_URL =
-  "https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_voice_14s.wav";
+const VOICE_REFS: Record<string, string> = {
+  es: "https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_voice_14s.wav",
+  en: "https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_en_14s.wav",
+  fr: "https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_fr_14s.wav",
+};
+const FISH_REF_TEXTS: Record<string, string> = {
+  es: "Hola, estoy grabando esta muestra para entrenar un modelo con mi voz natural. ¿Te has fijado en cómo cambia el ritmo cuando contamos una historia? El martes 14 de octubre a las nueve y media de la mañana",
+  en: "Hello, I am recording this audio sample to capture the natural tone and rhythm of my voice. Have you ever noticed how differently we speak when we ask a question versus when we tell an exciting story?",
+  fr: "Bonjour, j'enregistre cet échantillon audio afin de capturer le timbre naturel et la mélodie de ma voix. Avez-vous déjà remarqué à quel point notre intonation change",
+};
 
 const SUPPORTED_LANGS = new Set([
   "ar", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "it", "ja",
@@ -28,10 +36,45 @@ function truncateAtWord(text: string, max = 290): string {
   return (lastSpace > 100 ? cut.slice(0, lastSpace) : cut).trim();
 }
 
+async function synthesizeFromFishSpeech(
+  text: string,
+  languageId: string
+): Promise<{ buffer: ArrayBuffer; contentType: string } | null> {
+  const fishSpeechUrl = process.env.FISH_SPEECH_URL;
+  if (
+    !fishSpeechUrl ||
+    (languageId !== "es" && languageId !== "en" && languageId !== "fr")
+  ) {
+    return null;
+  }
+
+  const res = await fetch(fishSpeechUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text,
+      reference_id: languageId,
+      references: [
+        {
+          audio_url: VOICE_REFS[languageId],
+          text: FISH_REF_TEXTS[languageId],
+        },
+      ],
+      format: "wav",
+    }),
+  });
+  if (!res.ok) return null;
+  return {
+    buffer: await res.arrayBuffer(),
+    contentType: res.headers.get("content-type") || "audio/wav",
+  };
+}
+
 async function synthesizeFromHfSpace(
   text: string,
   languageId: string
 ): Promise<{ buffer: ArrayBuffer; contentType: string }> {
+  const voiceRefUrl = VOICE_REFS[languageId] || VOICE_REFS.es;
   // 1. Submit job to ResembleAI Chatterbox Multilingual Space (Gradio v4/v5 API)
   const submitRes = await fetch(
     `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio`,
@@ -43,9 +86,9 @@ async function synthesizeFromHfSpace(
           text,
           languageId,
           {
-            path: VOICE_REF_URL,
-            url: VOICE_REF_URL,
-            orig_name: "xavi_voice_14s.wav",
+            path: voiceRefUrl,
+            url: voiceRefUrl,
+            orig_name: `xavi_${languageId}_14s.wav`,
             meta: { _type: "gradio.FileData" },
           },
           0.5, // exaggeration
@@ -145,6 +188,22 @@ export async function POST(req: NextRequest) {
     }
 
     const languageId = normalizeLang(body?.bcp47 || body?.lang);
+
+    // Use Fish Speech 1.5 for ES / EN / FR when configured; Chatterbox for other languages & fallback
+    try {
+      const fishResult = await synthesizeFromFishSpeech(text, languageId);
+      if (fishResult) {
+        return new NextResponse(fishResult.buffer, {
+          status: 200,
+          headers: {
+            "Content-Type": fishResult.contentType,
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+    } catch {
+      // Fall through to Chatterbox Multilingual Space
+    }
 
     let lastError: unknown = null;
     for (let attempt = 0; attempt < 2; attempt++) {
