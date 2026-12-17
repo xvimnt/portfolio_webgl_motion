@@ -92,3 +92,8 @@ Senior Software Engineer and AI Engineer with 6+ years of experience building Py
 - **What it is:** Full-stack real estate landing page and internal management platform built on the **T3 Stack**, featuring AI integration, PDF report generation, interactive dashboards, and digital signatures.
 - **Stack:** Next.js, TypeScript, tRPC, Prisma, NextAuth.js, Tailwind CSS, TanStack Table & React Query, OpenAI SDK, Chart.js, React PDF Renderer, Vercel Blob, Zustand, Storybook.
 - **Highlights:** End-to-end type-safe APIs with tRPC + Zod, role-based internal operations management, and automated document/PDF workflows.
+
+### 5. Cold Reach CRM · France Startups (`xvimnt/french-startup-outreach-crm`)
+- **What it is:** Full-stack outreach mini-CRM designed to discover English-speaking tech and AI startups in France, enrich leadership/founder data from the French government registry (`recherche-entreprises.api.gouv.fr`) and Y Combinator, enrich contact emails via Hunter.io, and generate personalized cold-outreach drafts tailored from a CV.
+- **Stack:** Python, FastAPI, Supabase (PostgreSQL + migrations), httpx, Pydantic Settings, Next.js 16, React 19, TypeScript, Tailwind CSS.
+- **Highlights:** Automated French company & founder enrichment pipeline, persistent lead/outreach tracking in Supabase, and CV-grounded personalized outreach generation.
