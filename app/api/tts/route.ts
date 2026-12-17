@@ -36,64 +36,42 @@ function truncateAtWord(text: string, max = 290): string {
   return (lastSpace > 100 ? cut.slice(0, lastSpace) : cut).trim();
 }
 
-const RUNPOD_DEFAULT_FISH_ENDPOINT_ID = "vdaysajrqz8bpr";
+const MODAL_DEFAULT_TTS_URL =
+  "https://jvmonteros98--fish-speech-xavi-fishspeechworker-web.us-east.modal.run/tts";
 
-async function synthesizeFromRunPodFish(
+async function synthesizeFromModalFish(
   text: string,
   languageId: string
 ): Promise<{ buffer: ArrayBuffer; contentType: string } | null> {
-  const apiKey = process.env.RUNPOD_API_KEY;
+  const apiKey = process.env.MODAL_TTS_API_KEY;
   if (!apiKey) return null;
 
-  const endpointId =
-    process.env.RUNPOD_FISH_ENDPOINT_ID || RUNPOD_DEFAULT_FISH_ENDPOINT_ID;
-  const headers = {
-    Authorization: `Bearer ${apiKey}`,
-    "Content-Type": "application/json",
-  };
+  const url = process.env.MODAL_TTS_URL || MODAL_DEFAULT_TTS_URL;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 55_000);
 
-  const res = await fetch(`https://api.runpod.ai/v2/${endpointId}/runsync`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      input: { text, language: languageId },
-    }),
-  });
-  if (!res.ok) return null;
-
-  let data = (await res.json()) as {
-    id?: string;
-    status?: string;
-    output?: { audio_base64?: string; content_type?: string; error?: string };
-  };
-
-  const deadline = Date.now() + 55_000;
-  while (
-    (data.status === "IN_QUEUE" || data.status === "IN_PROGRESS") &&
-    data.id &&
-    Date.now() < deadline
-  ) {
-    await new Promise((r) => setTimeout(r, 2000));
-    const pollRes = await fetch(
-      `https://api.runpod.ai/v2/${endpointId}/status/${data.id}`,
-      { headers }
-    );
-    if (!pollRes.ok) break;
-    data = (await pollRes.json()) as typeof data;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text, language: languageId }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const contentType = res.headers.get("content-type") || "audio/wav";
+    if (!contentType.includes("audio/")) return null;
+    return {
+      buffer: await res.arrayBuffer(),
+      contentType,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
-
-  const b64 = data.output?.audio_base64;
-  if (data.status !== "COMPLETED" || !b64) return null;
-
-  const bytes = Buffer.from(b64, "base64");
-  const buffer = bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength
-  );
-  return {
-    buffer,
-    contentType: data.output?.content_type || "audio/wav",
-  };
 }
 
 async function synthesizeFromFishSpeech(
@@ -104,8 +82,8 @@ async function synthesizeFromFishSpeech(
     return null;
   }
 
-  const runpodAudio = await synthesizeFromRunPodFish(text, languageId);
-  if (runpodAudio) return runpodAudio;
+  const modalAudio = await synthesizeFromModalFish(text, languageId);
+  if (modalAudio) return modalAudio;
 
   const fishSpeechUrl = process.env.FISH_SPEECH_URL;
   if (!fishSpeechUrl) return null;

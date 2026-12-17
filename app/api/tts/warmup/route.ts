@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const RUNPOD_DEFAULT_FISH_ENDPOINT_ID = "vdaysajrqz8bpr";
+const MODAL_DEFAULT_TTS_URL =
+  "https://jvmonteros98--fish-speech-xavi-fishspeechworker-web.us-east.modal.run/tts";
 const WARMUP_COOLDOWN_MS = 45_000;
 
 let lastWarmupAt = 0;
 
 export async function POST() {
-  const apiKey = process.env.RUNPOD_API_KEY;
+  const apiKey = process.env.MODAL_TTS_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ ok: false, skipped: "missing_key" });
   }
@@ -19,18 +20,22 @@ export async function POST() {
   }
   lastWarmupAt = now;
 
-  const endpointId =
-    process.env.RUNPOD_FISH_ENDPOINT_ID || RUNPOD_DEFAULT_FISH_ENDPOINT_ID;
+  const url = process.env.MODAL_TTS_URL || MODAL_DEFAULT_TTS_URL;
 
   try {
-    await fetch(`https://api.runpod.ai/v2/${endpointId}/run`, {
+    // Fire warmup with a short wait so serverless function returns quickly while Modal boots
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3_000);
+    await fetch(url, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ input: { warmup: true } }),
-    });
+      body: JSON.stringify({ warmup: true }),
+      signal: controller.signal,
+    }).catch(() => {});
+    clearTimeout(timer);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: false });
