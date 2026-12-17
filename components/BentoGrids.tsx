@@ -10,17 +10,63 @@ import { useSiteLanguage } from "@/lib/i18n";
 
 function RotatingShape() {
   const meshRef = React.useRef<Mesh>(null!);
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (meshRef.current) {
-      meshRef.current.rotation.x += delta * 0.5;
-      meshRef.current.rotation.y += delta * 0.8;
+      const dt = Math.min(delta, 0.05);
+      meshRef.current.rotation.x += dt * 0.5;
+      meshRef.current.rotation.y += dt * 0.8;
     }
   });
   return (
     <mesh ref={meshRef} rotation={[0.6, 0.4, 0]}>
-      <torusKnotGeometry args={[0.6, 0.22, 180, 32]} />
+      <torusKnotGeometry args={[0.6, 0.22, 72, 16]} />
       <meshStandardMaterial color="#2c2c2c" metalness={0.2} roughness={0.4} />
     </mesh>
+  );
+}
+
+function RotatingShapeCanvas() {
+  const hostRef = React.useRef<HTMLDivElement>(null);
+  const [inView, setInView] = React.useState(true);
+  const [tabVisible, setTabVisible] = React.useState(true);
+
+  React.useEffect(() => {
+    const onVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    let observer: IntersectionObserver | null = null;
+    if (hostRef.current && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]) setInView(entries[0].isIntersecting);
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(hostRef.current);
+    }
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      observer?.disconnect();
+    };
+  }, []);
+
+  return (
+    <div
+      ref={hostRef}
+      className="relative w-28 h-20 sm:w-36 sm:h-24 lg:w-40 lg:h-28 xl:w-36 xl:h-24 2xl:w-44 2xl:h-28 shrink-0 overflow-hidden rounded-xl"
+    >
+      <Canvas
+        frameloop={inView && tabVisible ? "always" : "never"}
+        dpr={[1, 1.5]}
+        camera={{ position: [2.2, 1.8, 2.6], fov: 50 }}
+        gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
+        style={{ background: "transparent" }}
+      >
+        <ambientLight intensity={0.6} />
+        <directionalLight position={[2, 3, 4]} intensity={1} />
+        <RotatingShape />
+      </Canvas>
+    </div>
   );
 }
 
@@ -181,18 +227,8 @@ export default function BentoGrids() {
           </p>
         </div>
 
-        {/* Card 4: Center 3D Talking Avatar */}
-        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/60 backdrop-blur-xl flex items-center justify-center h-[280px] sm:h-[320px] md:h-[380px] lg:h-[420px] xl:h-full w-full md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
-          {/* Background plant behind avatar */}
-          <div className="pointer-events-none absolute inset-x-0 -bottom-20 md:-bottom-24 z-0 w-full flex justify-center">
-            <img
-              src="/images/plant1.png"
-              alt=""
-              aria-hidden
-              className="w-[55%] max-w-[240px] lg:max-w-[300px] opacity-90 select-none"
-            />
-          </div>
-
+        {/* Card 4: Center 3D Talking Avatar (translucent fill instead of backdrop-blur to avoid WebGL compositor readbacks) */}
+        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
           {/* 3D Talking Avatar (middle layer, centered full-bleed inside card) */}
           <div className="relative z-10 h-full w-full">
             <TalkingAvatar />
@@ -220,7 +256,7 @@ export default function BentoGrids() {
 
           {/* Floating Services / Return card */}
           <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-40">
-            <div className="rounded-xl sm:rounded-2xl backdrop-blur-xl bg-white/40 ring-1 ring-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] px-2.5 py-1.5 sm:px-3 sm:py-2">
+            <div className="rounded-xl sm:rounded-2xl bg-white/85 ring-1 ring-white/60 shadow-[0_8px_24px_rgba(0,0,0,0.14)] px-2.5 py-1.5 sm:px-3 sm:py-2">
               <div className="flex items-center gap-2 sm:gap-3">
                 <div className="min-w-[60px] sm:min-w-[78px]">
                   <p className="text-[9px] sm:text-[11px] text-black font-medium">{t.bento.services}</p>
@@ -243,7 +279,7 @@ export default function BentoGrids() {
 
           {/* Floating Projects this month card */}
           <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 w-fit z-40">
-            <div className="rounded-xl sm:rounded-2xl backdrop-blur-xl bg-white/40 ring-1 ring-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] px-2.5 py-1.5 sm:px-3.5 sm:py-2 w-fit">
+            <div className="rounded-xl sm:rounded-2xl bg-white/85 ring-1 ring-white/60 shadow-[0_8px_24px_rgba(0,0,0,0.14)] px-2.5 py-1.5 sm:px-3.5 sm:py-2 w-fit">
               <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
                 <div className="relative w-8 h-8 sm:w-10 sm:h-10 shrink-0">
                   <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
@@ -330,17 +366,7 @@ export default function BentoGrids() {
           <p className="text-base sm:text-lg lg:text-xl xl:text-lg 2xl:text-2xl font-semibold text-black leading-snug flex-1 min-w-0">
             {t.bento.aiFutureCard}
           </p>
-          <div className="relative w-28 h-20 sm:w-36 sm:h-24 lg:w-40 lg:h-28 xl:w-36 xl:h-24 2xl:w-44 2xl:h-28 shrink-0 overflow-hidden rounded-xl">
-            <Canvas
-              camera={{ position: [2.2, 1.8, 2.6], fov: 50 }}
-              gl={{ alpha: true }}
-              style={{ background: "transparent" }}
-            >
-              <ambientLight intensity={0.6} />
-              <directionalLight position={[2, 3, 4]} intensity={1} />
-              <RotatingShape />
-            </Canvas>
-          </div>
+          <RotatingShapeCanvas />
         </div>
       </div>
     </div>

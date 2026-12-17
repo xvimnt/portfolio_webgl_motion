@@ -1,38 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
-
-interface SpeechRecognitionAlternativeLike {
-  transcript: string;
-}
-
-interface SpeechRecognitionResultLike {
-  isFinal: boolean;
-  length: number;
-  [index: number]: SpeechRecognitionAlternativeLike;
-}
-
-interface SpeechRecognitionEventLike extends Event {
-  resultIndex: number;
-  results: {
-    length: number;
-    [index: number]: SpeechRecognitionResultLike;
-  };
-}
-
-interface SpeechRecognitionLike extends EventTarget {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((event: Event) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface FaceLandmarkerLike {
   detectForVideo: (
@@ -49,24 +17,95 @@ interface FaceLandmarkerLike {
 
 interface UseCameraInterviewOptions {
   isAvatarBusy: boolean;
-  onQuestionDetected: (transcript: string) => void;
+  onAudioQuestion: (wavBase64: string) => void;
 }
 
 const WASM_CDN =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const TARGET_SAMPLE_RATE = 16000;
+
+function encodePcmToWavBase64(
+  chunks: Float32Array[],
+  inputSampleRate: number
+): string {
+  let totalLen = 0;
+  for (const c of chunks) totalLen += c.length;
+  if (totalLen === 0) return "";
+
+  const merged = new Float32Array(totalLen);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.length;
+  }
+
+  // Downsample to 16kHz mono for compact payload and optimal speech recognition
+  const ratio = inputSampleRate / TARGET_SAMPLE_RATE;
+  const outLength = Math.max(1, Math.floor(totalLen / ratio));
+  const dataBytes = outLength * 2;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+
+  const writeStr = (pos: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(pos + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, TARGET_SAMPLE_RATE, true);
+  view.setUint32(28, TARGET_SAMPLE_RATE * 2, true); // Byte rate
+  view.setUint16(32, 2, true); // Block align
+  view.setUint16(34, 16, true); // Bits per sample
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+
+  let writePos = 44;
+  for (let i = 0; i < outLength; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(totalLen, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+    let sum = 0;
+    for (let j = start; j < end; j++) {
+      sum += merged[j];
+    }
+    const sample = Math.max(-1, Math.min(1, sum / (end - start)));
+    view.setInt16(
+      writePos,
+      sample < 0 ? Math.round(sample * 0x8000) : Math.round(sample * 0x7fff),
+      true
+    );
+    writePos += 2;
+  }
+
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunkSize = 8192;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
 export function useCameraInterview({
   isAvatarBusy,
-  onQuestionDetected,
+  onAudioQuestion,
 }: UseCameraInterviewOptions) {
+  const [isListening, setIsListening] = useState(false);
+
   const activeRef = useRef(false);
   const isAvatarBusyRef = useRef(isAvatarBusy);
-  isAvatarBusyRef.current = isAvatarBusy;
+  const resumeAfterTsRef = useRef(0);
 
-  const onQuestionDetectedRef = useRef(onQuestionDetected);
-  onQuestionDetectedRef.current = onQuestionDetected;
+  const onAudioQuestionRef = useRef(onAudioQuestion);
+  onAudioQuestionRef.current = onAudioQuestion;
 
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -74,148 +113,46 @@ export function useCameraInterview({
   const landmarkerReadyRef = useRef(false);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const micCtxRef = useRef<AudioContext | null>(null);
+  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const silentGainRef = useRef<GainNode | null>(null);
 
-  const finalTranscriptRef = useRef("");
-  const interimTranscriptRef = useRef("");
+  const noiseFloorRef = useRef(0.008);
+  const consecutiveVoiceFramesRef = useRef(0);
+  const isSpeakingRef = useRef(false);
+  const preRollChunksRef = useRef<Float32Array[]>([]);
+  const speechChunksRef = useRef<Float32Array[]>([]);
+  const speechStartTsRef = useRef(0);
+  const lastVoiceTsRef = useRef(0);
+
   const lastLookingAtAvatarTsRef = useRef(0);
-  const wasLookingDuringSpeechRef = useRef(false);
   const prevLipActivityRef = useRef(0);
   const lastLipMotionTsRef = useRef(0);
 
-  const clearPendingSpeech = useCallback(() => {
-    if (silenceTimerRef.current) {
-      clearTimeout(silenceTimerRef.current);
-      silenceTimerRef.current = null;
-    }
-    finalTranscriptRef.current = "";
-    interimTranscriptRef.current = "";
-    wasLookingDuringSpeechRef.current = false;
+  const resetCaptureBuffers = useCallback(() => {
+    isSpeakingRef.current = false;
+    consecutiveVoiceFramesRef.current = 0;
+    speechChunksRef.current = [];
+    preRollChunksRef.current = [];
+    setIsListening(false);
   }, []);
 
-  const stopRecognition = useCallback(() => {
-    if (restartTimerRef.current) {
-      clearTimeout(restartTimerRef.current);
-      restartTimerRef.current = null;
+  // Pause capture while avatar is speaking/thinking, and add brief echo decay cooldown afterward
+  useEffect(() => {
+    const wasBusy = isAvatarBusyRef.current;
+    isAvatarBusyRef.current = isAvatarBusy;
+    if (isAvatarBusy) {
+      resetCaptureBuffers();
+    } else if (wasBusy) {
+      resumeAfterTsRef.current = Date.now() + 450;
+      resetCaptureBuffers();
     }
-    clearPendingSpeech();
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.onend = null;
-        recognitionRef.current.onresult = null;
-        recognitionRef.current.onerror = null;
-        recognitionRef.current.abort();
-      } catch {}
-      recognitionRef.current = null;
-    }
-  }, [clearPendingSpeech]);
-
-  const startRecognition = useCallback(() => {
-    if (!activeRef.current || isAvatarBusyRef.current) return;
-    if (typeof window === "undefined") return;
-
-    const win = window as Window & {
-      SpeechRecognition?: SpeechRecognitionCtor;
-      webkitSpeechRecognition?: SpeechRecognitionCtor;
-    };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SpeechRec) return;
-
-    stopRecognition();
-
-    try {
-      const rec = new SpeechRec();
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.lang =
-        (typeof navigator !== "undefined" && navigator.language) || "en-US";
-
-      const commitTranscript = () => {
-        if (!activeRef.current || isAvatarBusyRef.current) {
-          clearPendingSpeech();
-          return;
-        }
-        const combined = `${finalTranscriptRef.current} ${interimTranscriptRef.current}`
-          .replace(/\s+/g, " ")
-          .trim();
-        const looked =
-          !landmarkerReadyRef.current ||
-          wasLookingDuringSpeechRef.current ||
-          Date.now() - lastLookingAtAvatarTsRef.current < 3800;
-
-        clearPendingSpeech();
-
-        if (combined.length >= 2 && looked) {
-          stopRecognition();
-          onQuestionDetectedRef.current(combined);
-        }
-      };
-
-      rec.onresult = (event: SpeechRecognitionEventLike) => {
-        if (!activeRef.current || isAvatarBusyRef.current) return;
-
-        let interim = "";
-        let gotFinal = false;
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          const text = result?.[0]?.transcript || "";
-          if (!text) continue;
-          if (result.isFinal) {
-            finalTranscriptRef.current = `${finalTranscriptRef.current} ${text}`.trim();
-            gotFinal = true;
-          } else {
-            interim += text;
-          }
-        }
-        interimTranscriptRef.current = interim.trim();
-
-        const isLookingNow =
-          !landmarkerReadyRef.current ||
-          Date.now() - lastLookingAtAvatarTsRef.current < 3500;
-        if (isLookingNow) {
-          wasLookingDuringSpeechRef.current = true;
-        }
-
-        if (silenceTimerRef.current) {
-          clearTimeout(silenceTimerRef.current);
-        }
-
-        const lipsQuiet =
-          landmarkerReadyRef.current &&
-          Date.now() - lastLipMotionTsRef.current > 650;
-        const delayMs = gotFinal ? (lipsQuiet ? 850 : 1200) : 1650;
-        silenceTimerRef.current = setTimeout(commitTranscript, delayMs);
-      };
-
-      rec.onerror = () => {
-        // Ignore transient no-speech / aborted errors; onend handles clean restart
-      };
-
-      rec.onend = () => {
-        if (!activeRef.current || isAvatarBusyRef.current) return;
-        restartTimerRef.current = setTimeout(() => {
-          if (activeRef.current && !isAvatarBusyRef.current) {
-            startRecognition();
-          }
-        }, 300);
-      };
-
-      recognitionRef.current = rec;
-      rec.start();
-    } catch {
-      // SpeechRecognition may fail if already starting; retry gently
-      if (activeRef.current && !isAvatarBusyRef.current) {
-        restartTimerRef.current = setTimeout(startRecognition, 800);
-      }
-    }
-  }, [clearPendingSpeech, stopRecognition]);
+  }, [isAvatarBusy, resetCaptureBuffers]);
 
   const stopInterview = useCallback(() => {
     activeRef.current = false;
-    stopRecognition();
+    resetCaptureBuffers();
 
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
@@ -229,6 +166,30 @@ export function useCameraInterview({
     }
     landmarkerReadyRef.current = false;
 
+    if (processorRef.current) {
+      processorRef.current.onaudioprocess = null;
+      try {
+        processorRef.current.disconnect();
+      } catch {}
+      processorRef.current = null;
+    }
+    if (sourceRef.current) {
+      try {
+        sourceRef.current.disconnect();
+      } catch {}
+      sourceRef.current = null;
+    }
+    if (silentGainRef.current) {
+      try {
+        silentGainRef.current.disconnect();
+      } catch {}
+      silentGainRef.current = null;
+    }
+    if (micCtxRef.current && micCtxRef.current.state !== "closed") {
+      micCtxRef.current.close().catch(() => {});
+    }
+    micCtxRef.current = null;
+
     if (videoRef.current) {
       videoRef.current.pause();
       videoRef.current.srcObject = null;
@@ -238,7 +199,7 @@ export function useCameraInterview({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
-  }, [stopRecognition]);
+  }, [resetCaptureBuffers]);
 
   const startInterview = useCallback(async (): Promise<boolean> => {
     if (activeRef.current) return true;
@@ -256,14 +217,19 @@ export function useCameraInterview({
           width: { ideal: 640 },
           height: { ideal: 480 },
         },
-        audio: true,
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
       });
 
       streamRef.current = stream;
       activeRef.current = true;
       lastLookingAtAvatarTsRef.current = Date.now();
+      noiseFloorRef.current = 0.008;
 
-      // Hidden off-screen video element for eye-gaze & lip-movement analysis (no visible UI)
+      // 1) Hidden off-screen video element for eye-gaze & lip-movement analysis
       const video = document.createElement("video");
       video.srcObject = stream;
       video.muted = true;
@@ -272,10 +238,150 @@ export function useCameraInterview({
       videoRef.current = video;
       await video.play().catch(() => {});
 
-      // Start speech recognition right away while MediaPipe initializes in background
-      startRecognition();
+      // 2) Live Web Audio VAD + 16kHz WAV capture directly from the active mic stream
+      const audioTracks = stream.getAudioTracks();
+      if (audioTracks.length > 0) {
+        const audioOnlyStream = new MediaStream(audioTracks);
+        const ctx = new AudioContext();
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+        const source = ctx.createMediaStreamSource(audioOnlyStream);
+        const processor = ctx.createScriptProcessor(4096, 1, 1);
+        const silentGain = ctx.createGain();
+        silentGain.gain.value = 0;
 
-      // Load MediaPipe FaceLandmarker asynchronously for real eye-gaze & lip tracking
+        processor.onaudioprocess = (event: AudioProcessingEvent) => {
+          if (!activeRef.current) return;
+          const now = Date.now();
+
+          if (isAvatarBusyRef.current || now < resumeAfterTsRef.current) {
+            if (isSpeakingRef.current) {
+              resetCaptureBuffers();
+            }
+            return;
+          }
+
+          const input = event.inputBuffer.getChannelData(0);
+          let sumSq = 0;
+          for (let i = 0; i < input.length; i++) {
+            sumSq += input[i] * input[i];
+          }
+          const rms = Math.sqrt(sumSq / input.length);
+          const chunkCopy = new Float32Array(input);
+
+          if (!isSpeakingRef.current) {
+            // Keep ~500ms circular pre-roll so the first syllable is never clipped
+            preRollChunksRef.current.push(chunkCopy);
+            if (preRollChunksRef.current.length > 6) {
+              preRollChunksRef.current.shift();
+            }
+
+            const startThresh = Math.max(0.015, noiseFloorRef.current * 2.3);
+            const isLooking =
+              !landmarkerReadyRef.current ||
+              now - lastLookingAtAvatarTsRef.current < 4500;
+
+            if (rms > startThresh && isLooking) {
+              consecutiveVoiceFramesRef.current += 1;
+              if (consecutiveVoiceFramesRef.current >= 2) {
+                isSpeakingRef.current = true;
+                speechStartTsRef.current = now;
+                lastVoiceTsRef.current = now;
+                speechChunksRef.current = [...preRollChunksRef.current];
+                preRollChunksRef.current = [];
+                setIsListening(true);
+              }
+            } else {
+              consecutiveVoiceFramesRef.current = 0;
+              // Gently adapt ambient noise floor during quiet frames
+              noiseFloorRef.current = Math.max(
+                0.003,
+                Math.min(0.03, noiseFloorRef.current * 0.94 + rms * 0.06)
+              );
+            }
+            return;
+          }
+
+          // Actively recording spoken question
+          speechChunksRef.current.push(chunkCopy);
+          const keepThresh = Math.max(0.011, noiseFloorRef.current * 1.75);
+          if (rms > keepThresh) {
+            lastVoiceTsRef.current = now;
+          }
+
+          const lipsQuiet =
+            landmarkerReadyRef.current &&
+            now - lastLipMotionTsRef.current > 650;
+          const silenceLimitMs = lipsQuiet ? 900 : 1200;
+          const reachedSilence = now - lastVoiceTsRef.current >= silenceLimitMs;
+          const reachedMaxDuration = now - speechStartTsRef.current >= 14000;
+
+          if (reachedSilence || reachedMaxDuration) {
+            const captured = speechChunksRef.current;
+            const voicedMs = lastVoiceTsRef.current - speechStartTsRef.current;
+            isSpeakingRef.current = false;
+            consecutiveVoiceFramesRef.current = 0;
+            speechChunksRef.current = [];
+            setIsListening(false);
+
+            if (voicedMs >= 220 && captured.length > 0) {
+              const wavBase64 = encodePcmToWavBase64(captured, ctx.sampleRate);
+              if (wavBase64) {
+                onAudioQuestionRef.current(wavBase64);
+              }
+            }
+          }
+        };
+
+        source.connect(processor);
+        processor.connect(silentGain);
+        silentGain.connect(ctx.destination);
+
+        micCtxRef.current = ctx;
+        sourceRef.current = source;
+        processorRef.current = processor;
+        silentGainRef.current = silentGain;
+      }
+
+      // 3) Suppress MediaPipe's benign C++ stderr INFO logs (mapped to console.error by Emscripten)
+      const isMediaPipeInfoLog = (args: unknown[]) => {
+        const msg = args.map((a) => (typeof a === "string" ? a : "")).join(" ");
+        return (
+          msg.includes("INFO: Created TensorFlow Lite") ||
+          msg.includes("XNNPACK delegate")
+        );
+      };
+
+      const withMutedMediaPipeInfoSync = <T,>(fn: () => T): T => {
+        const origError = console.error;
+        console.error = (...args: unknown[]) => {
+          if (isMediaPipeInfoLog(args)) return;
+          origError.apply(console, args);
+        };
+        try {
+          return fn();
+        } finally {
+          console.error = origError;
+        }
+      };
+
+      const withMutedMediaPipeInfoAsync = async <T,>(
+        fn: () => Promise<T>
+      ): Promise<T> => {
+        const origError = console.error;
+        console.error = (...args: unknown[]) => {
+          if (isMediaPipeInfoLog(args)) return;
+          origError.apply(console, args);
+        };
+        try {
+          return await fn();
+        } finally {
+          console.error = origError;
+        }
+      };
+
+      // 4) Load MediaPipe FaceLandmarker asynchronously for calibrated eye-gaze & lip tracking
       void (async () => {
         try {
           const vision = await import("@mediapipe/tasks-vision");
@@ -287,9 +393,8 @@ export function useCameraInterview({
 
           let landmarker: FaceLandmarkerLike;
           try {
-            landmarker = (await vision.FaceLandmarker.createFromOptions(
-              filesetResolver,
-              {
+            landmarker = (await withMutedMediaPipeInfoAsync(() =>
+              vision.FaceLandmarker.createFromOptions(filesetResolver, {
                 baseOptions: {
                   modelAssetPath: MODEL_URL,
                   delegate: "GPU",
@@ -297,12 +402,11 @@ export function useCameraInterview({
                 runningMode: "VIDEO",
                 numFaces: 1,
                 outputFaceBlendshapes: true,
-              }
+              })
             )) as unknown as FaceLandmarkerLike;
           } catch {
-            landmarker = (await vision.FaceLandmarker.createFromOptions(
-              filesetResolver,
-              {
+            landmarker = (await withMutedMediaPipeInfoAsync(() =>
+              vision.FaceLandmarker.createFromOptions(filesetResolver, {
                 baseOptions: {
                   modelAssetPath: MODEL_URL,
                   delegate: "CPU",
@@ -310,7 +414,7 @@ export function useCameraInterview({
                 runningMode: "VIDEO",
                 numFaces: 1,
                 outputFaceBlendshapes: true,
-              }
+              })
             )) as unknown as FaceLandmarkerLike;
           }
 
@@ -323,6 +427,7 @@ export function useCameraInterview({
           landmarkerReadyRef.current = true;
 
           let lastVideoTime = -1;
+          let lastDetectTs = 0;
           pollTimerRef.current = setInterval(() => {
             const vid = videoRef.current;
             const lm = landmarkerRef.current;
@@ -331,14 +436,20 @@ export function useCameraInterview({
               !vid ||
               !lm ||
               vid.readyState < 2 ||
+              vid.videoWidth === 0 ||
+              vid.videoHeight === 0 ||
               vid.currentTime === lastVideoTime
             ) {
               return;
             }
             lastVideoTime = vid.currentTime;
+            const ts = Math.max(lastDetectTs + 1, Math.round(performance.now()));
+            lastDetectTs = ts;
 
             try {
-              const res = lm.detectForVideo(vid, performance.now());
+              const res = withMutedMediaPipeInfoSync(() =>
+                lm.detectForVideo(vid, ts)
+              );
               const face = res.faceLandmarks?.[0];
               const shapes = res.faceBlendshapes?.[0]?.categories;
               if (!face || face.length < 460 || !shapes) return;
@@ -348,7 +459,7 @@ export function useCameraInterview({
                 scoreMap.set(c.categoryName, c.score);
               }
 
-              // 1) Head orientation check (facing the 3D avatar / screen)
+              // 1) Head orientation check (calibrated for webcam above screen looking at center avatar)
               const nose = face[1];
               const forehead = face[10];
               const chin = face[152];
@@ -367,9 +478,9 @@ export function useCameraInterview({
                 topDist / Math.max(topDist + bottomDist, 0.001);
 
               const headFacingScreen =
-                yawAsymmetry < 0.44 && pitchRatio > 0.28 && pitchRatio < 0.74;
+                yawAsymmetry < 0.48 && pitchRatio > 0.22 && pitchRatio < 0.80;
 
-              // 2) Eye-gaze blendshapes check (eyes directed at the subject, not looking away)
+              // 2) Eye-gaze blendshapes check (allows natural downward angle toward center of monitor)
               const lookLeft =
                 ((scoreMap.get("eyeLookOutLeft") || 0) +
                   (scoreMap.get("eyeLookInRight") || 0)) *
@@ -388,10 +499,10 @@ export function useCameraInterview({
                 0.5;
 
               const eyesOnSubject =
-                lookLeft < 0.56 &&
-                lookRight < 0.56 &&
-                lookDown < 0.64 &&
-                lookUp < 0.64;
+                lookLeft < 0.65 &&
+                lookRight < 0.65 &&
+                lookDown < 0.88 &&
+                lookUp < 0.72;
 
               if (headFacingScreen && eyesOnSubject) {
                 lastLookingAtAvatarTsRef.current = Date.now();
@@ -416,7 +527,6 @@ export function useCameraInterview({
             }
           }, 150);
         } catch {
-          // Graceful fallback: keep voice recognition active even if WASM fails to load
           landmarkerReadyRef.current = false;
         }
       })();
@@ -426,26 +536,11 @@ export function useCameraInterview({
       stopInterview();
       return false;
     }
-  }, [startRecognition, stopInterview]);
-
-  // Pause speech recognition while the avatar is thinking or talking to prevent echo loops
-  useEffect(() => {
-    if (!activeRef.current) return;
-    if (isAvatarBusy) {
-      stopRecognition();
-    } else {
-      const resumeTimer = setTimeout(() => {
-        if (activeRef.current && !isAvatarBusyRef.current) {
-          startRecognition();
-        }
-      }, 450);
-      return () => clearTimeout(resumeTimer);
-    }
-  }, [isAvatarBusy, startRecognition, stopRecognition]);
+  }, [resetCaptureBuffers, stopInterview]);
 
   useEffect(() => {
     return () => stopInterview();
   }, [stopInterview]);
 
-  return { startInterview, stopInterview };
+  return { startInterview, stopInterview, isListening };
 }

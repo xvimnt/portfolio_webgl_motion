@@ -65,6 +65,7 @@ export const TRANSLATIONS = {
     avatar: {
       voice: "Voice",
       stop: "Stop",
+      listening: "Listening...",
       playIntroTitle: "Play cloned voice intro",
       stopIntroTitle: "Stop cloned voice intro",
       askPlaceholder: "Ask me anything...",
@@ -137,6 +138,7 @@ export const TRANSLATIONS = {
     avatar: {
       voice: "Voz",
       stop: "Detener",
+      listening: "Escuchando...",
       playIntroTitle: "Reproducir presentación con voz",
       stopIntroTitle: "Detener presentación con voz",
       askPlaceholder: "Pregúntame algo...",
@@ -209,6 +211,7 @@ export const TRANSLATIONS = {
     avatar: {
       voice: "Voix",
       stop: "Arrêter",
+      listening: "Écoute...",
       playIntroTitle: "Lancer la présentation vocale",
       stopIntroTitle: "Arrêter la présentation vocale",
       askPlaceholder: "Posez une question...",

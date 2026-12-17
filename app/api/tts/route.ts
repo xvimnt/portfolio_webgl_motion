@@ -28,6 +28,104 @@ function truncateAtWord(text: string, max = 290): string {
   return (lastSpace > 100 ? cut.slice(0, lastSpace) : cut).trim();
 }
 
+async function synthesizeFromHfSpace(
+  text: string,
+  languageId: string
+): Promise<{ buffer: ArrayBuffer; contentType: string }> {
+  // 1. Submit job to ResembleAI Chatterbox Multilingual Space (Gradio v4/v5 API)
+  const submitRes = await fetch(
+    `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        data: [
+          text,
+          languageId,
+          {
+            path: VOICE_REF_URL,
+            url: VOICE_REF_URL,
+            orig_name: "xavi_voice_14s.wav",
+            meta: { _type: "gradio.FileData" },
+          },
+          0.5, // exaggeration
+          0.8, // temperature
+          0,   // seed
+          0.5, // cfg/pace
+        ],
+      }),
+    }
+  );
+
+  if (!submitRes.ok) {
+    throw new Error(`HF Space submit failed (${submitRes.status})`);
+  }
+
+  const { event_id } = (await submitRes.json()) as { event_id?: string };
+  if (!event_id) {
+    throw new Error("Missing event_id from HF Space");
+  }
+
+  // 2. Poll SSE result stream for output audio URL
+  const sseRes = await fetch(
+    `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio/${event_id}`
+  );
+  if (!sseRes.ok) {
+    throw new Error(`HF Space SSE failed (${sseRes.status})`);
+  }
+
+  const sseText = await sseRes.text();
+  let audioUrl: string | null = null;
+  for (const line of sseText.split("\n")) {
+    if (line.startsWith("data:")) {
+      const payload = line.slice(5).trim();
+      try {
+        const parsed = JSON.parse(payload);
+        if (Array.isArray(parsed) && parsed[0]?.url) {
+          audioUrl = parsed[0].url;
+        }
+      } catch {
+        // ignore non-JSON heartbeat/status lines
+      }
+    }
+  }
+
+  if (!audioUrl) {
+    throw new Error("No audio URL returned from HF Space");
+  }
+
+  let validatedAudioUrl: URL;
+  try {
+    validatedAudioUrl = new URL(audioUrl);
+  } catch {
+    throw new Error("Invalid audio URL");
+  }
+
+  const expectedHost = new URL(HF_SPACE_BASE).hostname;
+  if (
+    validatedAudioUrl.protocol !== "https:" ||
+    validatedAudioUrl.hostname !== expectedHost
+  ) {
+    throw new Error("Invalid audio URL host");
+  }
+
+  // 3. Fetch generated WAV
+  const audioRes = await fetch(validatedAudioUrl.toString());
+  if (!audioRes.ok) {
+    throw new Error(`Failed to download generated audio (${audioRes.status})`);
+  }
+
+  const buffer = await audioRes.arrayBuffer();
+  if (buffer.byteLength === 0) {
+    throw new Error("Empty audio payload returned");
+  }
+
+  return {
+    buffer,
+    contentType: audioRes.headers.get("content-type") || "audio/wav",
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const clientIp = getClientIp(req);
@@ -48,117 +146,33 @@ export async function POST(req: NextRequest) {
 
     const languageId = normalizeLang(body?.bcp47 || body?.lang);
 
-    // 1. Submit job to ResembleAI Chatterbox Multilingual Space (Gradio v4/v5 API)
-    const submitRes = await fetch(
-      `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          data: [
-            text,
-            languageId,
-            {
-              path: VOICE_REF_URL,
-              url: VOICE_REF_URL,
-              orig_name: "xavi_voice_14s.wav",
-              meta: { _type: "gradio.FileData" },
-            },
-            0.5, // exaggeration
-            0.8, // temperature
-            0,   // seed
-            0.5, // cfg/pace
-          ],
-        }),
-      }
-    );
-
-    if (!submitRes.ok) {
-      return NextResponse.json(
-        { error: "HF Space submit failed" },
-        { status: 502 }
-      );
-    }
-
-    const { event_id } = (await submitRes.json()) as { event_id?: string };
-    if (!event_id) {
-      return NextResponse.json(
-        { error: "Missing event_id from HF Space" },
-        { status: 502 }
-      );
-    }
-
-    // 2. Poll SSE result stream for output audio URL
-    const sseRes = await fetch(
-      `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio/${event_id}`
-    );
-    if (!sseRes.ok) {
-      return NextResponse.json(
-        { error: "HF Space SSE failed" },
-        { status: 502 }
-      );
-    }
-
-    const sseText = await sseRes.text();
-    let audioUrl: string | null = null;
-    for (const line of sseText.split("\n")) {
-      if (line.startsWith("data:")) {
-        const payload = line.slice(5).trim();
-        try {
-          const parsed = JSON.parse(payload);
-          if (Array.isArray(parsed) && parsed[0]?.url) {
-            audioUrl = parsed[0].url;
-          }
-        } catch {
-          // ignore non-JSON heartbeat/status lines
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { buffer, contentType } = await synthesizeFromHfSpace(
+          text,
+          languageId
+        );
+        return new NextResponse(buffer, {
+          status: 200,
+          headers: {
+            "Content-Type": contentType,
+            "Cache-Control": "no-store",
+          },
+        });
+      } catch (err) {
+        lastError = err;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 800));
         }
       }
     }
 
-    if (!audioUrl) {
-      return NextResponse.json(
-        { error: "No audio URL returned" },
-        { status: 502 }
-      );
-    }
-
-    let validatedAudioUrl: URL;
-    try {
-      validatedAudioUrl = new URL(audioUrl);
-      const expectedHost = new URL(HF_SPACE_BASE).hostname;
-      if (
-        validatedAudioUrl.protocol !== "https:" ||
-        validatedAudioUrl.hostname !== expectedHost
-      ) {
-        return NextResponse.json(
-          { error: "Invalid audio URL host" },
-          { status: 502 }
-        );
-      }
-    } catch {
-      return NextResponse.json(
-        { error: "Invalid audio URL" },
-        { status: 502 }
-      );
-    }
-
-    // 3. Fetch generated WAV and stream back to client
-    const audioRes = await fetch(validatedAudioUrl.toString());
-    if (!audioRes.ok) {
-      return NextResponse.json(
-        { error: "Failed to download generated audio" },
-        { status: 502 }
-      );
-    }
-
-    const arrayBuffer = await audioRes.arrayBuffer();
-    return new NextResponse(arrayBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": audioRes.headers.get("content-type") || "audio/wav",
-        "Cache-Control": "no-store",
-      },
-    });
+    console.error("/api/tts failed after retry:", lastError);
+    return NextResponse.json(
+      { error: "Voice synthesis temporarily unavailable" },
+      { status: 502 }
+    );
   } catch (error) {
     console.error("/api/tts error:", error);
     return NextResponse.json({ error: "TTS error" }, { status: 500 });

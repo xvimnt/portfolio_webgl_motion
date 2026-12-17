@@ -34,9 +34,21 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const message =
       typeof body?.message === "string" ? body.message.trim().slice(0, 600) : "";
+    const rawAudio =
+      typeof body?.audioBase64 === "string" ? body.audioBase64.trim() : "";
+    const audioFormat = body?.audioFormat === "wav" ? "wav" : null;
 
-    if (!message) {
-      return NextResponse.json({ error: "Message is required" }, { status: 400 });
+    const hasAudio =
+      Boolean(rawAudio) &&
+      audioFormat === "wav" &&
+      rawAudio.length <= 1_500_000 &&
+      /^[A-Za-z0-9+/=]+$/.test(rawAudio);
+
+    if (!message && !hasAudio) {
+      return NextResponse.json(
+        { error: "Message or valid WAV audio is required" },
+        { status: 400 }
+      );
     }
 
     const clientIp = getClientIp(req);
@@ -89,11 +101,35 @@ Keep your answer concise, natural, and conversational (1-2 short sentences unles
 Respond ONLY as valid JSON with keys:
 - "bcp47": the BCP-47 speech locale for the reply language (e.g. "es-ES", "en-US", "fr-FR", "de-DE", "pt-BR", "ja-JP")
 - "reply": your response string
+- "transcript": (only when user input is audio) a short verbatim transcription of what the user asked
+- "ignored": boolean (set true ONLY if the input is audio containing only background noise, silence, or unintelligible sounds with no actual speech; in that case set "reply" to "")
 
 --- CANDIDATE PROFILE ---
 ${profileContext}`;
 
     const model = process.env.OPENROUTER_MODEL || "google/gemini-4-hydrogen";
+
+    const userMessage = hasAudio
+      ? {
+          role: "user" as const,
+          content: [
+            {
+              type: "text",
+              text: "Listen carefully to the user's spoken question in this audio and reply naturally as Javier Monterroso in the exact same language they spoke. Return JSON only.",
+            },
+            {
+              type: "input_audio",
+              input_audio: {
+                data: rawAudio,
+                format: "wav",
+              },
+            },
+          ],
+        }
+      : {
+          role: "user" as const,
+          content: message,
+        };
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -108,14 +144,14 @@ ${profileContext}`;
         messages: [
           { role: "system", content: systemPrompt },
           ...history,
-          { role: "user", content: message },
+          userMessage,
         ],
         reasoning: {
           effort: "minimal",
           exclude: true,
         },
         response_format: { type: "json_object" },
-        max_tokens: 280,
+        max_tokens: 320,
         temperature: 0.6,
       }),
     });
@@ -139,6 +175,11 @@ ${profileContext}`;
 
     try {
       const parsed = JSON.parse(raw);
+      if (parsed.ignored === true || (hasAudio && !String(parsed.reply || "").trim())) {
+        refundIpQuota(clientIp);
+        reservedIp = null;
+        return NextResponse.json({ ignored: true, reply: "" });
+      }
       const bcp47 = typeof parsed.bcp47 === "string" ? parsed.bcp47 : "en-US";
       const shortLang = bcp47.toLowerCase().startsWith("es")
         ? "es"
@@ -148,6 +189,10 @@ ${profileContext}`;
       return NextResponse.json(
         {
           reply: typeof parsed.reply === "string" ? parsed.reply : raw,
+          transcript:
+            typeof parsed.transcript === "string"
+              ? parsed.transcript.slice(0, 400)
+              : undefined,
           bcp47,
           lang: shortLang,
           remaining: quota.remaining,

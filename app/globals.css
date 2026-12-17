@@ -96,3 +96,42 @@ a { text-underline-offset: 2px; }
   }
 }
 
+@keyframes bg-drift-a {
+  0%, 100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(6%, 5%, 0) scale(1.06); }
+}
+
+@keyframes bg-drift-b {
+  0%, 100% { transform: translate3d(5%, -4%, 0) scale(1.03); }
+  50% { transform: translate3d(-6%, 4%, 0) scale(0.97); }
+}
+
+@keyframes bg-drift-c {
+  0%, 100% { transform: translate3d(-3%, 5%, 0) scale(0.98); }
+  50% { transform: translate3d(5%, -5%, 0) scale(1.05); }
+}
+
+.ambient-blob-a {
+  animation: bg-drift-a 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-blob-b {
+  animation: bg-drift-b 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-blob-c {
+  animation: bg-drift-c 38s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob-a,
+  .ambient-blob-b,
+  .ambient-blob-c {
+    animation: none;
+  }
+}
+
+

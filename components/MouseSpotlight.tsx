@@ -52,24 +52,76 @@ export default function MouseSpotlight({
     ctxRef.current = ctx;
 
     // Respect reduced motion
-    const prefersReduced = typeof window !== "undefined" &&
+    const prefersReduced =
+      typeof window !== "undefined" &&
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    // Pre-parse hex colors once outside the render loop
+    const hexToRgb = (hex: string): [number, number, number] => {
+      const h = hex.replace("#", "");
+      const bigint = parseInt(
+        h.length === 3
+          ? h
+              .split("")
+              .map((c) => c + c)
+              .join("")
+          : h,
+        16
+      );
+      return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+    };
+    const [r1, g1, b1] = hexToRgb(tailColors[0]);
+    const [r2, g2, b2] = hexToRgb(tailColors[1]);
+
+    const hslToRgb = (h: number, s: number, l: number) => {
+      s = Math.max(0, Math.min(1, s));
+      l = Math.max(0, Math.min(1, l));
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const hp = h / 60;
+      const x = c * (1 - Math.abs((hp % 2) - 1));
+      let rr = 0,
+        gg = 0,
+        bb = 0;
+      if (hp >= 0 && hp < 1) [rr, gg, bb] = [c, x, 0];
+      else if (hp < 2) [rr, gg, bb] = [x, c, 0];
+      else if (hp < 3) [rr, gg, bb] = [0, c, x];
+      else if (hp < 4) [rr, gg, bb] = [0, x, c];
+      else if (hp < 5) [rr, gg, bb] = [x, 0, c];
+      else [rr, gg, bb] = [c, 0, x];
+      const m = l - c / 2;
+      return `${Math.round((rr + m) * 255)},${Math.round((gg + m) * 255)},${Math.round((bb + m) * 255)}`;
+    };
 
     const resize = () => {
-      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      // Soft glowing comet looks identical at 1.25x DPR while slashing pixel fill rate
+      const dpr = Math.max(1, Math.min(1.25, window.devicePixelRatio || 1));
       const w = window.innerWidth;
       const h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
-      // Reset transform before applying scale to avoid compounding
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
     };
     resize();
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize, { passive: true });
+
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    const startLoop = () => {
+      if (rafRef.current !== null || document.hidden) return;
+      rafRef.current = requestAnimationFrame(loop);
+    };
+
+    const stopLoop = () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
 
     const onMove = (e: MouseEvent | TouchEvent) => {
       let x = 0,
@@ -88,100 +140,77 @@ export default function MouseSpotlight({
         headRef.current.x = x;
         headRef.current.y = y;
       }
-      // Mark activity and store last position
       activityRef.current = 1;
       lastPosRef.current = { x, y };
+      startLoop();
     };
     window.addEventListener("mousemove", onMove, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: true });
     window.addEventListener("touchstart", onMove, { passive: true });
 
-    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-    // helper: convert HSL to rgb string
-    const hslToRgb = (h: number, s: number, l: number) => {
-      // h: 0-360, s/l: 0-1
-      s = Math.max(0, Math.min(1, s));
-      l = Math.max(0, Math.min(1, l));
-      const c = (1 - Math.abs(2 * l - 1)) * s;
-      const hp = h / 60;
-      const x = c * (1 - Math.abs((hp % 2) - 1));
-      let r1 = 0, g1 = 0, b1 = 0;
-      if (hp >= 0 && hp < 1) [r1, g1, b1] = [c, x, 0];
-      else if (hp < 2) [r1, g1, b1] = [x, c, 0];
-      else if (hp < 3) [r1, g1, b1] = [0, c, x];
-      else if (hp < 4) [r1, g1, b1] = [0, x, c];
-      else if (hp < 5) [r1, g1, b1] = [x, 0, c];
-      else [r1, g1, b1] = [c, 0, x];
-      const m = l - c / 2;
-      const r = Math.round((r1 + m) * 255);
-      const g = Math.round((g1 + m) * 255);
-      const b = Math.round((b1 + m) * 255);
-      return `${r},${g},${b}`;
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (activityRef.current >= 0.015) {
+        startLoop();
+      }
     };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
-    // helper: hex -> rgb tuple
-    const hexToRgb = (hex: string): [number, number, number] => {
-      const h = hex.replace('#', '');
-      const bigint = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
-      const r = (bigint >> 16) & 255;
-      const g = (bigint >> 8) & 255;
-      const b = bigint & 255;
-      return [r, g, b];
-    };
-
-    const draw = () => {
-      const ctx = ctxRef.current!;
+    const draw = (): boolean => {
       const { innerWidth: w, innerHeight: h } = window;
-      // Clear each frame
       ctx.clearRect(0, 0, w, h);
 
-      // Push current pointer target into history
-      pointerHistoryRef.current.unshift({ x: targetRef.current.x, y: targetRef.current.y });
-      if (pointerHistoryRef.current.length > 120) pointerHistoryRef.current.pop();
+      pointerHistoryRef.current.unshift({
+        x: targetRef.current.x,
+        y: targetRef.current.y,
+      });
+      if (pointerHistoryRef.current.length > 32) {
+        pointerHistoryRef.current.pop();
+      }
 
-      // Compute delayed target
-      const delayed = pointerHistoryRef.current[Math.min(delayFrames, pointerHistoryRef.current.length - 1)]
-        || targetRef.current;
+      const delayed =
+        pointerHistoryRef.current[
+          Math.min(delayFrames, pointerHistoryRef.current.length - 1)
+        ] || targetRef.current;
 
-      // Update head position smoothly towards delayed target
       headRef.current.x = lerp(headRef.current.x, delayed.x, followLerp);
       headRef.current.y = lerp(headRef.current.y, delayed.y, followLerp);
 
-      // Add to trail only if moved enough since last sample to avoid stationary bright head
       const lastSample = trailRef.current[0];
       const dx = !lastSample ? Infinity : headRef.current.x - lastSample.x;
       const dy = !lastSample ? Infinity : headRef.current.y - lastSample.y;
-      const moved = Math.hypot(dx, dy) > 1.5; // px threshold
-      if (moved) {
-        trailRef.current.unshift({ x: headRef.current.x, y: headRef.current.y });
+      if (dx * dx + dy * dy > 2.25) {
+        trailRef.current.unshift({
+          x: headRef.current.x,
+          y: headRef.current.y,
+        });
       }
       if (trailRef.current.length > trailLength) trailRef.current.pop();
 
-      // Decay activity over time so tail fades when idle
       activityRef.current = Math.max(0, activityRef.current * 0.9);
 
-      // If no activity and no trail, nothing to draw
-      if (activityRef.current < 0.02 && trailRef.current.length < 2) {
-        return;
+      if (activityRef.current < 0.015) {
+        trailRef.current = [];
+        pointerHistoryRef.current = [];
+        return false; // Idle — pause rAF completely until next pointer move
       }
 
-      // Additive blending for glow
+      const pts = trailRef.current;
+      if (pts.length < 2) return true;
+
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
-      const pts = trailRef.current;
-      // Draw tapered stroke segments tail->head
+      // Fast two-pass soft halo + crisp core (avoids slow canvas shadowBlur)
       for (let i = pts.length - 1; i > 0; i--) {
         const a = pts[i];
         const b = pts[i - 1];
         const t = i / Math.max(1, pts.length - 1);
         let alpha = (1 - t) * intensity * activityRef.current;
         let width = thickness * (0.35 + (1 - t) * 0.9);
-
-        // Soften head segment to avoid bright point
         if (i === 1) {
           alpha *= 0.6;
           width *= 0.85;
@@ -189,55 +218,66 @@ export default function MouseSpotlight({
 
         let rgb: string;
         if (colorful) {
-          rgb = hslToRgb((hueBaseRef.current + (1 - t) * hueRange) % 360, 1, 0.65);
+          rgb = hslToRgb(
+            (hueBaseRef.current + (1 - t) * hueRange) % 360,
+            1,
+            0.65
+          );
         } else {
-          // Blend between tailColors[0] at head and tailColors[1] towards tail
-          const [r1, g1, b1] = hexToRgb(tailColors[0]);
-          const [r2, g2, b2] = hexToRgb(tailColors[1]);
-          const u = 1 - t; // head = 1, tail = 0
-          const r = Math.round(r1 * u + r2 * (1 - u));
-          const g = Math.round(g1 * u + g2 * (1 - u));
-          const b = Math.round(b1 * u + b2 * (1 - u));
-          rgb = `${r},${g},${b}`;
+          const u = 1 - t;
+          rgb = `${Math.round(r1 * u + r2 * (1 - u))},${Math.round(g1 * u + g2 * (1 - u))},${Math.round(b1 * u + b2 * (1 - u))}`;
         }
-
-        ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
-        ctx.shadowColor = `rgba(${rgb}, ${alpha})`;
-        ctx.shadowBlur = glow * (0.25 + (1 - t));
-        ctx.lineWidth = width;
 
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
+
+        // Soft outer glow pass
+        ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.25).toFixed(3)})`;
+        ctx.lineWidth = width + glow * 0.65 * (0.35 + (1 - t));
+        ctx.stroke();
+
+        // Inner core pass
+        ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = width;
         ctx.stroke();
       }
 
       ctx.restore();
-
-      // advance hue for iridescent feel
       hueBaseRef.current = (hueBaseRef.current + hueSpeed) % 360;
+      return true;
     };
 
     const loop = () => {
-      if (!prefersReduced) {
-        draw();
-      } else {
-        // Clear if reduced motion enabled
-        const { innerWidth: w, innerHeight: h } = window;
-        ctx.clearRect(0, 0, w, h);
+      rafRef.current = null;
+      if (document.hidden) return;
+      const keepRunning = draw();
+      if (keepRunning) {
+        rafRef.current = requestAnimationFrame(loop);
       }
-      rafRef.current = requestAnimationFrame(loop);
     };
-    rafRef.current = requestAnimationFrame(loop);
 
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      stopLoop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("touchmove", onMove);
       window.removeEventListener("touchstart", onMove);
       window.removeEventListener("resize", resize);
     };
-  }, [trailLength, thickness, glow, intensity, followLerp, color]);
+  }, [
+    trailLength,
+    thickness,
+    glow,
+    intensity,
+    followLerp,
+    color,
+    colorful,
+    hueRange,
+    hueSpeed,
+    delayFrames,
+    tailColors,
+  ]);
 
   return (
     <canvas
@@ -245,7 +285,6 @@ export default function MouseSpotlight({
       ref={canvasRef}
       className={[
         "fixed inset-0 z-30 h-[100dvh] w-[100dvw] pointer-events-none",
-        // Screen/lighten blends make the glow feel like a lit comet
         "mix-blend-screen",
         className,
       ].join(" ")}

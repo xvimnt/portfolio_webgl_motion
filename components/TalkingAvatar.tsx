@@ -2,20 +2,50 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { Play, Send, Square, X } from "lucide-react";
+import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { detectBrowserLang, LangCode, TRANSLATIONS } from "@/lib/i18n";
 
 const MODEL_PATH = "/models/xavi_rigged.glb?v=bd8b374";
+const DRACO_PATH = "/draco/";
+
+function detectSoftwareWebGL(): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+    if (!gl) return true;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) || "");
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch {
+    return false;
+  }
+}
+
+interface IndexedMorphTarget {
+  influences: number[];
+  jawOpen: number;
+  viseme_aa: number;
+  viseme_O: number;
+  viseme_E: number;
+  viseme_U: number;
+  mouthSmile: number;
+  eyeBlinkLeft: number;
+  eyeBlinkRight: number;
+}
 
 interface AvatarModelProps {
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   audioDriven: boolean;
   isTalkingReply: boolean;
+  onLoaded?: () => void;
 }
 
 function AvatarModel({
@@ -23,19 +53,42 @@ function AvatarModel({
   pointerRef,
   audioDriven,
   isTalkingReply,
+  onLoaded,
 }: AvatarModelProps) {
-  const { scene } = useGLTF(MODEL_PATH);
+  const { scene } = useGLTF(MODEL_PATH, DRACO_PATH);
   const groupRef = useRef<THREE.Group>(null);
   const freqDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
 
-  // Collect all meshes with morph targets & tune body/eye material to prevent white specular glare
-  const morphMeshes = useMemo(() => {
-    const list: THREE.Mesh[] = [];
+  useEffect(() => {
+    onLoaded?.();
+  }, [scene, onLoaded]);
+
+  // Pre-index morph targets once (zero per-frame allocations) & cull off-frame lower body mesh
+  const indexedMorphs = useMemo(() => {
+    const list: IndexedMorphTarget[] = [];
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
+
+        // Portrait camera frames head & shoulders only; skip skinning/drawing hidden shoes
+        if (mesh.name === "avaturn_shoes_0") {
+          mesh.visible = false;
+          return;
+        }
+
         if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
-          list.push(mesh);
+          const d = mesh.morphTargetDictionary;
+          list.push({
+            influences: mesh.morphTargetInfluences,
+            jawOpen: d.jawOpen ?? -1,
+            viseme_aa: d.viseme_aa ?? -1,
+            viseme_O: d.viseme_O ?? -1,
+            viseme_E: d.viseme_E ?? -1,
+            viseme_U: d.viseme_U ?? -1,
+            mouthSmile: d.mouthSmile ?? -1,
+            eyeBlinkLeft: d.eyeBlinkLeft ?? -1,
+            eyeBlinkRight: d.eyeBlinkRight ?? -1,
+          });
         }
 
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -43,7 +96,7 @@ function AvatarModel({
           if (m instanceof THREE.MeshStandardMaterial && m.name === "avaturn_body_material") {
             // Skin & eyes are dielectric; eliminate mirror/specular glare on pupils while keeping full diffuse brightness
             m.metalness = 0;
-            m.envMapIntensity = 0.05;
+            m.envMapIntensity = 0;
             if (!m.userData.eyeGlarePatched) {
               m.userData.eyeGlarePatched = true;
               m.customProgramCacheKey = () => "avaturn-body-eye-glare-fix-v2";
@@ -62,7 +115,7 @@ function AvatarModel({
     return list;
   }, [scene]);
 
-  const smoothRef = useRef<Record<string, number>>({
+  const smoothRef = useRef({
     jawOpen: 0,
     viseme_aa: 0,
     viseme_O: 0,
@@ -163,15 +216,17 @@ function AvatarModel({
     s.eyeBlinkLeft = THREE.MathUtils.lerp(s.eyeBlinkLeft, blinkTarget, dt * 28);
     s.eyeBlinkRight = THREE.MathUtils.lerp(s.eyeBlinkRight, blinkTarget, dt * 28);
 
-    for (const mesh of morphMeshes) {
-      const dict = mesh.morphTargetDictionary!;
-      const inf = mesh.morphTargetInfluences!;
-      for (const [key, val] of Object.entries(s)) {
-        const idx = dict[key];
-        if (idx !== undefined) {
-          inf[idx] = val;
-        }
-      }
+    for (let i = 0; i < indexedMorphs.length; i++) {
+      const m = indexedMorphs[i];
+      const inf = m.influences;
+      if (m.jawOpen !== -1) inf[m.jawOpen] = s.jawOpen;
+      if (m.viseme_aa !== -1) inf[m.viseme_aa] = s.viseme_aa;
+      if (m.viseme_O !== -1) inf[m.viseme_O] = s.viseme_O;
+      if (m.viseme_E !== -1) inf[m.viseme_E] = s.viseme_E;
+      if (m.viseme_U !== -1) inf[m.viseme_U] = s.viseme_U;
+      if (m.mouthSmile !== -1) inf[m.mouthSmile] = s.mouthSmile;
+      if (m.eyeBlinkLeft !== -1) inf[m.eyeBlinkLeft] = s.eyeBlinkLeft;
+      if (m.eyeBlinkRight !== -1) inf[m.eyeBlinkRight] = s.eyeBlinkRight;
     }
   });
 
@@ -182,7 +237,7 @@ function AvatarModel({
   );
 }
 
-useGLTF.preload(MODEL_PATH);
+useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
 export default function TalkingAvatar() {
   const [lang, setLang] = useState<LangCode>("en");
@@ -193,13 +248,18 @@ export default function TalkingAvatar() {
   const [isThinking, setIsThinking] = useState(false);
   const [isTalkingReply, setIsTalkingReply] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(true);
+  const [isModelLoaded, setIsModelLoaded] = useState(false);
+  const [isSoftwareGl, setIsSoftwareGl] = useState(false);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(true);
   const [isRateLimited, setIsRateLimited] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const activeSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const playbackSessionRef = useRef<number>(0);
   const soundEnabledRef = useRef<boolean>(false);
   const isThinkingRef = useRef<boolean>(false);
   isThinkingRef.current = isThinking;
@@ -233,50 +293,125 @@ export default function TalkingAvatar() {
     };
   }, []);
 
+  // Keep one persistent unlocked AudioContext alive across turns so subsequent
+  // hands-free voice replies never hit browser autoplay restrictions.
+  const ensureUnlockedAudioEngine = async (): Promise<{
+    ctx: AudioContext;
+    analyser: AnalyserNode;
+  } | null> => {
+    if (typeof window === "undefined") return null;
+    try {
+      let ctx = audioCtxRef.current;
+      if (!ctx || ctx.state === "closed") {
+        const AudioCtxCtor =
+          window.AudioContext ||
+          (window as Window & { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtxCtor) return null;
+        ctx = new AudioCtxCtor();
+        audioCtxRef.current = ctx;
+      }
+
+      let analyser = analyserRef.current;
+      if (!analyser || analyser.context !== ctx) {
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.65;
+        analyser.connect(ctx.destination);
+        analyserRef.current = analyser;
+      }
+
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+      return { ctx, analyser };
+    } catch {
+      return null;
+    }
+  };
+
   const stopAudioEngine = () => {
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current.currentTime = 0;
-      audioElRef.current = null;
-    }
-    if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
-      audioCtxRef.current.close().catch(() => {});
-    }
-    audioCtxRef.current = null;
-    analyserRef.current = null;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    playbackSessionRef.current += 1;
+    if (activeSourceRef.current) {
+      try {
+        activeSourceRef.current.onended = null;
+        activeSourceRef.current.stop();
+        activeSourceRef.current.disconnect();
+      } catch {
+        // already stopped
+      }
+      activeSourceRef.current = null;
     }
     setIsPlayingIntro(false);
     setIsTalkingReply(false);
   };
 
+  const playAudioBuffer = async (
+    rawBuffer: ArrayBuffer,
+    sessionId: number,
+    onStart?: () => void,
+    onComplete?: () => void
+  ): Promise<boolean> => {
+    const engine = await ensureUnlockedAudioEngine();
+    if (!engine || playbackSessionRef.current !== sessionId) {
+      return false;
+    }
+
+    const decoded = await engine.ctx.decodeAudioData(rawBuffer.slice(0));
+    if (playbackSessionRef.current !== sessionId) {
+      return false;
+    }
+
+    if (engine.ctx.state === "suspended") {
+      await engine.ctx.resume();
+    }
+
+    const source = engine.ctx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(engine.analyser);
+
+    source.onended = () => {
+      if (activeSourceRef.current === source) {
+        activeSourceRef.current = null;
+      }
+      try {
+        source.disconnect();
+      } catch {
+        // ignore
+      }
+      if (playbackSessionRef.current === sessionId) {
+        setIsPlayingIntro(false);
+        setIsTalkingReply(false);
+        onComplete?.();
+      }
+    };
+
+    activeSourceRef.current = source;
+    setIsPlayingIntro(true);
+    source.start(0);
+    onStart?.();
+    return true;
+  };
+
   const startIntro = async (selectedLang: LangCode = lang) => {
     stopAudioEngine();
+    const sessionId = playbackSessionRef.current;
     try {
-      const audio = new Audio(`/sounds/intro_${selectedLang}.wav`);
-      const ctx = new AudioContext();
-      if (ctx.state === "suspended") {
-        await ctx.resume();
-      }
-      const source = ctx.createMediaElementSource(audio);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.65;
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      audio.onended = () => {
+      await ensureUnlockedAudioEngine();
+      const res = await fetch(`/sounds/intro_${selectedLang}.wav`);
+      if (!res.ok) {
         stopAudioEngine();
-      };
-
-      audioElRef.current = audio;
-      audioCtxRef.current = ctx;
-      analyserRef.current = analyser;
-      setIsPlayingIntro(true);
-      await audio.play();
+        return;
+      }
+      const rawBuffer = await res.arrayBuffer();
+      const played = await playAudioBuffer(rawBuffer, sessionId);
+      if (!played && playbackSessionRef.current === sessionId) {
+        stopAudioEngine();
+      }
     } catch {
-      stopAudioEngine();
+      if (playbackSessionRef.current === sessionId) {
+        stopAudioEngine();
+      }
     }
   };
 
@@ -293,6 +428,7 @@ export default function TalkingAvatar() {
     bcp47: string,
     onSpeakStart: () => void
   ) => {
+    const sessionId = playbackSessionRef.current;
     let started = false;
     const triggerStart = () => {
       if (started) return;
@@ -302,7 +438,7 @@ export default function TalkingAvatar() {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
       const ttsRes = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -311,88 +447,44 @@ export default function TalkingAvatar() {
       });
       clearTimeout(timeoutId);
 
-      if (!soundEnabledRef.current) {
+      if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         triggerStart();
         return;
       }
 
       if (ttsRes.ok) {
-        const blob = await ttsRes.blob();
-        if (!soundEnabledRef.current) {
+        const rawBuffer = await ttsRes.arrayBuffer();
+        if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
           triggerStart();
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        const ctx = new AudioContext();
-        if (ctx.state === "suspended") {
-          await ctx.resume();
-        }
-        const source = ctx.createMediaElementSource(audio);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.65;
-        source.connect(analyser);
-        analyser.connect(ctx.destination);
-
-        audio.onplay = () => {
+        const played = await playAudioBuffer(
+          rawBuffer,
+          sessionId,
+          () => {
+            triggerStart();
+          },
+          () => {
+            setReply(null);
+          }
+        );
+        if (played) {
           triggerStart();
-        };
-        audio.onended = () => {
-          URL.revokeObjectURL(url);
-          stopAudioEngine();
-          setReply(null);
-        };
-
-        audioElRef.current = audio;
-        audioCtxRef.current = ctx;
-        analyserRef.current = analyser;
-        setIsPlayingIntro(true);
-        await audio.play();
-        triggerStart();
-        return;
+          return;
+        }
       }
     } catch {
-      // Fallback to browser speechSynthesis below if HF Space is busy or times out
+      // Never fall back to the default robotic browser voice; reveal reply silently if cloned voice fails
     }
 
-    if (!soundEnabledRef.current) {
-      triggerStart();
-      return;
-    }
-
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      triggerStart();
-      setIsTalkingReply(true);
-      setTimeout(() => {
-        setIsTalkingReply(false);
-        setReply(null);
-      }, Math.min(8000, text.length * 55));
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = bcp47 || "es-ES";
-    utter.onstart = () => {
-      setIsTalkingReply(true);
-      triggerStart();
-    };
-    utter.onend = () => {
-      setIsTalkingReply(false);
-      setReply(null);
-    };
-    utter.onerror = () => {
-      setIsTalkingReply(false);
-      triggerStart();
-    };
-    window.speechSynthesis.speak(utter);
-    setTimeout(triggerStart, 300);
+    triggerStart();
   };
 
   const submitQuestion = async (rawQuestion: string) => {
     const q = rawQuestion.trim();
     if (!q || isThinkingRef.current) return;
 
+    void ensureUnlockedAudioEngine();
     stopAudioEngine();
     setReply(null);
     setIsThinking(true);
@@ -442,26 +534,91 @@ export default function TalkingAvatar() {
     }
   };
 
+  const submitAudioQuestion = async (wavBase64: string) => {
+    if (!wavBase64 || isThinkingRef.current || isRateLimited) return;
+
+    stopAudioEngine();
+    setReply(null);
+    setIsThinking(true);
+    isThinkingRef.current = true;
+
+    try {
+      const res = await fetch("/api/talk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audioBase64: wavBase64,
+          audioFormat: "wav",
+          history: historyRef.current.slice(-6),
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 429) {
+        setIsRateLimited(true);
+        setReply(t.avatar.rateLimitError);
+        return;
+      }
+      if (res.ok && data?.ignored) {
+        return;
+      }
+      if (res.ok && data?.reply) {
+        const detectedLang: LangCode =
+          data.lang === "es" || data.lang === "fr" ? data.lang : "en";
+        setLang(detectedLang);
+        historyRef.current = [
+          ...historyRef.current.slice(-4),
+          {
+            role: "user",
+            content:
+              typeof data.transcript === "string" && data.transcript.trim()
+                ? data.transcript.trim()
+                : "(voice question)",
+          },
+          { role: "assistant", content: data.reply },
+        ];
+        if (soundEnabledRef.current) {
+          await speakReply(data.reply, data.bcp47 || "en-US", () => {
+            setReply(data.reply);
+            setIsThinking(false);
+            isThinkingRef.current = false;
+          });
+        } else {
+          setReply(data.reply);
+        }
+      } else {
+        setReply(t.avatar.serviceError);
+      }
+    } catch {
+      setReply(t.avatar.connectionError);
+    } finally {
+      setIsThinking(false);
+      isThinkingRef.current = false;
+    }
+  };
+
   const askAvatar = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = question.trim();
     if (!q || isThinkingRef.current) return;
+    void ensureUnlockedAudioEngine();
     setQuestion("");
     await submitQuestion(q);
   };
 
-  const submitQuestionRef = useRef(submitQuestion);
-  submitQuestionRef.current = submitQuestion;
+  const submitAudioQuestionRef = useRef(submitAudioQuestion);
+  submitAudioQuestionRef.current = submitAudioQuestion;
 
-  const { startInterview } = useCameraInterview({
+  const { startInterview, isListening } = useCameraInterview({
     isAvatarBusy: isThinking || isPlayingIntro || isTalkingReply || isRateLimited,
-    onQuestionDetected: (transcript) => {
-      void submitQuestionRef.current(transcript);
+    onAudioQuestion: (wavBase64) => {
+      void submitAudioQuestionRef.current(wavBase64);
     },
   });
 
   const handleAcceptCamera = async () => {
-    // Enable sound automatically so the 3D avatar speaks back during the live interview
+    // Unlock the persistent AudioContext inside this click gesture so all
+    // subsequent hands-free voice replies play with the recorded voice.
+    void ensureUnlockedAudioEngine();
     soundEnabledRef.current = true;
     window.dispatchEvent(
       new CustomEvent("portfolio:set-sound", {
@@ -476,12 +633,30 @@ export default function TalkingAvatar() {
   startIntroRef.current = startIntro;
   const stopAudioEngineRef = useRef(stopAudioEngine);
   stopAudioEngineRef.current = stopAudioEngine;
+  const ensureUnlockedAudioEngineRef = useRef(ensureUnlockedAudioEngine);
+  ensureUnlockedAudioEngineRef.current = ensureUnlockedAudioEngine;
 
   useEffect(() => {
     setLang(detectBrowserLang());
+    setIsSoftwareGl(detectSoftwareWebGL());
     soundEnabledRef.current = Boolean(
       (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled
     );
+
+    const handleVisibility = () => setIsTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    let observer: IntersectionObserver | null = null;
+    if (containerRef.current && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) setIsInView(entry.isIntersecting);
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(containerRef.current);
+    }
 
     const handleSoundToggled = (event: Event) => {
       const detail = (
@@ -489,6 +664,10 @@ export default function TalkingAvatar() {
       ).detail;
       const isEnabled = Boolean(detail?.enabled);
       soundEnabledRef.current = isEnabled;
+
+      if (isEnabled) {
+        void ensureUnlockedAudioEngineRef.current();
+      }
 
       if (isEnabled && detail?.playWelcome) {
         const browserLang = detectBrowserLang();
@@ -501,74 +680,99 @@ export default function TalkingAvatar() {
 
     window.addEventListener("portfolio:sound-toggled", handleSoundToggled);
     return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      observer?.disconnect();
       window.removeEventListener("portfolio:sound-toggled", handleSoundToggled);
       stopAudioEngineRef.current();
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        audioCtxRef.current.close().catch(() => {});
+      }
+      audioCtxRef.current = null;
+      analyserRef.current = null;
     };
   }, []);
 
+  const handleModelLoaded = useMemo(() => () => setIsModelLoaded(true), []);
+  const shouldRenderLoop = isInView && isTabVisible;
+
   return (
     <div ref={containerRef} className="relative h-full w-full">
+      {!isModelLoaded && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-black/35" />
+        </div>
+      )}
       <Canvas
-        dpr={[1, 2]}
+        frameloop={shouldRenderLoop ? "always" : "never"}
+        dpr={isSoftwareGl ? 1 : [1, 1.5]}
         camera={{ position: [0, 0, 0.94], fov: 30, near: 0.05, far: 15 }}
         gl={{
           alpha: true,
-          antialias: true,
+          antialias: !isSoftwareGl,
+          powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.12,
         }}
         className="h-full w-full"
       >
-        {/* Bright, even diffuse lighting keeps the avatar vivid without creating specular glare in the pupils */}
-        <ambientLight intensity={0.95} />
-        <hemisphereLight args={["#ffffff", "#d8e2ec", 1.75]} />
-        <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.6} color="#fff9f0" />
-        <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.35} color="#eef6ff" />
-        <directionalLight position={[0, 1.8, -2.2]} intensity={0.5} />
+        {/* Bright, even studio diffuse lighting (no heavy PMREM Environment compile pass needed) */}
+        <ambientLight intensity={1.0} />
+        <hemisphereLight args={["#ffffff", "#d8e2ec", 1.9]} />
+        <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.72} color="#fff9f0" />
+        <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.42} color="#eef6ff" />
+        <directionalLight position={[0, 1.8, -2.2]} intensity={0.55} />
         <Suspense fallback={null}>
           <AvatarModel
             analyserRef={analyserRef}
             pointerRef={pointerRef}
             audioDriven={isPlayingIntro}
             isTalkingReply={isTalkingReply}
+            onLoaded={handleModelLoaded}
           />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Environment resolution={128} environmentIntensity={0.25}>
-            <Lightformer
-              form="rect"
-              intensity={1.5}
-              position={[0, 4, -2]}
-              scale={[8, 4, 1]}
-              color="#ffffff"
-            />
-            <Lightformer
-              form="rect"
-              intensity={0.8}
-              position={[-4, 1, 1]}
-              scale={[4, 4, 1]}
-              color="#eef6ff"
-            />
-            <Lightformer
-              form="rect"
-              intensity={0.8}
-              position={[4, 1, 1]}
-              scale={[4, 4, 1]}
-              color="#fff7ed"
-            />
-          </Environment>
         </Suspense>
       </Canvas>
 
-      {/* Glassmorphic voice intro control (top-right) */}
+      {/* Voice / live listening / thinking badge (top-right, no backdrop-blur over WebGL) */}
       <div className="absolute top-3 right-3 z-50 flex items-center gap-1.5">
         <button
           type="button"
-          onClick={() => playIntro(lang)}
-          title={isPlayingIntro ? t.avatar.stopIntroTitle : t.avatar.playIntroTitle}
-          className="inline-flex items-center gap-1 rounded-full bg-white/55 backdrop-blur-md px-2.5 py-1 text-[11px] font-medium text-black/80 ring-1 ring-black/10 shadow-sm hover:bg-white/80 transition cursor-pointer"
+          onClick={() => {
+            if (!isListening && !isThinking) {
+              void playIntro(lang);
+            }
+          }}
+          title={
+            isListening
+              ? t.avatar.listening
+              : isThinking
+              ? t.avatar.thinkingPlaceholder
+              : isPlayingIntro
+              ? t.avatar.stopIntroTitle
+              : t.avatar.playIntroTitle
+          }
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 shadow-sm transition ${
+            isListening
+              ? "bg-emerald-50/95 text-emerald-950 ring-emerald-500/35 cursor-default"
+              : isThinking
+              ? "bg-sky-50/95 text-sky-950 ring-sky-500/35 cursor-wait"
+              : "bg-white/85 text-black/80 ring-black/10 hover:bg-white cursor-pointer"
+          }`}
         >
-          {isPlayingIntro ? (
+          {isListening ? (
+            <>
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+              </span>
+              <Mic className="h-3 w-3 text-emerald-700" />
+              <span>{t.avatar.listening}</span>
+            </>
+          ) : isThinking ? (
+            <>
+              <Loader2 className="h-3 w-3 animate-spin text-sky-700" />
+              <span>{t.avatar.thinkingPlaceholder}</span>
+            </>
+          ) : isPlayingIntro ? (
             <>
               <Square className="h-3 w-3 text-rose-600 fill-rose-600" />
               <span>{t.avatar.stop}</span>
@@ -585,7 +789,7 @@ export default function TalkingAvatar() {
       {/* Reply bubble & OpenRouter Q&A bar (bottom-right, clear of stats pill on bottom-left) */}
       <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%]">
         {reply && (
-          <div className="relative rounded-2xl bg-white/80 backdrop-blur-md pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
+          <div className="relative rounded-2xl bg-white/92 pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
             <button
               type="button"
               onClick={() => setReply(null)}
@@ -599,7 +803,7 @@ export default function TalkingAvatar() {
         )}
         <form
           onSubmit={askAvatar}
-          className="flex items-center gap-1 rounded-full bg-white/60 backdrop-blur-md pl-3 pr-1 py-1 ring-1 ring-black/10 shadow-sm w-44 md:w-56"
+          className="flex items-center gap-1 rounded-full bg-white/88 pl-3 pr-1 py-1 ring-1 ring-black/10 shadow-sm w-44 md:w-56"
         >
           <input
             type="text"
