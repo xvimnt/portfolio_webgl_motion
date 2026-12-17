@@ -266,6 +266,10 @@ export default function TalkingAvatar() {
   const historyRef = useRef<Array<{ role: "user" | "assistant"; content: string }>>([]);
 
   useEffect(() => {
+    fetch("/api/tts/warmup", { method: "POST" }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const updatePointer = (clientX: number, clientY: number) => {
       const rect = containerRef.current?.getBoundingClientRect();
       const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
