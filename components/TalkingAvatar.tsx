@@ -779,7 +779,7 @@ export default function TalkingAvatar() {
       const ttsRes = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, bcp47, stream: true }),
+        body: JSON.stringify({ text, bcp47 }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
