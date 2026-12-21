@@ -320,7 +320,7 @@ export default function TalkingAvatar() {
     setReply(text);
   };
 
-  const scheduleReplyAutoClose = (sessionId: number, delayMs = 600) => {
+  const scheduleReplyAutoClose = (sessionId: number, delayMs = 4000) => {
     if (autoCloseTimerRef.current !== null) {
       clearTimeout(autoCloseTimerRef.current);
     }
@@ -758,7 +758,7 @@ export default function TalkingAvatar() {
   } | null> => {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
       const onParentAbort = () => controller.abort();
       signal?.addEventListener("abort", onParentAbort, { once: true });
 
@@ -818,7 +818,7 @@ export default function TalkingAvatar() {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
       const onParentAbort = () => controller.abort();
       options?.signal?.addEventListener("abort", onParentAbort, { once: true });
 
@@ -937,6 +937,7 @@ export default function TalkingAvatar() {
     let spokeAnyAudio = false;
     let fetchChain: Promise<void> = Promise.resolve();
     let playChain: Promise<void> = Promise.resolve();
+    const pendingPlays: Promise<void>[] = [];
     let queuedSentences = 0;
 
     const enqueueSentence = (sentence: string, bcp47: string) => {
@@ -960,7 +961,7 @@ export default function TalkingAvatar() {
         );
         if (playbackSessionRef.current !== sessionId) return;
 
-        playChain = playChain.then(async () => {
+        const playPromise = playChain.then(async () => {
           if (playbackSessionRef.current !== sessionId) return;
           setIsThinking(false);
           isThinkingRef.current = false;
@@ -1001,6 +1002,8 @@ export default function TalkingAvatar() {
             : cleanSentence;
           setReplyIfVisible(sessionId, revealedPrefix);
         });
+        playChain = playPromise;
+        pendingPlays.push(playPromise);
       });
     };
 
@@ -1094,7 +1097,7 @@ export default function TalkingAvatar() {
 
         if (queuedSentences > 0) {
           await fetchChain;
-          await playChain;
+          await Promise.all(pendingPlays);
         }
         if (playbackSessionRef.current === sessionId) {
           setIsPlayingIntro(false);
