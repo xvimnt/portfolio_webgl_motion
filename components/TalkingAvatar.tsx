@@ -263,6 +263,9 @@ export default function TalkingAvatar() {
   const nextStartTimeRef = useRef<number>(0);
   const activeAbortRef = useRef<AbortController | null>(null);
   const playbackSessionRef = useRef<number>(0);
+  const replyDismissedSessionRef = useRef<number>(-1);
+  const revealRafRef = useRef<number | null>(null);
+  const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const soundEnabledRef = useRef<boolean>(false);
   const isThinkingRef = useRef<boolean>(false);
   isThinkingRef.current = isThinking;
@@ -299,6 +302,147 @@ export default function TalkingAvatar() {
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
   }, []);
+
+  const clearTextTimers = () => {
+    if (revealRafRef.current !== null) {
+      cancelAnimationFrame(revealRafRef.current);
+      revealRafRef.current = null;
+    }
+    if (autoCloseTimerRef.current !== null) {
+      clearTimeout(autoCloseTimerRef.current);
+      autoCloseTimerRef.current = null;
+    }
+  };
+
+  const setReplyIfVisible = (sessionId: number, text: string | null) => {
+    if (playbackSessionRef.current !== sessionId) return;
+    if (text !== null && replyDismissedSessionRef.current === sessionId) return;
+    setReply(text);
+  };
+
+  const scheduleReplyAutoClose = (sessionId: number, delayMs = 600) => {
+    if (autoCloseTimerRef.current !== null) {
+      clearTimeout(autoCloseTimerRef.current);
+    }
+    autoCloseTimerRef.current = setTimeout(() => {
+      autoCloseTimerRef.current = null;
+      if (playbackSessionRef.current === sessionId) {
+        setReply(null);
+      }
+    }, delayMs);
+  };
+
+  // Paint reply text smoothly in lockstep with the Web Audio clock so words
+  // appear as the avatar actually speaks them (works for both PCM streams and full buffers).
+  const startAudioTextSync = (params: {
+    ctx: AudioContext;
+    sessionId: number;
+    text: string;
+    getTiming: () => {
+      startAt: number;
+      endAt: number;
+      streamFinished: boolean;
+    };
+    onFirstPaint?: () => void;
+    onProgress: (visible: string) => void;
+  }) => {
+    const { ctx, sessionId, text, getTiming, onFirstPaint, onProgress } = params;
+    if (!text) return () => {};
+
+    if (revealRafRef.current !== null) {
+      cancelAnimationFrame(revealRafRef.current);
+      revealRafRef.current = null;
+    }
+
+    let progress = 0;
+    let lastCharCount = 0;
+    let lastCtxTime: number | null = null;
+    let paintedOnce = false;
+    let stopped = false;
+
+    const tick = () => {
+      if (stopped || playbackSessionRef.current !== sessionId) {
+        revealRafRef.current = null;
+        return;
+      }
+
+      const now = ctx.currentTime;
+      const { startAt, endAt, streamFinished } = getTiming();
+
+      if (now < startAt) {
+        revealRafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      if (!paintedOnce) {
+        paintedOnce = true;
+        onFirstPaint?.();
+      }
+
+      const dt =
+        lastCtxTime === null ? 0 : Math.max(0, Math.min(now - lastCtxTime, 0.1));
+      lastCtxTime = now;
+
+      const elapsed = Math.max(0, now - startAt);
+      const visualEndAt = Math.max(startAt + 0.2, endAt - 0.08);
+
+      if (streamFinished) {
+        const remainingAudio = visualEndAt - now;
+        if (remainingAudio <= 0.02) {
+          progress = 1;
+        } else if (dt > 0) {
+          const remainingProgress = Math.max(0, 1 - progress);
+          progress = Math.min(
+            1,
+            progress + (remainingProgress / remainingAudio) * dt
+          );
+        } else {
+          const totalDur = Math.max(visualEndAt - startAt, 0.2);
+          progress = Math.max(progress, Math.min(1, elapsed / totalDur));
+        }
+      } else {
+        // Live PCM stream: pace at natural speech speed (~15 chars/sec) until total duration is known
+        const estTotal = Math.max(text.length / 15, endAt - startAt + 0.35, 0.45);
+        const target = Math.min(0.92, elapsed / estTotal);
+        progress = Math.max(progress, target);
+      }
+
+      const charCount = Math.max(
+        1,
+        Math.min(text.length, Math.round(progress * text.length))
+      );
+      if (charCount !== lastCharCount) {
+        lastCharCount = charCount;
+        onProgress(text.slice(0, charCount));
+      }
+
+      if (progress < 1) {
+        revealRafRef.current = requestAnimationFrame(tick);
+      } else {
+        revealRafRef.current = null;
+      }
+    };
+
+    revealRafRef.current = requestAnimationFrame(tick);
+
+    return (flushFull: boolean) => {
+      stopped = true;
+      if (revealRafRef.current !== null) {
+        cancelAnimationFrame(revealRafRef.current);
+        revealRafRef.current = null;
+      }
+      if (flushFull && playbackSessionRef.current === sessionId) {
+        if (!paintedOnce) {
+          paintedOnce = true;
+          onFirstPaint?.();
+        }
+        if (lastCharCount < text.length) {
+          lastCharCount = text.length;
+          onProgress(text);
+        }
+      }
+    };
+  };
 
   // Keep one persistent unlocked AudioContext alive across turns so subsequent
   // hands-free voice replies never hit browser autoplay restrictions.
@@ -339,6 +483,7 @@ export default function TalkingAvatar() {
 
   const stopAudioEngine = () => {
     playbackSessionRef.current += 1;
+    clearTextTimers();
     if (activeAbortRef.current) {
       activeAbortRef.current.abort();
       activeAbortRef.current = null;
@@ -373,11 +518,15 @@ export default function TalkingAvatar() {
     decoded: AudioBuffer,
     sessionId: number,
     onStart?: () => void
-  ): Promise<void> => {
-    if (playbackSessionRef.current !== sessionId) return Promise.resolve();
+  ): { startAt: number; endAt: number; ended: Promise<void> } => {
+    if (playbackSessionRef.current !== sessionId) {
+      const now = engine.ctx.currentTime;
+      return { startAt: now, endAt: now, ended: Promise.resolve() };
+    }
     const now = engine.ctx.currentTime;
     const startAt = Math.max(now + 0.02, nextStartTimeRef.current);
-    nextStartTimeRef.current = startAt + decoded.duration;
+    const endAt = startAt + decoded.duration;
+    nextStartTimeRef.current = endAt;
 
     const source = engine.ctx.createBufferSource();
     source.buffer = decoded;
@@ -385,7 +534,7 @@ export default function TalkingAvatar() {
     activeSourcesRef.current.add(source);
     activeSourceRef.current = source;
 
-    return new Promise((resolve) => {
+    const ended = new Promise<void>((resolve) => {
       source.onended = () => {
         activeSourcesRef.current.delete(source);
         if (activeSourceRef.current === source) {
@@ -403,13 +552,16 @@ export default function TalkingAvatar() {
       source.start(startAt);
       onStart?.();
     });
+
+    return { startAt, endAt, ended };
   };
 
   const playPcmStream = async (
     body: ReadableStream<Uint8Array>,
     sampleRate: number,
     sessionId: number,
-    onStart?: () => void
+    onStart?: () => void,
+    syncText?: { text: string; onProgress: (visible: string) => void }
   ): Promise<boolean> => {
     const engine = await ensureUnlockedAudioEngine();
     if (!engine || playbackSessionRef.current !== sessionId) return false;
@@ -421,6 +573,10 @@ export default function TalkingAvatar() {
     let carryByte: number | null = null;
     let playedAny = false;
     const pendingEnded: Promise<void>[] = [];
+    let firstStartAt = 0;
+    let scheduledEndAt = 0;
+    let streamFinished = false;
+    let stopSync: ((flushFull: boolean) => void) | null = null;
 
     try {
       while (playbackSessionRef.current === sessionId) {
@@ -452,16 +608,44 @@ export default function TalkingAvatar() {
           ch[i] = view.getInt16(i * 2, true) / 32768;
         }
 
-        playedAny = true;
-        pendingEnded.push(scheduleAudioBuffer(engine, audioBuf, sessionId, onStart));
+        const scheduled = scheduleAudioBuffer(
+          engine,
+          audioBuf,
+          sessionId,
+          syncText ? undefined : onStart
+        );
+        if (!playedAny) {
+          playedAny = true;
+          firstStartAt = scheduled.startAt;
+          scheduledEndAt = scheduled.endAt;
+          if (syncText) {
+            stopSync = startAudioTextSync({
+              ctx: engine.ctx,
+              sessionId,
+              text: syncText.text,
+              getTiming: () => ({
+                startAt: firstStartAt,
+                endAt: scheduledEndAt,
+                streamFinished,
+              }),
+              onFirstPaint: onStart,
+              onProgress: syncText.onProgress,
+            });
+          }
+        } else {
+          scheduledEndAt = scheduled.endAt;
+        }
+        pendingEnded.push(scheduled.ended);
       }
     } finally {
       reader.releaseLock();
+      streamFinished = true;
     }
 
     if (pendingEnded.length > 0 && playbackSessionRef.current === sessionId) {
       await Promise.all(pendingEnded);
     }
+    stopSync?.(playedAny);
     return playedAny;
   };
 
@@ -469,7 +653,8 @@ export default function TalkingAvatar() {
     rawBuffer: ArrayBuffer,
     sessionId: number,
     onStart?: () => void,
-    onComplete?: () => void
+    onComplete?: () => void,
+    syncText?: { text: string; onProgress: (visible: string) => void }
   ): Promise<boolean> => {
     const engine = await ensureUnlockedAudioEngine();
     if (!engine || playbackSessionRef.current !== sessionId) {
@@ -489,7 +674,25 @@ export default function TalkingAvatar() {
     source.buffer = decoded;
     source.connect(engine.analyser);
 
+    const startAt = engine.ctx.currentTime + 0.01;
+    const endAt = startAt + decoded.duration;
+    const stopSync = syncText
+      ? startAudioTextSync({
+          ctx: engine.ctx,
+          sessionId,
+          text: syncText.text,
+          getTiming: () => ({
+            startAt,
+            endAt,
+            streamFinished: true,
+          }),
+          onFirstPaint: onStart,
+          onProgress: syncText.onProgress,
+        })
+      : null;
+
     source.onended = () => {
+      stopSync?.(true);
       if (activeSourceRef.current === source) {
         activeSourceRef.current = null;
       }
@@ -507,8 +710,10 @@ export default function TalkingAvatar() {
 
     activeSourceRef.current = source;
     setIsPlayingIntro(true);
-    source.start(0);
-    onStart?.();
+    source.start(startAt);
+    if (!syncText) {
+      onStart?.();
+    }
     return true;
   };
 
@@ -550,10 +755,14 @@ export default function TalkingAvatar() {
       sessionId?: number;
       signal?: AbortSignal;
       keepAlive?: boolean;
+      onTextProgress?: (visible: string) => void;
     }
-  ) => {
+  ): Promise<boolean> => {
     const sessionId = options?.sessionId ?? playbackSessionRef.current;
     const keepAlive = options?.keepAlive ?? false;
+    const syncText = options?.onTextProgress
+      ? { text, onProgress: options.onTextProgress }
+      : undefined;
     let started = false;
     const triggerStart = () => {
       if (started) return;
@@ -578,7 +787,7 @@ export default function TalkingAvatar() {
 
       if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         triggerStart();
-        return;
+        return false;
       }
 
       if (ttsRes.ok) {
@@ -589,31 +798,53 @@ export default function TalkingAvatar() {
             ttsRes.body,
             sampleRate,
             sessionId,
-            triggerStart
+            triggerStart,
+            syncText
           );
           if (played) {
             if (!keepAlive && playbackSessionRef.current === sessionId) {
               setIsPlayingIntro(false);
               setIsTalkingReply(false);
-              setReply(null);
+              scheduleReplyAutoClose(sessionId);
             }
             triggerStart();
-            return;
+            return true;
           }
         }
 
         const rawBuffer = await ttsRes.arrayBuffer();
         if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
           triggerStart();
-          return;
+          return false;
         }
         if (keepAlive) {
           const engine = await ensureUnlockedAudioEngine();
           if (engine && playbackSessionRef.current === sessionId) {
             const decoded = await engine.ctx.decodeAudioData(rawBuffer.slice(0));
-            await scheduleAudioBuffer(engine, decoded, sessionId, triggerStart);
+            const scheduled = scheduleAudioBuffer(
+              engine,
+              decoded,
+              sessionId,
+              syncText ? undefined : triggerStart
+            );
+            const stopSync = syncText
+              ? startAudioTextSync({
+                  ctx: engine.ctx,
+                  sessionId,
+                  text: syncText.text,
+                  getTiming: () => ({
+                    startAt: scheduled.startAt,
+                    endAt: scheduled.endAt,
+                    streamFinished: true,
+                  }),
+                  onFirstPaint: triggerStart,
+                  onProgress: syncText.onProgress,
+                })
+              : null;
+            await scheduled.ended;
+            stopSync?.(true);
             triggerStart();
-            return;
+            return true;
           }
         } else {
           const played = await playAudioBuffer(
@@ -621,12 +852,13 @@ export default function TalkingAvatar() {
             sessionId,
             triggerStart,
             () => {
-              setReply(null);
-            }
+              scheduleReplyAutoClose(sessionId);
+            },
+            syncText
           );
           if (played) {
             triggerStart();
-            return;
+            return true;
           }
         }
       }
@@ -635,6 +867,7 @@ export default function TalkingAvatar() {
     }
 
     triggerStart();
+    return false;
   };
 
   const submitQuestion = async (rawQuestion: string) => {
@@ -654,6 +887,8 @@ export default function TalkingAvatar() {
 
     let streamBcp47 = "en-US";
     let streamedReply = "";
+    let revealedPrefix = "";
+    let spokeAnyAudio = false;
     let ttsChain: Promise<void> = Promise.resolve();
     let queuedSentences = 0;
 
@@ -661,10 +896,13 @@ export default function TalkingAvatar() {
       if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         return;
       }
+      const cleanSentence = sentence.trim();
+      if (!cleanSentence) return;
       queuedSentences += 1;
-      ttsChain = ttsChain.then(() =>
-        speakReply(
-          sentence,
+      ttsChain = ttsChain.then(async () => {
+        if (playbackSessionRef.current !== sessionId) return;
+        const played = await speakReply(
+          cleanSentence,
           bcp47,
           () => {
             if (playbackSessionRef.current === sessionId) {
@@ -676,9 +914,23 @@ export default function TalkingAvatar() {
             sessionId,
             signal: abortController.signal,
             keepAlive: true,
+            onTextProgress: (visibleSentence) => {
+              const combined = revealedPrefix
+                ? `${revealedPrefix} ${visibleSentence}`
+                : visibleSentence;
+              setReplyIfVisible(sessionId, combined);
+            },
           }
-        )
-      );
+        );
+        if (playbackSessionRef.current !== sessionId) return;
+        if (played) {
+          spokeAnyAudio = true;
+        }
+        revealedPrefix = revealedPrefix
+          ? `${revealedPrefix} ${cleanSentence}`
+          : cleanSentence;
+        setReplyIfVisible(sessionId, revealedPrefix);
+      });
     };
 
     try {
@@ -743,20 +995,27 @@ export default function TalkingAvatar() {
               setLang(detectedLang);
             } else if (eventName === "delta" && payload.text) {
               streamedReply += payload.text;
-              setReply(streamedReply);
-              setIsThinking(false);
-              isThinkingRef.current = false;
+              // When sound is muted, stream text immediately; when sound is on, paint in sync with speech
+              if (!soundEnabledRef.current) {
+                setReplyIfVisible(sessionId, streamedReply);
+                setIsThinking(false);
+                isThinkingRef.current = false;
+              }
             } else if (eventName === "sentence" && payload.text) {
               enqueueSentence(payload.text, payload.bcp47 || streamBcp47);
             } else if (eventName === "done") {
               const finalText = (payload.reply || streamedReply).trim();
               if (finalText) {
-                setReply(finalText);
                 historyRef.current = [
                   ...historyRef.current.slice(-4),
                   { role: "user", content: q },
                   { role: "assistant", content: finalText },
                 ];
+                if (!soundEnabledRef.current || queuedSentences === 0) {
+                  setReplyIfVisible(sessionId, finalText);
+                  setIsThinking(false);
+                  isThinkingRef.current = false;
+                }
               }
             }
           }
@@ -768,6 +1027,9 @@ export default function TalkingAvatar() {
         if (playbackSessionRef.current === sessionId) {
           setIsPlayingIntro(false);
           setIsTalkingReply(false);
+          if (spokeAnyAudio) {
+            scheduleReplyAutoClose(sessionId);
+          }
         }
         return;
       }
@@ -783,13 +1045,26 @@ export default function TalkingAvatar() {
           { role: "assistant", content: data.reply },
         ];
         if (soundEnabledRef.current) {
-          await speakReply(data.reply, data.bcp47 || "en-US", () => {
-            setReply(data.reply);
-            setIsThinking(false);
-            isThinkingRef.current = false;
-          });
+          const played = await speakReply(
+            data.reply,
+            data.bcp47 || "en-US",
+            () => {
+              if (playbackSessionRef.current === sessionId) {
+                setIsThinking(false);
+                isThinkingRef.current = false;
+              }
+            },
+            {
+              sessionId,
+              signal: abortController.signal,
+              onTextProgress: (visible) => setReplyIfVisible(sessionId, visible),
+            }
+          );
+          if (!played && playbackSessionRef.current === sessionId) {
+            setReplyIfVisible(sessionId, data.reply);
+          }
         } else {
-          setReply(data.reply);
+          setReplyIfVisible(sessionId, data.reply);
         }
       } else {
         setReply(t.avatar.serviceError);
@@ -814,6 +1089,7 @@ export default function TalkingAvatar() {
     if (!wavBase64 || isThinkingRef.current || isRateLimited) return;
 
     stopAudioEngine();
+    const sessionId = playbackSessionRef.current;
     setReply(null);
     setIsThinking(true);
     isThinkingRef.current = true;
@@ -853,13 +1129,25 @@ export default function TalkingAvatar() {
           { role: "assistant", content: data.reply },
         ];
         if (soundEnabledRef.current) {
-          await speakReply(data.reply, data.bcp47 || "en-US", () => {
-            setReply(data.reply);
-            setIsThinking(false);
-            isThinkingRef.current = false;
-          });
+          const played = await speakReply(
+            data.reply,
+            data.bcp47 || "en-US",
+            () => {
+              if (playbackSessionRef.current === sessionId) {
+                setIsThinking(false);
+                isThinkingRef.current = false;
+              }
+            },
+            {
+              sessionId,
+              onTextProgress: (visible) => setReplyIfVisible(sessionId, visible),
+            }
+          );
+          if (!played && playbackSessionRef.current === sessionId) {
+            setReplyIfVisible(sessionId, data.reply);
+          }
         } else {
-          setReply(data.reply);
+          setReplyIfVisible(sessionId, data.reply);
         }
       } else {
         setReply(t.avatar.serviceError);
@@ -867,8 +1155,10 @@ export default function TalkingAvatar() {
     } catch {
       setReply(t.avatar.connectionError);
     } finally {
-      setIsThinking(false);
-      isThinkingRef.current = false;
+      if (playbackSessionRef.current === sessionId) {
+        setIsThinking(false);
+        isThinkingRef.current = false;
+      }
     }
   };
 
@@ -1068,7 +1358,14 @@ export default function TalkingAvatar() {
           <div className="relative rounded-2xl bg-white/92 pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
             <button
               type="button"
-              onClick={() => setReply(null)}
+              onClick={() => {
+                replyDismissedSessionRef.current = playbackSessionRef.current;
+                if (autoCloseTimerRef.current !== null) {
+                  clearTimeout(autoCloseTimerRef.current);
+                  autoCloseTimerRef.current = null;
+                }
+                setReply(null);
+              }}
               aria-label={t.avatar.closeReplyAria}
               className="absolute top-1.5 right-1.5 inline-flex size-4 items-center justify-center rounded-full text-black/45 hover:bg-black/10 hover:text-black transition cursor-pointer"
             >
