@@ -4,6 +4,7 @@ import os from "os";
 import path from "path";
 
 export const MAX_RESPONSES_PER_IP = 15;
+export const MAX_TTS_CHUNKS_PER_IP = 150;
 export const WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 const MAX_TRACKED_IPS = 10_000;
 const STORE_FILE = path.join(os.tmpdir(), "portfolio-talk-rate-limit.json");
@@ -170,8 +171,9 @@ const globalForTtsLimit = globalThis as typeof globalThis & {
 };
 
 /**
- * Independent server-side TTS quota (15 calls / 24h per IP) so the 15th valid
- * reply can still synthesize voice while blocking direct /api/tts abuse.
+ * Independent server-side TTS quota (150 clause chunks / 24h per IP).
+ * Replies are split into short clauses for low-latency streaming, so a single
+ * /api/talk reply can legitimately trigger multiple /api/tts requests.
  */
 export function consumeTtsQuota(ip: string, now = Date.now()): RateLimitResult {
   if (!globalForTtsLimit.__portfolioTtsRateLimitStore) {
@@ -188,11 +190,11 @@ export function consumeTtsQuota(ip: string, now = Date.now()): RateLimitResult {
     store.set(ip, entry);
   }
 
-  if (entry.count >= MAX_RESPONSES_PER_IP) {
+  if (entry.count >= MAX_TTS_CHUNKS_PER_IP) {
     const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
     return {
       allowed: false,
-      limit: MAX_RESPONSES_PER_IP,
+      limit: MAX_TTS_CHUNKS_PER_IP,
       remaining: 0,
       resetAt: entry.resetAt,
       retryAfterSeconds,
@@ -200,14 +202,14 @@ export function consumeTtsQuota(ip: string, now = Date.now()): RateLimitResult {
   }
 
   entry.count += 1;
-  if (entry.count >= MAX_RESPONSES_PER_IP) {
+  if (entry.count >= MAX_TTS_CHUNKS_PER_IP) {
     entry.resetAt = now + WINDOW_MS;
   }
 
   return {
     allowed: true,
-    limit: MAX_RESPONSES_PER_IP,
-    remaining: Math.max(0, MAX_RESPONSES_PER_IP - entry.count),
+    limit: MAX_TTS_CHUNKS_PER_IP,
+    remaining: Math.max(0, MAX_TTS_CHUNKS_PER_IP - entry.count),
     resetAt: entry.resetAt,
     retryAfterSeconds: 0,
   };

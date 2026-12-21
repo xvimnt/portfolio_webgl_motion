@@ -1063,9 +1063,9 @@ export default function TalkingAvatar() {
       if (!cleanSentence) return;
       queuedSentences += 1;
 
-      // Decouple TTS fetching from audio playback:
-      // fetchChain stays strictly serialized (1 Modal request at a time = no extra L4 containers),
-      // while prefetching sentence N+1 in the background as sentence N plays out loud.
+      // For streaming PCM responses (sglang-omni TTFB ~0.35s, RTF < 1.0), wait until
+      // the full stream finishes playing before advancing to the next clause so we never
+      // overlap two live streams on the single GPU worker or drop trailing audio.
       fetchChain = fetchChain.then(async () => {
         if (playbackSessionRef.current !== sessionId) return;
         const result = await fetchSentenceAudio(
@@ -1136,6 +1136,10 @@ export default function TalkingAvatar() {
         });
         playChain = playPromise;
         pendingPlays.push(playPromise);
+
+        if (result?.kind === "stream") {
+          await playPromise;
+        }
       });
     };
 

@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const rawText = typeof body?.text === "string" ? body.text : "";
-    const text = truncateAtWord(rawText, 290);
+    const text = truncateAtWord(rawText, 600);
     if (!text) {
       return NextResponse.json({ error: "Text is required" }, { status: 400 });
     }
