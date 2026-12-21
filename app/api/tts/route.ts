@@ -228,6 +228,43 @@ export async function POST(req: NextRequest) {
     }
 
     const languageId = normalizeLang(body?.bcp47 || body?.lang);
+    const wantsStream = body?.stream === true;
+
+    // Low-latency PCM stream from Modal Fish Speech 1.5 for ES / EN / FR
+    if (
+      wantsStream &&
+      (languageId === "es" || languageId === "en" || languageId === "fr") &&
+      process.env.MODAL_TTS_API_KEY
+    ) {
+      const baseUrl = process.env.MODAL_TTS_URL || MODAL_DEFAULT_TTS_URL;
+      const streamUrl =
+        process.env.MODAL_TTS_STREAM_URL ||
+        baseUrl.replace(/\/tts\/?$/, "/tts-stream");
+      try {
+        const streamRes = await fetch(streamUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${process.env.MODAL_TTS_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ text, language: languageId }),
+          signal: req.signal,
+        });
+        if (streamRes.ok && streamRes.body) {
+          return new NextResponse(streamRes.body, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/octet-stream",
+              "X-Sample-Rate": streamRes.headers.get("x-sample-rate") || "44100",
+              "X-TTS-Mode": "stream",
+              "Cache-Control": "no-store",
+            },
+          });
+        }
+      } catch {
+        // Fall through to buffered synthesis
+      }
+    }
 
     // Use Fish Speech 1.5 for ES / EN / FR when configured; Chatterbox for other languages & fallback
     try {

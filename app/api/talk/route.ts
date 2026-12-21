@@ -19,6 +19,19 @@ async function getProfileContext(): Promise<string> {
   return cachedProfileContext;
 }
 
+const SENTENCE_BOUNDARY_RE = /^([\s\S]*?[.!?。！？\n])(?:\s+|$)/;
+
+function bcp47ToShortLang(bcp47: string): "es" | "fr" | "en" {
+  const lower = bcp47.toLowerCase();
+  if (lower.startsWith("es")) return "es";
+  if (lower.startsWith("fr")) return "fr";
+  return "en";
+}
+
+function formatSse(event: string, data: unknown): string {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
 export async function POST(req: NextRequest) {
   let reservedIp: string | null = null;
 
@@ -32,6 +45,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
+    const wantsStream = body?.stream === true;
     const message =
       typeof body?.message === "string" ? body.message.trim().slice(0, 600) : "";
     const rawAudio =
@@ -93,6 +107,197 @@ export async function POST(req: NextRequest) {
       : [];
 
     const profileContext = await getProfileContext();
+    const model = process.env.OPENROUTER_MODEL || "google/gemini-4-hydrogen";
+    const rateHeaders = {
+      "X-RateLimit-Limit": String(quota.limit),
+      "X-RateLimit-Remaining": String(quota.remaining),
+      "X-RateLimit-Reset": String(Math.ceil(quota.resetAt / 1000)),
+    };
+
+    // Streaming SSE mode for text queries: low Time-To-First-Audio cascade
+    if (wantsStream && !hasAudio) {
+      const streamSystemPrompt = `You are Javier Monterroso's interactive 3D portfolio avatar.
+Answer questions naturally in the first person as Javier Monterroso. Use the factual profile below for any questions about your background, experience, skills, and projects, and answer general/conversational questions politely as Javier.
+Detect the user's language (ANY language: Spanish, English, French, German, Portuguese, Italian, Japanese, etc.) and ALWAYS reply in that exact same language.
+Keep your answer concise, natural, and conversational (1-2 short sentences unless asked for technical depth).
+Output format (strict):
+Line 1: LOCALE: <bcp47> (for example "LOCALE: es-ES", "LOCALE: en-US", "LOCALE: fr-FR")
+Line 2+: Your plain conversational reply only (no JSON, no markdown, no quotes).
+
+--- CANDIDATE PROFILE ---
+${profileContext}`;
+
+      const orRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer":
+            process.env.NEXT_PUBLIC_SITE_URL ||
+            "https://github.com/xvimnt/portfolio_webgl_motion",
+          "X-Title": "Javier Monterroso Portfolio Avatar",
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: streamSystemPrompt },
+            ...history,
+            { role: "user", content: message },
+          ],
+          reasoning: { effort: "minimal", exclude: true },
+          stream: true,
+          max_tokens: 320,
+          temperature: 0.6,
+        }),
+      });
+
+      if (!orRes.ok || !orRes.body) {
+        refundIpQuota(clientIp);
+        reservedIp = null;
+        return NextResponse.json(
+          { error: "OpenRouter request failed" },
+          { status: orRes.status || 502 }
+        );
+      }
+
+      // Quota stays consumed once streaming starts
+      reservedIp = null;
+      const upstream = orRes.body;
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+
+      const sseStream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const reader = upstream.getReader();
+          let sseBuf = "";
+          let headerBuf = "";
+          let headerParsed = false;
+          let bcp47 = "en-US";
+          let shortLang: "es" | "fr" | "en" = "en";
+          let sentenceBuf = "";
+          let fullReply = "";
+          let sentenceIndex = 0;
+
+          const send = (event: string, data: unknown) => {
+            controller.enqueue(encoder.encode(formatSse(event, data)));
+          };
+
+          const emitText = (chunk: string) => {
+            if (!chunk) return;
+            fullReply += chunk;
+            sentenceBuf += chunk;
+            send("delta", { text: chunk });
+
+            while (true) {
+              const m = sentenceBuf.match(SENTENCE_BOUNDARY_RE);
+              if (!m) break;
+              const sentence = m[1].trim();
+              sentenceBuf = sentenceBuf.slice(m[0].length);
+              if (sentence.length >= 2) {
+                send("sentence", {
+                  index: sentenceIndex++,
+                  text: sentence,
+                  bcp47,
+                  lang: shortLang,
+                });
+              }
+            }
+          };
+
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              sseBuf += decoder.decode(value, { stream: true });
+
+              const lines = sseBuf.split("\n");
+              sseBuf = lines.pop() || "";
+
+              for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line.startsWith("data:")) continue;
+                const payload = line.slice(5).trim();
+                if (!payload || payload === "[DONE]") continue;
+                let parsed: {
+                  choices?: Array<{ delta?: { content?: string } }>;
+                };
+                try {
+                  parsed = JSON.parse(payload);
+                } catch {
+                  continue;
+                }
+                const token = parsed.choices?.[0]?.delta?.content || "";
+                if (!token) continue;
+
+                if (!headerParsed) {
+                  headerBuf += token;
+                  const nl = headerBuf.indexOf("\n");
+                  if (nl !== -1) {
+                    const firstLine = headerBuf.slice(0, nl).trim();
+                    const rest = headerBuf.slice(nl + 1);
+                    const localeMatch = firstLine.match(/^LOCALE:\s*([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,4})?)/i);
+                    if (localeMatch) {
+                      bcp47 = localeMatch[1];
+                      shortLang = bcp47ToShortLang(bcp47);
+                      headerParsed = true;
+                      send("meta", { bcp47, lang: shortLang, remaining: quota.remaining });
+                      emitText(rest);
+                    } else {
+                      headerParsed = true;
+                      send("meta", { bcp47, lang: shortLang, remaining: quota.remaining });
+                      emitText(headerBuf);
+                    }
+                  } else if (headerBuf.length > 24 && !/^LOCALE:/i.test(headerBuf)) {
+                    headerParsed = true;
+                    send("meta", { bcp47, lang: shortLang, remaining: quota.remaining });
+                    emitText(headerBuf);
+                  }
+                } else {
+                  emitText(token);
+                }
+              }
+            }
+
+            if (!headerParsed && headerBuf.trim()) {
+              send("meta", { bcp47, lang: shortLang, remaining: quota.remaining });
+              emitText(headerBuf.replace(/^LOCALE:[^\n]*\n?/i, ""));
+            }
+
+            const trailing = sentenceBuf.trim();
+            if (trailing.length >= 1) {
+              send("sentence", {
+                index: sentenceIndex++,
+                text: trailing,
+                bcp47,
+                lang: shortLang,
+              });
+            }
+
+            send("done", {
+              reply: fullReply.trim(),
+              bcp47,
+              lang: shortLang,
+              remaining: quota.remaining,
+            });
+          } catch (err) {
+            console.error("/api/talk stream error:", err);
+            send("error", { error: "STREAM_ERROR" });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new NextResponse(sseStream, {
+        status: 200,
+        headers: {
+          ...rateHeaders,
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    }
 
     const systemPrompt = `You are Javier Monterroso's interactive 3D portfolio avatar conducting a professional portfolio interview.
 Speak naturally in the first person as Javier Monterroso.
@@ -118,8 +323,6 @@ LANGUAGE & FORMAT:
 
 --- CANDIDATE PROFILE ---
 ${profileContext}`;
-
-    const model = process.env.OPENROUTER_MODEL || "google/gemini-4-hydrogen";
 
     const userMessage = hasAudio
       ? {
@@ -179,11 +382,6 @@ ${profileContext}`;
 
     const data = await response.json();
     const raw = data?.choices?.[0]?.message?.content?.trim() || "";
-    const rateHeaders = {
-      "X-RateLimit-Limit": String(quota.limit),
-      "X-RateLimit-Remaining": String(quota.remaining),
-      "X-RateLimit-Reset": String(Math.ceil(quota.resetAt / 1000)),
-    };
 
     try {
       const parsed = JSON.parse(raw);

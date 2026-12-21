@@ -259,6 +259,9 @@ export default function TalkingAvatar() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const activeSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
+  const nextStartTimeRef = useRef<number>(0);
+  const activeAbortRef = useRef<AbortController | null>(null);
   const playbackSessionRef = useRef<number>(0);
   const soundEnabledRef = useRef<boolean>(false);
   const isThinkingRef = useRef<boolean>(false);
@@ -336,6 +339,10 @@ export default function TalkingAvatar() {
 
   const stopAudioEngine = () => {
     playbackSessionRef.current += 1;
+    if (activeAbortRef.current) {
+      activeAbortRef.current.abort();
+      activeAbortRef.current = null;
+    }
     if (activeSourceRef.current) {
       try {
         activeSourceRef.current.onended = null;
@@ -346,8 +353,116 @@ export default function TalkingAvatar() {
       }
       activeSourceRef.current = null;
     }
+    for (const src of activeSourcesRef.current) {
+      try {
+        src.onended = null;
+        src.stop();
+        src.disconnect();
+      } catch {
+        // already stopped
+      }
+    }
+    activeSourcesRef.current.clear();
+    nextStartTimeRef.current = 0;
     setIsPlayingIntro(false);
     setIsTalkingReply(false);
+  };
+
+  const scheduleAudioBuffer = (
+    engine: { ctx: AudioContext; analyser: AnalyserNode },
+    decoded: AudioBuffer,
+    sessionId: number,
+    onStart?: () => void
+  ): Promise<void> => {
+    if (playbackSessionRef.current !== sessionId) return Promise.resolve();
+    const now = engine.ctx.currentTime;
+    const startAt = Math.max(now + 0.02, nextStartTimeRef.current);
+    nextStartTimeRef.current = startAt + decoded.duration;
+
+    const source = engine.ctx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(engine.analyser);
+    activeSourcesRef.current.add(source);
+    activeSourceRef.current = source;
+
+    return new Promise((resolve) => {
+      source.onended = () => {
+        activeSourcesRef.current.delete(source);
+        if (activeSourceRef.current === source) {
+          activeSourceRef.current = null;
+        }
+        try {
+          source.disconnect();
+        } catch {
+          // ignore
+        }
+        resolve();
+      };
+      setIsPlayingIntro(true);
+      setIsTalkingReply(true);
+      source.start(startAt);
+      onStart?.();
+    });
+  };
+
+  const playPcmStream = async (
+    body: ReadableStream<Uint8Array>,
+    sampleRate: number,
+    sessionId: number,
+    onStart?: () => void
+  ): Promise<boolean> => {
+    const engine = await ensureUnlockedAudioEngine();
+    if (!engine || playbackSessionRef.current !== sessionId) return false;
+    if (engine.ctx.state === "suspended") {
+      await engine.ctx.resume();
+    }
+
+    const reader = body.getReader();
+    let carryByte: number | null = null;
+    let playedAny = false;
+    const pendingEnded: Promise<void>[] = [];
+
+    try {
+      while (playbackSessionRef.current === sessionId) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value || value.byteLength === 0) continue;
+
+        let chunk: Uint8Array;
+        if (carryByte !== null) {
+          chunk = new Uint8Array(value.byteLength + 1);
+          chunk[0] = carryByte;
+          chunk.set(value, 1);
+          carryByte = null;
+        } else {
+          chunk = value;
+        }
+
+        if (chunk.byteLength % 2 === 1) {
+          carryByte = chunk[chunk.byteLength - 1];
+          chunk = chunk.subarray(0, chunk.byteLength - 1);
+        }
+        if (chunk.byteLength < 2) continue;
+
+        const sampleCount = chunk.byteLength / 2;
+        const view = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+        const audioBuf = engine.ctx.createBuffer(1, sampleCount, sampleRate);
+        const ch = audioBuf.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+          ch[i] = view.getInt16(i * 2, true) / 32768;
+        }
+
+        playedAny = true;
+        pendingEnded.push(scheduleAudioBuffer(engine, audioBuf, sessionId, onStart));
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    if (pendingEnded.length > 0 && playbackSessionRef.current === sessionId) {
+      await Promise.all(pendingEnded);
+    }
+    return playedAny;
   };
 
   const playAudioBuffer = async (
@@ -430,9 +545,15 @@ export default function TalkingAvatar() {
   const speakReply = async (
     text: string,
     bcp47: string,
-    onSpeakStart: () => void
+    onSpeakStart: () => void,
+    options?: {
+      sessionId?: number;
+      signal?: AbortSignal;
+      keepAlive?: boolean;
+    }
   ) => {
-    const sessionId = playbackSessionRef.current;
+    const sessionId = options?.sessionId ?? playbackSessionRef.current;
+    const keepAlive = options?.keepAlive ?? false;
     let started = false;
     const triggerStart = () => {
       if (started) return;
@@ -443,13 +564,17 @@ export default function TalkingAvatar() {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 45000);
+      const onParentAbort = () => controller.abort();
+      options?.signal?.addEventListener("abort", onParentAbort, { once: true });
+
       const ttsRes = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, bcp47 }),
+        body: JSON.stringify({ text, bcp47, stream: true }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
+      options?.signal?.removeEventListener("abort", onParentAbort);
 
       if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         triggerStart();
@@ -457,24 +582,52 @@ export default function TalkingAvatar() {
       }
 
       if (ttsRes.ok) {
+        const contentType = ttsRes.headers.get("content-type") || "";
+        if (contentType.includes("application/octet-stream") && ttsRes.body) {
+          const sampleRate = Number(ttsRes.headers.get("x-sample-rate")) || 44100;
+          const played = await playPcmStream(
+            ttsRes.body,
+            sampleRate,
+            sessionId,
+            triggerStart
+          );
+          if (played) {
+            if (!keepAlive && playbackSessionRef.current === sessionId) {
+              setIsPlayingIntro(false);
+              setIsTalkingReply(false);
+              setReply(null);
+            }
+            triggerStart();
+            return;
+          }
+        }
+
         const rawBuffer = await ttsRes.arrayBuffer();
         if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
           triggerStart();
           return;
         }
-        const played = await playAudioBuffer(
-          rawBuffer,
-          sessionId,
-          () => {
+        if (keepAlive) {
+          const engine = await ensureUnlockedAudioEngine();
+          if (engine && playbackSessionRef.current === sessionId) {
+            const decoded = await engine.ctx.decodeAudioData(rawBuffer.slice(0));
+            await scheduleAudioBuffer(engine, decoded, sessionId, triggerStart);
             triggerStart();
-          },
-          () => {
-            setReply(null);
+            return;
           }
-        );
-        if (played) {
-          triggerStart();
-          return;
+        } else {
+          const played = await playAudioBuffer(
+            rawBuffer,
+            sessionId,
+            triggerStart,
+            () => {
+              setReply(null);
+            }
+          );
+          if (played) {
+            triggerStart();
+            return;
+          }
         }
       }
     } catch {
@@ -486,13 +639,47 @@ export default function TalkingAvatar() {
 
   const submitQuestion = async (rawQuestion: string) => {
     const q = rawQuestion.trim();
-    if (!q || isThinkingRef.current) return;
+    if (!q) return;
 
+    // Barge-in: cancel any active speech or in-flight LLM/TTS request immediately
     void ensureUnlockedAudioEngine();
     stopAudioEngine();
+    const sessionId = playbackSessionRef.current;
+    const abortController = new AbortController();
+    activeAbortRef.current = abortController;
+
     setReply(null);
     setIsThinking(true);
     isThinkingRef.current = true;
+
+    let streamBcp47 = "en-US";
+    let streamedReply = "";
+    let ttsChain: Promise<void> = Promise.resolve();
+    let queuedSentences = 0;
+
+    const enqueueSentence = (sentence: string, bcp47: string) => {
+      if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
+        return;
+      }
+      queuedSentences += 1;
+      ttsChain = ttsChain.then(() =>
+        speakReply(
+          sentence,
+          bcp47,
+          () => {
+            if (playbackSessionRef.current === sessionId) {
+              setIsThinking(false);
+              isThinkingRef.current = false;
+            }
+          },
+          {
+            sessionId,
+            signal: abortController.signal,
+            keepAlive: true,
+          }
+        )
+      );
+    };
 
     try {
       const res = await fetch("/api/talk", {
@@ -501,14 +688,91 @@ export default function TalkingAvatar() {
         body: JSON.stringify({
           message: q,
           history: historyRef.current.slice(-6),
+          stream: true,
         }),
+        signal: abortController.signal,
       });
-      const data = await res.json();
+
       if (res.status === 429) {
         setIsRateLimited(true);
         setReply(t.avatar.rateLimitError);
         return;
       }
+
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (playbackSessionRef.current === sessionId) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const events = buffer.split("\n\n");
+          buffer = events.pop() || "";
+
+          for (const rawEvent of events) {
+            let eventName = "message";
+            let dataStr = "";
+            for (const line of rawEvent.split("\n")) {
+              if (line.startsWith("event:")) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith("data:")) {
+                dataStr += line.slice(5).trim();
+              }
+            }
+            if (!dataStr) continue;
+            let payload: {
+              bcp47?: string;
+              lang?: string;
+              text?: string;
+              reply?: string;
+            };
+            try {
+              payload = JSON.parse(dataStr);
+            } catch {
+              continue;
+            }
+
+            if (eventName === "meta" && payload.bcp47) {
+              streamBcp47 = payload.bcp47;
+              const detectedLang: LangCode =
+                payload.lang === "es" || payload.lang === "fr" ? payload.lang : "en";
+              setLang(detectedLang);
+            } else if (eventName === "delta" && payload.text) {
+              streamedReply += payload.text;
+              setReply(streamedReply);
+              setIsThinking(false);
+              isThinkingRef.current = false;
+            } else if (eventName === "sentence" && payload.text) {
+              enqueueSentence(payload.text, payload.bcp47 || streamBcp47);
+            } else if (eventName === "done") {
+              const finalText = (payload.reply || streamedReply).trim();
+              if (finalText) {
+                setReply(finalText);
+                historyRef.current = [
+                  ...historyRef.current.slice(-4),
+                  { role: "user", content: q },
+                  { role: "assistant", content: finalText },
+                ];
+              }
+            }
+          }
+        }
+
+        if (queuedSentences > 0) {
+          await ttsChain;
+        }
+        if (playbackSessionRef.current === sessionId) {
+          setIsPlayingIntro(false);
+          setIsTalkingReply(false);
+        }
+        return;
+      }
+
+      const data = await res.json();
       if (res.ok && data?.reply) {
         const detectedLang: LangCode =
           data.lang === "es" || data.lang === "fr" ? data.lang : "en";
@@ -530,11 +794,19 @@ export default function TalkingAvatar() {
       } else {
         setReply(t.avatar.serviceError);
       }
-    } catch {
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") {
+        return;
+      }
       setReply(t.avatar.connectionError);
     } finally {
-      setIsThinking(false);
-      isThinkingRef.current = false;
+      if (activeAbortRef.current === abortController) {
+        activeAbortRef.current = null;
+      }
+      if (playbackSessionRef.current === sessionId) {
+        setIsThinking(false);
+        isThinkingRef.current = false;
+      }
     }
   };
 
