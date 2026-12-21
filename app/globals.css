@@ -126,10 +126,44 @@ a { text-underline-offset: 2px; }
   will-change: transform;
 }
 
+@keyframes warmup-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes warmup-halo-pulse {
+  0%, 100% { transform: scale(0.94); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes warmup-wave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.warmup-orbit-slow {
+  animation: warmup-orbit 14s linear infinite;
+  will-change: transform;
+}
+
+.warmup-halo {
+  animation: warmup-halo-pulse 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.warmup-wave-bar {
+  animation: warmup-wave 1.15s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambient-blob-a,
   .ambient-blob-b,
-  .ambient-blob-c {
+  .ambient-blob-c,
+  .warmup-orbit-slow,
+  .warmup-halo,
+  .warmup-wave-bar {
     animation: none;
   }
 }

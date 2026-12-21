@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { consumeTtsQuota, getClientIp } from "@/lib/rateLimit";
+import { markModalWarm } from "@/lib/modalWarmup";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -61,6 +62,7 @@ async function synthesizeFromModalFish(
       signal: controller.signal,
     });
     if (!res.ok) return null;
+    markModalWarm();
     const contentType = res.headers.get("content-type") || "audio/wav";
     if (!contentType.includes("audio/")) return null;
     return {
@@ -251,6 +253,7 @@ export async function POST(req: NextRequest) {
           signal: req.signal,
         });
         if (streamRes.ok && streamRes.body) {
+          markModalWarm();
           return new NextResponse(streamRes.body, {
             status: 200,
             headers: {

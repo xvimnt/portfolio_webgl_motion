@@ -5,6 +5,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
+import AvatarWarmupLoader from "./AvatarWarmupLoader";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { detectBrowserLang, LangCode, TRANSLATIONS } from "@/lib/i18n";
@@ -249,12 +250,19 @@ export default function TalkingAvatar() {
   const [isTalkingReply, setIsTalkingReply] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(true);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
+  const [isServerWarm, setIsServerWarm] = useState(false);
+  const [warmupProgress, setWarmupProgress] = useState(0);
+  const [showColdStartHint, setShowColdStartHint] = useState(false);
+  const [isAvatarRevealed, setIsAvatarRevealed] = useState(false);
+  const [hideLoader, setHideLoader] = useState(false);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [isRateLimited, setIsRateLimited] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const warmupStartRef = useRef<number>(0);
+  const warmupProgressRef = useRef<number>(0);
   const pointerRef = useRef({ x: 0, y: 0 });
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -271,9 +279,105 @@ export default function TalkingAvatar() {
   isThinkingRef.current = isThinking;
   const historyRef = useRef<Array<{ role: "user" | "assistant"; content: string }>>([]);
 
+  // Wait for Modal TTS container to finish cold start before revealing the 3D avatar
   useEffect(() => {
-    fetch("/api/tts/warmup", { method: "POST" }).catch(() => {});
+    let cancelled = false;
+    warmupStartRef.current = performance.now();
+
+    const hintTimer = setTimeout(() => {
+      if (!cancelled) setShowColdStartHint(true);
+    }, 3200);
+
+    const runWarmup = async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (cancelled) return;
+        try {
+          const res = await fetch("/api/tts/warmup", {
+            method: "POST",
+            cache: "no-store",
+          });
+          if (cancelled) return;
+          if (res.ok) {
+            const data = (await res.json()) as {
+              warm?: boolean;
+              timedOut?: boolean;
+            };
+            if (data.warm) {
+              setIsServerWarm(true);
+              return;
+            }
+            if (data.timedOut && attempt === 0) {
+              continue;
+            }
+          }
+        } catch {
+          // Fall through and gracefully unlock the avatar
+        }
+        break;
+      }
+      if (!cancelled) {
+        setIsServerWarm(true);
+      }
+    };
+
+    void runWarmup();
+    return () => {
+      cancelled = true;
+      clearTimeout(hintTimer);
+    };
   }, []);
+
+  // Drive smooth monotonic percentage progress until both server warmup & 3D model complete
+  useEffect(() => {
+    if (isAvatarRevealed) return;
+    if (warmupStartRef.current === 0) {
+      warmupStartRef.current = performance.now();
+    }
+
+    let rafId: number | null = null;
+    let revealTimer: ReturnType<typeof setTimeout> | null = null;
+    let unmountTimer: ReturnType<typeof setTimeout> | null = null;
+    const bothReady = isServerWarm && isModelLoaded;
+
+    const step = () => {
+      const elapsedSec = (performance.now() - warmupStartRef.current) / 1000;
+      let next = warmupProgressRef.current;
+
+      if (bothReady) {
+        next = Math.min(100, next + Math.max((100 - next) * 0.18, 1.8));
+      } else {
+        const modelPart = isModelLoaded ? 15 : Math.min(12, elapsedSec * 5);
+        const serverPart = isServerWarm
+          ? 85
+          : 81 * (1 - Math.exp(-elapsedSec / 22));
+        const target = Math.min(96, modelPart + serverPart);
+        next = Math.max(next, next + (target - next) * 0.08);
+      }
+
+      warmupProgressRef.current = next;
+      const rounded = Math.min(100, Math.round(next));
+      setWarmupProgress((prev) => (prev === rounded ? prev : rounded));
+
+      if (bothReady && next >= 99.6) {
+        warmupProgressRef.current = 100;
+        setWarmupProgress(100);
+        revealTimer = setTimeout(() => {
+          setIsAvatarRevealed(true);
+          unmountTimer = setTimeout(() => setHideLoader(true), 550);
+        }, 260);
+        return;
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      if (revealTimer !== null) clearTimeout(revealTimer);
+      if (unmountTimer !== null) clearTimeout(unmountTimer);
+    };
+  }, [isServerWarm, isModelLoaded, isAvatarRevealed]);
 
   useEffect(() => {
     const updatePointer = (clientX: number, clientY: number) => {
@@ -1278,7 +1382,12 @@ export default function TalkingAvatar() {
   submitAudioQuestionRef.current = submitAudioQuestion;
 
   const { startInterview, isListening } = useCameraInterview({
-    isAvatarBusy: isThinking || isPlayingIntro || isTalkingReply || isRateLimited,
+    isAvatarBusy:
+      !isAvatarRevealed ||
+      isThinking ||
+      isPlayingIntro ||
+      isTalkingReply ||
+      isRateLimited,
     onAudioQuestion: (wavBase64) => {
       void submitAudioQuestionRef.current(wavBase64);
     },
@@ -1362,47 +1471,63 @@ export default function TalkingAvatar() {
   }, []);
 
   const handleModelLoaded = useMemo(() => () => setIsModelLoaded(true), []);
-  const shouldRenderLoop = isInView && isTabVisible;
+  const shouldRenderLoop =
+    isInView && isTabVisible && (isAvatarRevealed || !isModelLoaded);
 
   return (
     <div ref={containerRef} className="relative h-full w-full">
-      {!isModelLoaded && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-black/35" />
-        </div>
+      {!hideLoader && (
+        <AvatarWarmupLoader
+          progress={warmupProgress}
+          visible={!isAvatarRevealed}
+          showColdStartHint={showColdStartHint}
+          labels={t.avatar.warmup}
+        />
       )}
-      <Canvas
-        frameloop={shouldRenderLoop ? "always" : "never"}
-        dpr={isSoftwareGl ? 1 : [1, 1.5]}
-        camera={{ position: [0, 0, 0.94], fov: 30, near: 0.05, far: 15 }}
-        gl={{
-          alpha: true,
-          antialias: !isSoftwareGl,
-          powerPreference: "high-performance",
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.12,
-        }}
-        className="h-full w-full"
+      <div
+        className={`h-full w-full transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isAvatarRevealed
+            ? "opacity-100 scale-100"
+            : "pointer-events-none opacity-0 scale-[0.985]"
+        }`}
       >
-        {/* Bright, even studio diffuse lighting (no heavy PMREM Environment compile pass needed) */}
-        <ambientLight intensity={1.0} />
-        <hemisphereLight args={["#ffffff", "#d8e2ec", 1.9]} />
-        <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.72} color="#fff9f0" />
-        <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.42} color="#eef6ff" />
-        <directionalLight position={[0, 1.8, -2.2]} intensity={0.55} />
-        <Suspense fallback={null}>
-          <AvatarModel
-            analyserRef={analyserRef}
-            pointerRef={pointerRef}
-            audioDriven={isPlayingIntro}
-            isTalkingReply={isTalkingReply}
-            onLoaded={handleModelLoaded}
-          />
-        </Suspense>
-      </Canvas>
+        <Canvas
+          frameloop={shouldRenderLoop ? "always" : "never"}
+          dpr={isSoftwareGl ? 1 : [1, 1.5]}
+          camera={{ position: [0, 0, 0.94], fov: 30, near: 0.05, far: 15 }}
+          gl={{
+            alpha: true,
+            antialias: !isSoftwareGl,
+            powerPreference: "high-performance",
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.12,
+          }}
+          className="h-full w-full"
+        >
+          {/* Bright, even studio diffuse lighting (no heavy PMREM Environment compile pass needed) */}
+          <ambientLight intensity={1.0} />
+          <hemisphereLight args={["#ffffff", "#d8e2ec", 1.9]} />
+          <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.72} color="#fff9f0" />
+          <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.42} color="#eef6ff" />
+          <directionalLight position={[0, 1.8, -2.2]} intensity={0.55} />
+          <Suspense fallback={null}>
+            <AvatarModel
+              analyserRef={analyserRef}
+              pointerRef={pointerRef}
+              audioDriven={isPlayingIntro}
+              isTalkingReply={isTalkingReply}
+              onLoaded={handleModelLoaded}
+            />
+          </Suspense>
+        </Canvas>
+      </div>
 
       {/* Voice / live listening / thinking badge (top-right, no backdrop-blur over WebGL) */}
-      <div className="absolute top-3 right-3 z-50 flex items-center gap-1.5">
+      <div
+        className={`absolute top-3 right-3 z-50 flex items-center gap-1.5 transition-opacity duration-500 ${
+          isAvatarRevealed ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
         <button
           type="button"
           onClick={() => {
@@ -1456,7 +1581,11 @@ export default function TalkingAvatar() {
       </div>
 
       {/* Reply bubble & OpenRouter Q&A bar (bottom-right, clear of stats pill on bottom-left) */}
-      <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%]">
+      <div
+        className={`absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] transition-opacity duration-500 ${
+          isAvatarRevealed ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
         {reply && (
           <div className="relative rounded-2xl bg-white/92 pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
             <button
@@ -1504,7 +1633,7 @@ export default function TalkingAvatar() {
       </div>
 
       <CameraInterviewModal
-        open={showCameraModal}
+        open={showCameraModal && isAvatarRevealed}
         lang={lang}
         onAccept={handleAcceptCamera}
         onDismiss={() => setShowCameraModal(false)}

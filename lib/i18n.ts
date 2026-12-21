@@ -77,6 +77,13 @@ export const TRANSLATIONS = {
       connectionError: "Connection error.",
       rateLimitError:
         "You've reached the limit of 15 responses. Please try again in 24 hours.",
+      warmup: {
+        warmingVoice: "Waking voice engine...",
+        loadingAvatar: "Loading 3D model & voice...",
+        syncingAvatar: "Syncing avatar...",
+        ready: "Ready",
+        coldStartHint: "First cold start · a few seconds",
+      },
     },
     modal: {
       title: "Real-time 3D Interview",
@@ -151,6 +158,13 @@ export const TRANSLATIONS = {
       connectionError: "Error de conexión.",
       rateLimitError:
         "Has alcanzado el límite de 15 respuestas. Podrás volver a intentarlo en 24 horas.",
+      warmup: {
+        warmingVoice: "Despertando motor de voz...",
+        loadingAvatar: "Cargando modelo 3D y voz...",
+        syncingAvatar: "Sincronizando avatar...",
+        ready: "Listo",
+        coldStartHint: "Primer arranque en frío · unos segundos",
+      },
     },
     modal: {
       title: "Entrevista en tiempo real",
@@ -225,6 +239,13 @@ export const TRANSLATIONS = {
       connectionError: "Erreur de connexion.",
       rateLimitError:
         "Vous avez atteint la limite de 15 réponses. Réessayez dans 24 heures.",
+      warmup: {
+        warmingVoice: "Démarrage du moteur vocal...",
+        loadingAvatar: "Chargement du modèle 3D et de la voix...",
+        syncingAvatar: "Synchronisation de l'avatar...",
+        ready: "Prêt",
+        coldStartHint: "Premier démarrage · quelques secondes",
+      },
     },
     modal: {
       title: "Entretien en temps réel",

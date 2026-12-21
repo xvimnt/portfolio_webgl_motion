@@ -20,7 +20,7 @@ async function getProfileContext(): Promise<string> {
 }
 
 const SENTENCE_BOUNDARY_RE = /^([\s\S]*?[.!?。！？\n])(?:\s+|$)/;
-const CLAUSE_BOUNDARY_RE = /^([\s\S]{35,}?[,;:，；：])\s+/;
+const CLAUSE_BOUNDARY_RE = /^([\s\S]{18,}?[,;:，；：])\s+/;
 
 type ParsedTalkJson = {
   reply: string;
