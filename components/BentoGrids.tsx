@@ -344,19 +344,21 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 7: Languages */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 xl:p-3.5 2xl:p-4 flex flex-row gap-2 sm:gap-3 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0">
-          <div className="flex flex-col text-center min-w-0">
-            <p className="text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">C2</p>
+        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 xl:p-3.5 2xl:p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0">
+          <div className="flex flex-col items-center text-center min-w-0">
+            <p className="h-8 sm:h-9 xl:h-8 2xl:h-9 flex items-center text-lg sm:text-2xl xl:text-lg 2xl:text-2xl font-semibold text-black leading-tight">
+              {t.bento.languages.native}
+            </p>
             <p className="text-[11px] sm:text-xs text-black/60">{t.bento.languages.spanish}</p>
           </div>
           <span className="text-black/30 select-none" aria-hidden="true">•</span>
-          <div className="flex flex-col text-center min-w-0">
-            <p className="text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">C1</p>
+          <div className="flex flex-col items-center text-center min-w-0">
+            <p className="h-8 sm:h-9 xl:h-8 2xl:h-9 flex items-center text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">C1</p>
             <p className="text-[11px] sm:text-xs text-black/60">{t.bento.languages.english}</p>
           </div>
           <span className="text-black/30 select-none" aria-hidden="true">•</span>
-          <div className="flex flex-col text-center min-w-0">
-            <p className="text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">B2</p>
+          <div className="flex flex-col items-center text-center min-w-0">
+            <p className="h-8 sm:h-9 xl:h-8 2xl:h-9 flex items-center text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">C1</p>
             <p className="text-[11px] sm:text-xs text-black/60">{t.bento.languages.french}</p>
           </div>
         </div>

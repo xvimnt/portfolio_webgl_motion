@@ -55,6 +55,7 @@ export const TRANSLATIONS = {
       differentTechnologies: "Different technologies",
       yearsExperience: "Years of professional experience",
       languages: {
+        native: "Native",
         spanish: "Spanish",
         english: "English",
         french: "French",
@@ -128,6 +129,7 @@ export const TRANSLATIONS = {
       differentTechnologies: "Tecnologías distintas",
       yearsExperience: "Años de experiencia profesional",
       languages: {
+        native: "Nativo",
         spanish: "Español",
         english: "Inglés",
         french: "Francés",
@@ -201,6 +203,7 @@ export const TRANSLATIONS = {
       differentTechnologies: "Technologies maîtrisées",
       yearsExperience: "Ans d'expérience professionnelle",
       languages: {
+        native: "Natif",
         spanish: "Espagnol",
         english: "Anglais",
         french: "Français",
