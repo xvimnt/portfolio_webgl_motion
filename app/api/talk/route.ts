@@ -20,6 +20,72 @@ async function getProfileContext(): Promise<string> {
 }
 
 const SENTENCE_BOUNDARY_RE = /^([\s\S]*?[.!?。！？\n])(?:\s+|$)/;
+const CLAUSE_BOUNDARY_RE = /^([\s\S]{35,}?[,;:，；：])\s+/;
+
+type ParsedTalkJson = {
+  reply: string;
+  bcp47: string;
+  transcript?: string;
+  ignored?: boolean;
+};
+
+function stripCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+function unescapeJsonFragment(s: string): string {
+  return s
+    .replace(/\\"/g, '"')
+    .replace(/\\n/g, " ")
+    .replace(/\\t/g, " ")
+    .replace(/\\\\/g, "\\")
+    .trim();
+}
+
+function parseTalkJson(raw: string): ParsedTalkJson {
+  const cleaned = stripCodeFences(raw);
+  try {
+    const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+    if (parsed && typeof parsed === "object") {
+      return {
+        reply: typeof parsed.reply === "string" ? parsed.reply.trim() : "",
+        bcp47: typeof parsed.bcp47 === "string" ? parsed.bcp47.trim() : "en-US",
+        transcript:
+          typeof parsed.transcript === "string"
+            ? parsed.transcript.trim().slice(0, 400)
+            : undefined,
+        ignored: parsed.ignored === true,
+      };
+    }
+  } catch {
+    // Fall through to regex extraction for truncated or slightly malformed JSON
+  }
+
+  const replyMatch = cleaned.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)(?:"|$)/);
+  const bcpMatch = cleaned.match(/"bcp47"\s*:\s*"([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,4})?)"/);
+  const transcriptMatch = cleaned.match(/"transcript"\s*:\s*"((?:\\.|[^"\\])*)"/);
+  const ignoredMatch = cleaned.match(/"ignored"\s*:\s*true\b/i);
+
+  if (replyMatch || ignoredMatch) {
+    return {
+      reply: replyMatch ? unescapeJsonFragment(replyMatch[1]) : "",
+      bcp47: bcpMatch ? bcpMatch[1] : "en-US",
+      transcript: transcriptMatch
+        ? unescapeJsonFragment(transcriptMatch[1]).slice(0, 400)
+        : undefined,
+      ignored: Boolean(ignoredMatch),
+    };
+  }
+
+  // Never leak raw JSON objects to the user
+  if (/^\s*\{[\s\S]*"(?:bcp47|reply|ignored|transcript)"/.test(cleaned)) {
+    return { reply: "", bcp47: bcpMatch ? bcpMatch[1] : "en-US" };
+  }
+
+  return { reply: cleaned, bcp47: "en-US" };
+}
 
 function bcp47ToShortLang(bcp47: string): "es" | "fr" | "en" {
   const lower = bcp47.toLowerCase();
@@ -107,7 +173,11 @@ export async function POST(req: NextRequest) {
       : [];
 
     const profileContext = await getProfileContext();
-    const model = process.env.OPENROUTER_MODEL || "google/gemini-4-hydrogen";
+    const fastTextModel =
+      process.env.OPENROUTER_FAST_MODEL ||
+      "meta-llama/llama-3.3-70b-instruct:nitro";
+    const audioModel =
+      process.env.OPENROUTER_AUDIO_MODEL || "google/gemini-2.5-flash-lite";
     const rateHeaders = {
       "X-RateLimit-Limit": String(quota.limit),
       "X-RateLimit-Remaining": String(quota.remaining),
@@ -149,15 +219,15 @@ ${profileContext}`;
           "X-Title": "Javier Monterroso Portfolio Avatar",
         },
         body: JSON.stringify({
-          model,
+          model: fastTextModel,
           messages: [
             { role: "system", content: streamSystemPrompt },
             ...history,
             { role: "user", content: message },
           ],
-          reasoning: { effort: "minimal", exclude: true },
+          provider: { sort: "throughput" },
           stream: true,
-          max_tokens: 320,
+          max_tokens: 280,
           temperature: 0.4,
         }),
       });
@@ -200,7 +270,9 @@ ${profileContext}`;
             send("delta", { text: chunk });
 
             while (true) {
-              const m = sentenceBuf.match(SENTENCE_BOUNDARY_RE);
+              const m =
+                sentenceBuf.match(SENTENCE_BOUNDARY_RE) ||
+                sentenceBuf.match(CLAUSE_BOUNDARY_RE);
               if (!m) break;
               const sentence = m[1].trim();
               sentenceBuf = sentenceBuf.slice(m[0].length);
@@ -366,18 +438,15 @@ ${profileContext}`;
         "X-Title": "Javier Monterroso Portfolio Avatar",
       },
       body: JSON.stringify({
-        model,
+        model: hasAudio ? audioModel : fastTextModel,
         messages: [
           { role: "system", content: systemPrompt },
           ...history,
           userMessage,
         ],
-        reasoning: {
-          effort: "minimal",
-          exclude: true,
-        },
+        ...(hasAudio ? {} : { provider: { sort: "throughput" } }),
         response_format: { type: "json_object" },
-        max_tokens: 320,
+        max_tokens: 280,
         temperature: 0.4,
       }),
     });
@@ -393,39 +462,32 @@ ${profileContext}`;
 
     const data = await response.json();
     const raw = data?.choices?.[0]?.message?.content?.trim() || "";
+    const parsed = parseTalkJson(raw);
 
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed.ignored === true || (hasAudio && !String(parsed.reply || "").trim())) {
-        refundIpQuota(clientIp);
-        reservedIp = null;
-        return NextResponse.json({ ignored: true, reply: "" });
-      }
-      const bcp47 = typeof parsed.bcp47 === "string" ? parsed.bcp47 : "en-US";
-      const shortLang = bcp47.toLowerCase().startsWith("es")
-        ? "es"
-        : bcp47.toLowerCase().startsWith("fr")
-        ? "fr"
-        : "en";
+    if (parsed.ignored === true || (hasAudio && !parsed.reply)) {
+      refundIpQuota(clientIp);
+      reservedIp = null;
+      return NextResponse.json({ ignored: true, reply: "" });
+    }
+    if (!parsed.reply) {
       return NextResponse.json(
-        {
-          reply: typeof parsed.reply === "string" ? parsed.reply : raw,
-          transcript:
-            typeof parsed.transcript === "string"
-              ? parsed.transcript.slice(0, 400)
-              : undefined,
-          bcp47,
-          lang: shortLang,
-          remaining: quota.remaining,
-        },
-        { headers: rateHeaders }
-      );
-    } catch {
-      return NextResponse.json(
-        { reply: raw, bcp47: "en-US", lang: "en", remaining: quota.remaining },
-        { headers: rateHeaders }
+        { error: "Empty or malformed model reply" },
+        { status: 502 }
       );
     }
+
+    const bcp47 = parsed.bcp47 || "en-US";
+    const shortLang = bcp47ToShortLang(bcp47);
+    return NextResponse.json(
+      {
+        reply: parsed.reply,
+        transcript: parsed.transcript,
+        bcp47,
+        lang: shortLang,
+        remaining: quota.remaining,
+      },
+      { headers: rateHeaders }
+    );
   } catch (error) {
     if (reservedIp) {
       refundIpQuota(reservedIp);

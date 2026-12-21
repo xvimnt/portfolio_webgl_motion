@@ -747,15 +747,20 @@ export default function TalkingAvatar() {
     await startIntro(selectedLang);
   };
 
-  const fetchDecodedSentence = async (
+  const fetchSentenceAudio = async (
     text: string,
     bcp47: string,
     sessionId: number,
     signal?: AbortSignal
-  ): Promise<{
-    engine: { ctx: AudioContext; analyser: AnalyserNode };
-    decoded: AudioBuffer;
-  } | null> => {
+  ): Promise<
+    | { kind: "stream"; body: ReadableStream<Uint8Array>; sampleRate: number }
+    | {
+        kind: "buffer";
+        engine: { ctx: AudioContext; analyser: AnalyserNode };
+        decoded: AudioBuffer;
+      }
+    | null
+  > => {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 90000);
@@ -765,7 +770,7 @@ export default function TalkingAvatar() {
       const ttsRes = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, bcp47 }),
+        body: JSON.stringify({ text, bcp47, stream: true }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -773,6 +778,12 @@ export default function TalkingAvatar() {
 
       if (!ttsRes.ok || !soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         return null;
+      }
+
+      const contentType = ttsRes.headers.get("content-type") || "";
+      if (contentType.includes("application/octet-stream") && ttsRes.body) {
+        const sampleRate = Number(ttsRes.headers.get("x-sample-rate")) || 44100;
+        return { kind: "stream", body: ttsRes.body, sampleRate };
       }
 
       const rawBuffer = await ttsRes.arrayBuffer();
@@ -787,7 +798,7 @@ export default function TalkingAvatar() {
       if (playbackSessionRef.current !== sessionId) {
         return null;
       }
-      return { engine, decoded };
+      return { kind: "buffer", engine, decoded };
     } catch {
       return null;
     }
@@ -825,7 +836,7 @@ export default function TalkingAvatar() {
       const ttsRes = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, bcp47 }),
+        body: JSON.stringify({ text, bcp47, stream: true }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -953,7 +964,7 @@ export default function TalkingAvatar() {
       // while prefetching sentence N+1 in the background as sentence N plays out loud.
       fetchChain = fetchChain.then(async () => {
         if (playbackSessionRef.current !== sessionId) return;
-        const result = await fetchDecodedSentence(
+        const result = await fetchSentenceAudio(
           cleanSentence,
           bcp47,
           sessionId,
@@ -966,7 +977,24 @@ export default function TalkingAvatar() {
           setIsThinking(false);
           isThinkingRef.current = false;
 
-          if (result) {
+          if (result?.kind === "stream") {
+            const played = await playPcmStream(
+              result.body,
+              result.sampleRate,
+              sessionId,
+              undefined,
+              {
+                text: cleanSentence,
+                onProgress: (visibleSentence) => {
+                  const combined = revealedPrefix
+                    ? `${revealedPrefix} ${visibleSentence}`
+                    : visibleSentence;
+                  setReplyIfVisible(sessionId, combined);
+                },
+              }
+            );
+            if (played) spokeAnyAudio = true;
+          } else if (result?.kind === "buffer") {
             spokeAnyAudio = true;
             if (result.engine.ctx.state === "suspended") {
               await result.engine.ctx.resume();
