@@ -313,9 +313,19 @@ export default function Header() {
                       href={item.href}
                       tabIndex={menuOpen ? 0 : -1}
                       onMouseEnter={playHover}
-                      onClick={() => {
+                      onClick={(e) => {
                         playClick();
                         setMenuOpen(false);
+                        if (item.href === "#projects") {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.45 } }));
+                        } else if (item.href === "#contact") {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.77 } }));
+                        } else if (item.href === "/") {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0 } }));
+                        }
                       }}
                       className="group flex items-center justify-between text-xl sm:text-2xl font-normal tracking-tight uppercase text-black transition-transform duration-200 hover:translate-x-1.5"
                     >

@@ -98,13 +98,16 @@ export default function StorytellingReveal({ progress }: { progress: number }) {
           {caption}
         </span>
         <p className="text-xs sm:text-sm text-black/75 font-medium">{subtitle}</p>
-        <a
-          href="#projects"
-          className="pointer-events-auto mt-1 inline-flex items-center gap-1.5 rounded-full bg-black text-white px-4 py-1.5 text-xs font-semibold hover:bg-black/85 transition shadow-sm"
+        <button
+          type="button"
+          onClick={() =>
+            window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.45 } }))
+          }
+          className="pointer-events-auto mt-1 inline-flex items-center gap-1.5 rounded-full bg-black text-white px-4 py-1.5 text-xs font-semibold hover:bg-black/85 transition shadow-sm cursor-pointer"
         >
           {lang === "fr" ? "Voir les projets" : lang === "es" ? "Ver proyectos" : "View projects"}
           <ArrowDown className="h-3.5 w-3.5" />
-        </a>
+        </button>
       </div>
     </div>
   );
