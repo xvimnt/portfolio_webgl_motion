@@ -79,8 +79,8 @@ function PresenterAvatarMesh({
 
     if (groupRef.current) {
       // Turned slightly toward the center carousel like a presenter
-      groupRef.current.rotation.y = 0.28 + Math.sin(t * 0.9) * (isSpeaking ? 0.08 : 0.04);
-      groupRef.current.position.y = -0.84 + Math.sin(t * 1.6) * 0.008;
+      groupRef.current.rotation.y = 0.32 + Math.sin(t * 0.9) * (isSpeaking ? 0.08 : 0.04);
+      groupRef.current.position.y = -0.82 + Math.sin(t * 1.6) * 0.008;
     }
 
     let energy = 0;
@@ -116,7 +116,7 @@ function PresenterAvatarMesh({
   });
 
   return (
-    <group ref={groupRef} position={[0, -0.84, 0]} scale={1}>
+    <group ref={groupRef} position={[0, -0.82, 0]} scale={1}>
       <primitive object={cloned} />
     </group>
   );
@@ -437,13 +437,13 @@ export default function CaseStudyCarousel3D({
         </div>
       </div>
 
-      {/* Bottom-left full-body Presenter Avatar */}
-      <div className="hidden lg:block pointer-events-none absolute bottom-0 left-2 xl:left-6 z-40">
-        <div className="relative w-[280px] xl:w-[340px] 2xl:w-[390px] h-[440px] xl:h-[520px] 2xl:h-[580px]">
+      {/* Bottom-left hero full-body Presenter Avatar standing in front of the carousel */}
+      <div className="hidden lg:block pointer-events-none absolute -bottom-2 -left-4 xl:left-2 z-50">
+        <div className="relative w-[36vw] min-w-[320px] max-w-[490px] h-[82vh] max-h-[820px]">
           {active ? (
             <Canvas
               dpr={[1, 1.5]}
-              camera={{ position: [0, 0.02, 2.75], fov: 35 }}
+              camera={{ position: [0, 0.0, 2.75], fov: 36 }}
               gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
               style={{ background: "transparent" }}
             >
