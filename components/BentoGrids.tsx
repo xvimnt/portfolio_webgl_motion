@@ -7,9 +7,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 import {
   Activity,
-  ArrowDownRight,
   Calendar,
-  MapPin,
   Send,
   Globe2,
 } from "lucide-react";
@@ -78,7 +76,47 @@ function RotatingShapeCanvas() {
 }
 
 export default function BentoGrids() {
-  const { t } = useSiteLanguage();
+  const { lang, t } = useSiteLanguage();
+
+  // Typewriter effect
+  const typeWords = t.bento.typeWords;
+  const [twWord, setTwWord] = React.useState(0);
+  const [twText, setTwText] = React.useState("");
+  const [twDel, setTwDel] = React.useState(false);
+
+  React.useEffect(() => {
+    setTwWord(0);
+    setTwText("");
+    setTwDel(false);
+  }, [lang]);
+
+  React.useEffect(() => {
+    const current = typeWords[twWord] || typeWords[0];
+    const typeSpeed = 80;
+    const deleteSpeed = 40;
+    const holdTime = 1100;
+    const gapTime = 250;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    if (!twDel) {
+      if (twText.length < current.length) {
+        timer = setTimeout(() => setTwText(current.slice(0, twText.length + 1)), typeSpeed);
+      } else {
+        timer = setTimeout(() => setTwDel(true), holdTime);
+      }
+    } else {
+      if (twText.length > 0) {
+        timer = setTimeout(() => setTwText(current.slice(0, twText.length - 1)), deleteSpeed);
+      } else {
+        timer = setTimeout(() => {
+          setTwDel(false);
+          setTwWord((w) => (w + 1) % typeWords.length);
+        }, gapTime);
+      }
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [twText, twDel, twWord, typeWords]);
 
   const calendlyUrl =
     process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
@@ -117,32 +155,18 @@ export default function BentoGrids() {
   return (
     <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-6 xl:pb-0">
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-[repeat(4,minmax(150px,1fr))] gap-4 lg:gap-5 2xl:gap-6">
-        {/* Card 1: Static Positioning Headline + Paris location */}
-        <div className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 overflow-hidden flex flex-col justify-between gap-4 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
-          <div className="relative z-10 flex flex-col gap-3">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-black/80">
-              <MapPin className="h-3 w-3 shrink-0" />
-              {t.bento.location}
-            </span>
-            <h1 className="text-black text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold leading-tight tracking-tight">
-              {t.bento.roleTitle}
-            </h1>
-            <p className="text-xs sm:text-sm text-black/75 leading-relaxed">
-              {t.bento.heroSummary}
-            </p>
-          </div>
-          <a
-            href="#projects"
-            className="relative z-10 inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-black hover:opacity-70 transition-opacity"
-          >
-            {t.bento.viewProjectsCta}
-            <ArrowDownRight className="h-3.5 w-3.5" />
-          </a>
+        {/* Card 1: About ("I build...") */}
+        <div className="relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 overflow-hidden flex flex-col justify-between min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
+          <h3 className="relative z-10 text-black text-xl sm:text-2xl 2xl:text-3xl font-semibold leading-tight">
+            {t.bento.iBuild}
+            <br />
+            <span className="text-lg sm:text-xl 2xl:text-2xl font-normal text-black/80">{twText}&nbsp;</span>
+          </h3>
           <img
             src="/svgs/waves-abstract.svg"
             alt=""
             aria-hidden
-            className="pointer-events-none absolute right-0 -bottom-14 md:-bottom-20 xl:-bottom-44 2xl:-bottom-56 xl:inset-x-0 xl:-left-2 -rotate-15 w-2/3 sm:w-1/2 md:w-3/4 xl:w-full select-none opacity-35 xl:opacity-65 z-0"
+            className="pointer-events-none absolute right-0 -bottom-14 md:-bottom-20 xl:-bottom-44 2xl:-bottom-56 xl:inset-x-0 xl:-left-2 -rotate-15 w-2/3 sm:w-1/2 md:w-3/4 xl:w-full select-none opacity-45 xl:opacity-80 z-0"
           />
         </div>
 

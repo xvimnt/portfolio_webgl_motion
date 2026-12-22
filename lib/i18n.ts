@@ -36,6 +36,15 @@ export const TRANSLATIONS = {
       },
     },
     bento: {
+      iBuild: "I build",
+      typeWords: [
+        "AI Systems",
+        "FastAPI Backends",
+        "Enterprise Apps",
+        "Chatbots",
+        "Web Designs",
+        "AI Flows",
+      ],
       location: "Based in Paris, France (CET)",
       roleTitle: "AI & Full-Stack Engineer",
       heroSummary:
@@ -208,6 +217,15 @@ export const TRANSLATIONS = {
       },
     },
     bento: {
+      iBuild: "Je crée",
+      typeWords: [
+        "Systèmes IA",
+        "Backends FastAPI",
+        "Apps Entreprise",
+        "Chatbots",
+        "Design Web",
+        "Flux IA",
+      ],
       location: "Basé à Paris, France (CET)",
       roleTitle: "Ingénieur IA & Full-Stack",
       heroSummary:
@@ -380,6 +398,15 @@ export const TRANSLATIONS = {
       },
     },
     bento: {
+      iBuild: "Construyo",
+      typeWords: [
+        "Sistemas IA",
+        "Backends FastAPI",
+        "Apps Empresariales",
+        "Chatbots",
+        "Diseño Web",
+        "Flujos IA",
+      ],
       location: "Basado en París, Francia (CET)",
       roleTitle: "Ingeniero de IA & Full-Stack",
       heroSummary:
