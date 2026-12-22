@@ -323,7 +323,7 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 5: Verifiable Production Metrics (no fake +172 / +110 / +5 numbers) */}
-        <div className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 flex flex-col justify-center gap-3.5 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0">
+        <div className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 2xl:p-6 flex flex-col justify-center xl:justify-end gap-3.5 2xl:gap-4 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0">
           <div className="pointer-events-none absolute top-2 right-2 opacity-60 hidden md:block">
             <Image src="/svgs/abstract-shape.svg" alt="" width={96} height={96} className="w-20 h-auto" />
           </div>
