@@ -346,7 +346,20 @@ function CaseStudyCarousel3D({
   }, [active, activeIndex, cases, lang, soundEnabled, playCase]);
 
   useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("portfolio:voice-speaking", {
+        detail: { active: isSpeaking, source: "carousel" },
+      })
+    );
+  }, [isSpeaking]);
+
+  useEffect(() => {
     return () => {
+      window.dispatchEvent(
+        new CustomEvent("portfolio:voice-speaking", {
+          detail: { active: false, source: "carousel" },
+        })
+      );
       stopAudio();
       sourceRef.current?.disconnect();
       sourceRef.current = null;
@@ -490,8 +503,8 @@ function CaseStudyCarousel3D({
       </div>
 
       {/* Bottom-left hero full-body Presenter Avatar standing in front of the carousel */}
-      <div className="hidden lg:block pointer-events-none absolute -bottom-2 -left-4 xl:left-2 z-50">
-        <div className="relative w-[36vw] min-w-[320px] max-w-[490px] h-[82vh] max-h-[820px]">
+      <div className="block pointer-events-none absolute -bottom-2 -left-7 sm:-left-5 lg:-left-4 xl:left-2 z-50">
+        <div className="relative w-[52vw] min-w-[205px] max-w-[260px] sm:w-[38vw] sm:max-w-[340px] lg:w-[36vw] lg:min-w-[320px] lg:max-w-[490px] h-[52dvh] sm:h-[66dvh] lg:h-[82vh] max-h-[820px]">
           {active || warmMount ? (
             <Canvas
               frameloop={active ? "always" : "never"}

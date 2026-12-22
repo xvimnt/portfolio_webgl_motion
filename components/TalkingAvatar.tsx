@@ -351,6 +351,28 @@ export default function TalkingAvatar({
     void requestModalWarmup();
   }, []);
 
+  // Duck background music whenever the avatar speaks its intro or AI reply
+  useEffect(() => {
+    if (minimal) return;
+    const isSpeaking = isPlayingIntro || isTalkingReply;
+    window.dispatchEvent(
+      new CustomEvent("portfolio:voice-speaking", {
+        detail: { active: isSpeaking, source: "avatar" },
+      })
+    );
+  }, [minimal, isPlayingIntro, isTalkingReply]);
+
+  useEffect(() => {
+    if (minimal) return;
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent("portfolio:voice-speaking", {
+          detail: { active: false, source: "avatar" },
+        })
+      );
+    };
+  }, [minimal]);
+
   useEffect(() => {
     const updatePointer = (clientX: number, clientY: number) => {
       const rect = containerRef.current?.getBoundingClientRect();

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
@@ -53,6 +53,9 @@ export default function StorytellingExperience() {
   const { lang, t } = useSiteLanguage();
   const s = t.sections;
   const [p, setP] = useState(0);
+  const [bentoOverflow, setBentoOverflow] = useState(0);
+  const bentoViewportRef = useRef<HTMLDivElement | null>(null);
+  const bentoContentRef = useRef<HTMLDivElement | null>(null);
   const [tourState, setTourState] = useState<"idle" | "revealing" | "done">("idle");
   const [rippleOrigin, setRippleOrigin] = useState<{ x: string; y: string }>({
     x: "50%",
@@ -162,8 +165,43 @@ export default function StorytellingExperience() {
     [jumpTo, s.cases.length]
   );
 
-  // Remap global progress into Bento's card-by-card exit range (0.0 -> 0.28 maps to 0.0 -> 0.62)
-  const bentoProgress = clamp01(p / 0.28) * 0.62;
+  // Measure if BentoGrids is taller than the viewport (e.g. stacked cards on iPhone)
+  // so the single main storytelling scrollbar pans through them instead of showing a 2nd scrollbar
+  useEffect(() => {
+    const viewport = bentoViewportRef.current;
+    const content = bentoContentRef.current;
+    if (!viewport || !content) return;
+
+    const measure = () => {
+      const style = window.getComputedStyle(viewport);
+      const padY =
+        (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const availableH = Math.max(0, viewport.clientHeight - padY);
+      const contentH = content.scrollHeight;
+      const nextOverflow = Math.max(0, contentH - availableH);
+      setBentoOverflow((prev) => (Math.abs(nextOverflow - prev) < 2 ? prev : nextOverflow));
+    };
+
+    measure();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(measure);
+      ro.observe(viewport);
+      ro.observe(content);
+    }
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [lang]);
+
+  // Remap global progress into Bento's card-by-card exit range (and mobile vertical pan)
+  const hasBentoOverflow = bentoOverflow > 20;
+  const bentoPanY = hasBentoOverflow ? clamp01(p / 0.18) * bentoOverflow : 0;
+  const bentoProgress = hasBentoOverflow
+    ? clamp01((p - 0.14) / 0.14) * 0.62
+    : clamp01(p / 0.28) * 0.62;
   const bentoAlpha = 1 - smooth((p - 0.22) / 0.06);
 
   // Scene 2: 3D Case Study Carousel rotating continuously with scroll (0.24 -> 0.84)
@@ -325,16 +363,30 @@ export default function StorytellingExperience() {
 
         {/* Shared stage below Header so Scene 1 (Bento) and Scene 3 (Live AI) match Header width & spacing exactly */}
         <div className="relative z-20 flex-1 min-h-0 w-full">
-          {/* Scene 1: Bento Grid (cards disappear one by one from 0.0 -> 0.28) */}
+          {/* Scene 1: Bento Grid (single storytelling scroll pans tall mobile stacks & exits cards) */}
           <div
-            className="absolute inset-0 flex items-start xl:items-center justify-center pt-4 lg:pt-5 2xl:pt-6 pb-4 overflow-y-auto xl:overflow-visible"
+            ref={bentoViewportRef}
+            className="absolute inset-0 flex items-start xl:items-center justify-center pt-4 lg:pt-5 2xl:pt-6 pb-4 overflow-hidden"
             style={{
               opacity: bentoAlpha,
               pointerEvents: bentoAlpha > 0.2 ? "auto" : "none",
               visibility: bentoAlpha > 0.01 ? "visible" : "hidden",
             }}
           >
-            <BentoGrids scrollProgress={bentoAlpha <= 0.01 ? 0.62 : bentoProgress} />
+            <div
+              ref={bentoContentRef}
+              className="w-full"
+              style={
+                bentoPanY > 0
+                  ? {
+                      transform: `translate3d(0, -${bentoPanY.toFixed(1)}px, 0)`,
+                      willChange: "transform",
+                    }
+                  : undefined
+              }
+            >
+              <BentoGrids scrollProgress={bentoAlpha <= 0.01 ? 0.62 : bentoProgress} />
+            </div>
           </div>
 
           {/* Scene 3: Live AI Interview — single clean Bento-matched card with stylish floating headline */}
