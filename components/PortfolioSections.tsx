@@ -19,7 +19,7 @@ export default function PortfolioSections() {
 
   const calendlyUrl =
     process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
-    "mailto:jvmonteros98@gmail.com?subject=15-min%20Discovery%20Call";
+    "https://calendly.com/xvimnt/experiment6";
 
   return (
     <div className="relative z-40 w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-16 space-y-12 sm:space-y-16">
@@ -193,18 +193,19 @@ export default function PortfolioSections() {
 
             <div className="flex flex-wrap gap-3">
               <a
-                href="mailto:jvmonteros98@gmail.com?subject=CV%20Request%20(FR)%20-%20AI%20%26%20Full-Stack"
+                href="/cv/Javier_Monterroso_CV_EN.pdf"
+                download="Javier_Monterroso_CV_EN.pdf"
                 className="inline-flex items-center gap-2 rounded-full bg-black text-white px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-black/85 transition-colors"
               >
                 <FileText className="h-4 w-4" />
-                {s.cvFrCta}
+                {s.cvEnCta}
               </a>
               <a
-                href="mailto:jvmonteros98@gmail.com?subject=CV%20Request%20(EN)%20-%20AI%20%26%20Full-Stack"
+                href="mailto:jvmonteros98@gmail.com?subject=CV%20Request%20(FR)%20-%20AI%20%26%20Full-Stack"
                 className="inline-flex items-center gap-2 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-black/5 transition-colors"
               >
                 <FileText className="h-4 w-4" />
-                {s.cvEnCta}
+                {s.cvFrCta}
               </a>
               <a
                 href="https://www.linkedin.com/in/xvimnt/"

@@ -84,7 +84,7 @@ export default function BentoGrids() {
 
   const calendlyUrl =
     process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
-    "mailto:jvmonteros98@gmail.com?subject=15-min%20Discovery%20Call";
+    "https://calendly.com/xvimnt/experiment6";
 
   const companyLogos = [
     "/images/uclah.png",
