@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readFile } from "fs/promises";
-import path from "path";
 import { consumeIpQuota, getClientIp, refundIpQuota } from "@/lib/rateLimit";
+import { PROFILE_CONTEXT } from "@/lib/profileContent.generated";
 
 export const runtime = "nodejs";
 
@@ -10,13 +9,8 @@ type ChatMessage = {
   content: string;
 };
 
-let cachedProfileContext: string | null = null;
-
 async function getProfileContext(): Promise<string> {
-  if (cachedProfileContext !== null) return cachedProfileContext;
-  const profilePath = path.join(process.cwd(), "data", "profile.md");
-  cachedProfileContext = await readFile(profilePath, "utf-8");
-  return cachedProfileContext;
+  return PROFILE_CONTEXT;
 }
 
 const SENTENCE_BOUNDARY_RE = /^([\s\S]*?[.!?。！？\n])(?:\s+|$)/;
