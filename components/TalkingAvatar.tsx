@@ -8,7 +8,7 @@ import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.j
 import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
-import { detectBrowserLang, LangCode, TRANSLATIONS } from "@/lib/i18n";
+import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
 
 const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v9";
 const DRACO_PATH = "/draco/";
@@ -288,7 +288,9 @@ export default function TalkingAvatar({
   minimal?: boolean;
   promptCameraOnActive?: boolean;
 } = {}) {
-  const [lang, setLang] = useState<LangCode>("en");
+  const { lang, setLang } = useSiteLanguage();
+  const langRef = useRef<LangCode>(lang);
+  langRef.current = lang;
   const t = TRANSLATIONS[lang];
   const [isPlayingIntro, setIsPlayingIntro] = useState(false);
   const [question, setQuestion] = useState("");
@@ -1466,8 +1468,7 @@ export default function TalkingAvatar({
 
     const tryPlayWelcome = async () => {
       if (cancelled || introStoppedByScene || welcomePlayedRef.current || !soundEnabledRef.current) return;
-      const detected = detectBrowserLang();
-      const played = await startIntroRef.current(detected);
+      const played = await startIntroRef.current(langRef.current);
       if (played && !cancelled) {
         welcomePlayedRef.current = true;
         cleanupListeners();
@@ -1536,7 +1537,6 @@ export default function TalkingAvatar({
   }, [lang]);
 
   useEffect(() => {
-    setLang(detectBrowserLang());
     setIsSoftwareGl(detectSoftwareWebGL());
     const rawSound = (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled;
     soundEnabledRef.current = rawSound === undefined ? true : Boolean(rawSound);
@@ -1568,9 +1568,7 @@ export default function TalkingAvatar({
       }
 
       if (isEnabled && detail?.playWelcome) {
-        const browserLang = detectBrowserLang();
-        setLang(browserLang);
-        void startIntroRef.current(browserLang);
+        void startIntroRef.current(langRef.current);
       } else if (!isEnabled) {
         stopAudioEngineRef.current();
       }
