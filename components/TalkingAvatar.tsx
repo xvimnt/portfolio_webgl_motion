@@ -239,7 +239,13 @@ function AvatarModel({
 
 useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
-export default function TalkingAvatar({ minimal = false }: { minimal?: boolean } = {}) {
+export default function TalkingAvatar({
+  minimal = false,
+  promptCameraOnActive = false,
+}: {
+  minimal?: boolean;
+  promptCameraOnActive?: boolean;
+} = {}) {
   const [lang, setLang] = useState<LangCode>("en");
   const t = TRANSLATIONS[lang];
   const [isPlayingIntro, setIsPlayingIntro] = useState(false);
@@ -248,6 +254,17 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
   const [isThinking, setIsThinking] = useState(false);
   const [isTalkingReply, setIsTalkingReply] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
+  const promptedCameraRef = useRef(false);
+
+  // Only prompt for camera & microphone when the user actually reaches the final Live AI section
+  useEffect(() => {
+    if (minimal || !promptCameraOnActive || promptedCameraRef.current) return;
+    promptedCameraRef.current = true;
+    const timer = setTimeout(() => {
+      setShowCameraModal(true);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [minimal, promptCameraOnActive]);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [isInView, setIsInView] = useState(true);
@@ -1340,10 +1357,10 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
   const ensureUnlockedAudioEngineRef = useRef(ensureUnlockedAudioEngine);
   ensureUnlockedAudioEngineRef.current = ensureUnlockedAudioEngine;
 
-  // Auto-play pre-recorded welcome message once the 3D avatar is visible,
+  // Auto-play pre-recorded welcome message once the 3D avatar is visible (Bento only),
   // and if the browser blocks autoplay until first gesture, play on the very first interaction.
   useEffect(() => {
-    if (!isModelLoaded || welcomePlayedRef.current) return;
+    if (!isModelLoaded || welcomePlayedRef.current || !minimal) return;
     let cancelled = false;
     let introStoppedByScene = false;
 
@@ -1391,7 +1408,7 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
       cleanupListeners();
       window.removeEventListener("story-stop-intro", onStopIntro);
     };
-  }, [isModelLoaded, lang]);
+  }, [isModelLoaded, lang, minimal]);
 
   // Allow case study "Listen" buttons to narrate through the main 3D avatar
   useEffect(() => {

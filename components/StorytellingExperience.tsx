@@ -55,7 +55,12 @@ export default function StorytellingExperience() {
   const { lang, t } = useSiteLanguage();
   const s = t.sections;
   const [p, setP] = useState(0);
-  const [askMeOpen, setAskMeOpen] = useState(false);
+  const [askMeOpen, setAskMeOpen] = useState(true);
+
+  // Silent warmup on page load so Modal voice GPU + LLM are already hot when reaching Live AI
+  useEffect(() => {
+    fetch("/api/tts/warmup", { method: "POST", cache: "no-store" }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let rafId: number | null = null;
@@ -254,9 +259,9 @@ export default function StorytellingExperience() {
               </button>
             </div>
 
-            {askMeOpen ? (
+            {askMeOpen && askAlpha > 0.05 ? (
               <div className="relative h-[380px] sm:h-[440px] w-full rounded-2xl overflow-hidden bg-white/80 ring-1 ring-black/10">
-                <TalkingAvatar />
+                <TalkingAvatar promptCameraOnActive={askAlpha > 0.35} />
               </div>
             ) : null}
 
