@@ -74,7 +74,7 @@ function PresenterAvatarMesh({
     if (groupRef.current) {
       // Turned slightly toward the center carousel like a presenter
       groupRef.current.rotation.y = 0.28 + Math.sin(t * 0.9) * (isSpeaking ? 0.08 : 0.04);
-      groupRef.current.position.y = -0.62 + Math.sin(t * 1.6) * 0.008;
+      groupRef.current.position.y = -0.78 + Math.sin(t * 1.6) * 0.008;
     }
 
     let energy = 0;
@@ -110,7 +110,7 @@ function PresenterAvatarMesh({
   });
 
   return (
-    <group ref={groupRef} position={[0, -0.62, 0]} scale={1}>
+    <group ref={groupRef} position={[0, -0.78, 0]} scale={1.12}>
       <primitive object={cloned} />
     </group>
   );
@@ -162,21 +162,35 @@ export default function CaseStudyCarousel3D({
       el.preload = "auto";
       audioRef.current = el;
     }
-    if (!audioCtxRef.current && typeof window !== "undefined") {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.65;
-        const src = ctx.createMediaElementSource(audioRef.current);
-        src.connect(analyser);
-        analyser.connect(ctx.destination);
-        audioCtxRef.current = ctx;
-        analyserRef.current = analyser;
-        sourceRef.current = src;
+    if (typeof window !== "undefined") {
+      if (!audioCtxRef.current) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.65;
+          audioCtxRef.current = ctx;
+          analyserRef.current = analyser;
+        }
+      }
+      // Only attach MediaElementSource once AudioContext is running so a suspended context never silences playback
+      if (
+        audioCtxRef.current &&
+        analyserRef.current &&
+        !sourceRef.current &&
+        audioCtxRef.current.state === "running"
+      ) {
+        try {
+          const src = audioCtxRef.current.createMediaElementSource(audioRef.current);
+          src.connect(analyserRef.current);
+          analyserRef.current.connect(audioCtxRef.current.destination);
+          sourceRef.current = src;
+        } catch {
+          // ignore if already connected
+        }
       }
     }
     return audioRef.current;
@@ -191,6 +205,16 @@ export default function CaseStudyCarousel3D({
       const el = ensureAudio();
       if (!el) return;
 
+      // Resume AudioContext if suspended without blocking playback forever
+      if (audioCtxRef.current?.state === "suspended") {
+        await Promise.race([
+          audioCtxRef.current.resume().catch(() => {}),
+          new Promise((r) => setTimeout(r, 200)),
+        ]);
+        // Re-check connection once running
+        ensureAudio();
+      }
+
       const src = `/sounds/case_${caseId}_${selectedLang}.wav`;
       if (el.src !== window.location.origin + src) {
         el.src = src;
@@ -201,9 +225,6 @@ export default function CaseStudyCarousel3D({
       el.onerror = () => setIsSpeaking(false);
 
       try {
-        if (audioCtxRef.current?.state === "suspended") {
-          await audioCtxRef.current.resume();
-        }
         await el.play();
         lastSpokenKeyRef.current = key;
         setIsSpeaking(true);
@@ -214,17 +235,39 @@ export default function CaseStudyCarousel3D({
     [ensureAudio, muted]
   );
 
-  // Auto-narrate active project when entering the carousel or scrolling to a new card
+  // Stop welcome intro when entering the carousel & auto-narrate active project
   useEffect(() => {
     if (!active) {
       stopAudio();
       return;
     }
+    window.dispatchEvent(new CustomEvent("story-stop-intro"));
     const project = cases[activeIndex];
     if (project && !muted) {
       void playCase(project.id, lang, false);
     }
   }, [active, activeIndex, cases, lang, muted, playCase, stopAudio]);
+
+  // If browser blocked autoplay during wheel scroll, retry immediately on the first user gesture
+  useEffect(() => {
+    if (!active || muted) return;
+    const project = cases[activeIndex];
+    if (!project) return;
+    const key = `${project.id}_${lang}`;
+    const onGesture = () => {
+      if (lastSpokenKeyRef.current !== key || audioRef.current?.paused) {
+        void playCase(project.id, lang, true);
+      }
+    };
+    window.addEventListener("pointerdown", onGesture, { capture: true, passive: true });
+    window.addEventListener("keydown", onGesture, { capture: true, passive: true });
+    window.addEventListener("touchstart", onGesture, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+      window.removeEventListener("touchstart", onGesture, true);
+    };
+  }, [active, activeIndex, cases, lang, muted, playCase]);
 
   useEffect(() => {
     return () => {
@@ -238,10 +281,10 @@ export default function CaseStudyCarousel3D({
 
   return (
     <div className="relative h-full w-full flex flex-col items-center justify-center pt-16 sm:pt-20 pb-6 px-3 sm:px-6 overflow-hidden">
-      {/* 3D Perspective Carousel Stage */}
+      {/* 3D Perspective Carousel Stage — large visual-first image cards */}
       <div
-        className="relative w-full max-w-6xl h-[430px] sm:h-[470px] flex items-center justify-center"
-        style={{ perspective: "1500px" }}
+        className="relative w-full max-w-7xl h-[360px] sm:h-[440px] lg:h-[500px] xl:h-[540px] flex items-center justify-center"
+        style={{ perspective: "1600px" }}
       >
         <div
           className="relative w-full h-full flex items-center justify-center"
@@ -252,9 +295,9 @@ export default function CaseStudyCarousel3D({
             const absOffset = Math.abs(offset);
             const isCenter = Math.round(continuousIndex) === idx;
 
-            const translateX = offset * 340;
-            const translateZ = -absOffset * 180;
-            const rotateY = Math.max(-28, Math.min(28, -offset * 22));
+            const translateX = offset * 490;
+            const translateZ = -absOffset * 200;
+            const rotateY = Math.max(-26, Math.min(26, -offset * 20));
             const scale = Math.max(0.76, 1 - absOffset * 0.14);
             const opacity = Math.max(0.28, 1 - absOffset * 0.34);
 
@@ -270,22 +313,23 @@ export default function CaseStudyCarousel3D({
                   zIndex: Math.round(30 - absOffset * 10),
                   transition: "box-shadow 300ms ease",
                 }}
-                className={`absolute w-[84vw] max-w-[430px] sm:max-w-[460px] rounded-3xl backdrop-blur-2xl bg-white/88 ring-1 shadow-2xl overflow-hidden flex flex-col ${
+                className={`absolute w-[90vw] max-w-[600px] lg:max-w-[700px] xl:max-w-[760px] rounded-3xl backdrop-blur-2xl bg-white/90 ring-1 shadow-2xl overflow-hidden flex flex-col ${
                   isCenter
-                    ? "ring-black/15 shadow-[0_28px_70px_rgba(15,23,42,0.22)]"
+                    ? "ring-black/15 shadow-[0_32px_80px_rgba(15,23,42,0.26)]"
                     : "ring-black/10 cursor-pointer hover:brightness-[1.02]"
                 }`}
               >
-                <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
                   <Image
                     src={project.image}
                     alt={project.title}
                     fill
-                    sizes="(max-width: 768px) 84vw, 460px"
+                    sizes="(max-width: 768px) 90vw, (max-width: 1280px) 700px, 760px"
                     className="object-cover"
+                    priority={idx === 0}
                   />
-                  <span className="absolute top-3 left-3 rounded-full bg-black/75 backdrop-blur-md px-2.5 py-1 text-[10px] font-semibold text-white ring-1 ring-white/15">
-                    0{idx + 1} / 0{count} · {project.badge}
+                  <span className="absolute top-3.5 left-3.5 rounded-full bg-black/75 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
+                    0{idx + 1} / 0{count}
                   </span>
                   <button
                     type="button"
@@ -295,43 +339,19 @@ export default function CaseStudyCarousel3D({
                       void playCase(project.id, lang, true);
                     }}
                     aria-label={`Listen to ${project.title}`}
-                    className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/20 hover:bg-black transition cursor-pointer"
+                    className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 hover:bg-black transition cursor-pointer"
                   >
-                    <Volume2 className="h-3 w-3" />
+                    <Volume2 className="h-3.5 w-3.5" />
                     {lang === "fr" ? "Écouter" : lang === "es" ? "Escuchar" : "Listen"}
                   </button>
                 </div>
 
-                <div className="p-4 sm:p-5 flex flex-col gap-2.5">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#336277]">
-                      {lang === "fr" ? "ÉTUDE DE CAS" : lang === "es" ? "CASO DE ESTUDIO" : "CASE STUDY"}:
-                    </p>
-                    <h3 className="text-lg sm:text-xl font-semibold text-black tracking-tight">
-                      {project.title}
-                    </h3>
-                  </div>
-
-                  <p className="text-xs text-black/75 leading-relaxed line-clamp-2">
-                    {project.solution}
-                  </p>
-
-                  <p className="rounded-xl bg-emerald-500/10 ring-1 ring-emerald-700/15 px-3 py-1.5 text-[11px] font-medium text-emerald-950 line-clamp-2">
-                    {project.result}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1">
-                    {project.stack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded-full bg-black/5 px-2 py-0.5 text-[10px] font-medium text-black/75"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-0.5">
+                {/* Minimal footer: title + action buttons only */}
+                <div className="px-5 py-3.5 flex items-center justify-between gap-3">
+                  <h3 className="text-base sm:text-lg font-semibold text-black tracking-tight truncate">
+                    {project.title}
+                  </h3>
+                  <div className="flex items-center gap-2 shrink-0">
                     {project.liveUrl ? (
                       <a
                         href={project.liveUrl}
@@ -411,13 +431,13 @@ export default function CaseStudyCarousel3D({
         </div>
       </div>
 
-      {/* Bottom-left Presenter Avatar narrating the active case study */}
-      <div className="hidden lg:flex pointer-events-none absolute bottom-0 left-4 xl:left-8 z-40 items-end gap-2">
-        <div className="relative w-[170px] xl:w-[210px] h-[250px] xl:h-[300px]">
+      {/* Bottom-left full-body Presenter Avatar (larger scale matching the image cards) */}
+      <div className="hidden lg:flex pointer-events-none absolute bottom-0 left-2 xl:left-6 z-40 items-end gap-2">
+        <div className="relative w-[270px] xl:w-[330px] 2xl:w-[370px] h-[400px] xl:h-[480px] 2xl:h-[530px]">
           {active ? (
             <Canvas
               dpr={[1, 1.5]}
-              camera={{ position: [0, 0.25, 2.05], fov: 34 }}
+              camera={{ position: [0, 0.08, 2.05], fov: 36 }}
               gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
               style={{ background: "transparent" }}
             >

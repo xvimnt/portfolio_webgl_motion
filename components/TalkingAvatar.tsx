@@ -567,7 +567,13 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
     const engine = await ensureUnlockedAudioEngine();
     if (!engine || playbackSessionRef.current !== sessionId) return false;
     if (engine.ctx.state === "suspended") {
-      await engine.ctx.resume();
+      await Promise.race([
+        engine.ctx.resume().catch(() => {}),
+        new Promise((r) => setTimeout(r, 250)),
+      ]);
+    }
+    if (engine.ctx.state !== "running") {
+      return false;
     }
 
     const reader = body.getReader();
@@ -668,7 +674,13 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
     }
 
     if (engine.ctx.state === "suspended") {
-      await engine.ctx.resume();
+      await Promise.race([
+        engine.ctx.resume().catch(() => {}),
+        new Promise((r) => setTimeout(r, 250)),
+      ]);
+    }
+    if (engine.ctx.state !== "running") {
+      return false;
     }
 
     const source = engine.ctx.createBufferSource();
@@ -718,25 +730,38 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
     return true;
   };
 
-  const startIntro = async (selectedLang: LangCode = lang) => {
+  const startIntro = async (selectedLang: LangCode = lang): Promise<boolean> => {
     stopAudioEngine();
     const sessionId = playbackSessionRef.current;
     try {
-      await ensureUnlockedAudioEngine();
+      const engine = await ensureUnlockedAudioEngine();
+      if (!engine) return false;
+      if (engine.ctx.state === "suspended") {
+        await Promise.race([
+          engine.ctx.resume().catch(() => {}),
+          new Promise((r) => setTimeout(r, 250)),
+        ]);
+      }
+      if (engine.ctx.state !== "running") {
+        return false;
+      }
       const res = await fetch(`/sounds/intro_${selectedLang}.wav`);
       if (!res.ok) {
         stopAudioEngine();
-        return;
+        return false;
       }
       const rawBuffer = await res.arrayBuffer();
       const played = await playAudioBuffer(rawBuffer, sessionId);
       if (!played && playbackSessionRef.current === sessionId) {
         stopAudioEngine();
+        return false;
       }
+      return played;
     } catch {
       if (playbackSessionRef.current === sessionId) {
         stopAudioEngine();
       }
+      return false;
     }
   };
 
@@ -1315,14 +1340,57 @@ export default function TalkingAvatar({ minimal = false }: { minimal?: boolean }
   const ensureUnlockedAudioEngineRef = useRef(ensureUnlockedAudioEngine);
   ensureUnlockedAudioEngineRef.current = ensureUnlockedAudioEngine;
 
-  // Auto-play pre-recorded welcome message once the 3D avatar is visible
+  // Auto-play pre-recorded welcome message once the 3D avatar is visible,
+  // and if the browser blocks autoplay until first gesture, play on the very first interaction.
   useEffect(() => {
     if (!isModelLoaded || welcomePlayedRef.current) return;
-    welcomePlayedRef.current = true;
+    let cancelled = false;
+    let introStoppedByScene = false;
+
+    const tryPlayWelcome = async () => {
+      if (cancelled || introStoppedByScene || welcomePlayedRef.current) return;
+      const detected = detectBrowserLang();
+      const played = await startIntroRef.current(detected);
+      if (played && !cancelled) {
+        welcomePlayedRef.current = true;
+        cleanupListeners();
+      }
+    };
+
+    const onGesture = () => {
+      void tryPlayWelcome();
+    };
+
+    const onStopIntro = () => {
+      introStoppedByScene = true;
+      welcomePlayedRef.current = true;
+      stopAudioEngineRef.current();
+      cleanupListeners();
+    };
+
+    const cleanupListeners = () => {
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+      window.removeEventListener("touchstart", onGesture, true);
+      window.removeEventListener("click", onGesture, true);
+    };
+
     const timer = setTimeout(() => {
-      void startIntroRef.current(lang);
-    }, 300);
-    return () => clearTimeout(timer);
+      void tryPlayWelcome();
+    }, 250);
+
+    window.addEventListener("pointerdown", onGesture, { capture: true, passive: true });
+    window.addEventListener("keydown", onGesture, { capture: true, passive: true });
+    window.addEventListener("touchstart", onGesture, { capture: true, passive: true });
+    window.addEventListener("click", onGesture, { capture: true, passive: true });
+    window.addEventListener("story-stop-intro", onStopIntro);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      cleanupListeners();
+      window.removeEventListener("story-stop-intro", onStopIntro);
+    };
   }, [isModelLoaded, lang]);
 
   // Allow case study "Listen" buttons to narrate through the main 3D avatar
