@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
@@ -56,19 +57,23 @@ function AvatarModel({
   onLoaded,
 }: AvatarModelProps) {
   const { scene } = useGLTF(MODEL_PATH, DRACO_PATH);
+  // Clone rigged SkinnedMesh + Skeleton per Canvas instance so multiple TalkingAvatar
+  // mounts (Bento + Live AI Interview) never reparent/steal the shared useGLTF scene.
+  const clonedScene = useMemo(() => skeletonClone(scene), [scene]);
   const groupRef = useRef<THREE.Group>(null);
   const freqDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
 
   useEffect(() => {
     onLoaded?.();
-  }, [scene, onLoaded]);
+  }, [clonedScene, onLoaded]);
 
   // Pre-index morph targets once (zero per-frame allocations) & cull off-frame lower body mesh
   const indexedMorphs = useMemo(() => {
     const list: IndexedMorphTarget[] = [];
-    scene.traverse((child) => {
+    clonedScene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
+        mesh.frustumCulled = false;
 
         // Portrait camera frames head & shoulders only; skip skinning/drawing hidden shoes
         if (mesh.name === "avaturn_shoes_0") {
@@ -113,7 +118,7 @@ function AvatarModel({
       }
     });
     return list;
-  }, [scene]);
+  }, [clonedScene]);
 
   const smoothRef = useRef({
     jawOpen: 0,
@@ -232,7 +237,7 @@ function AvatarModel({
 
   return (
     <group ref={groupRef}>
-      <primitive object={scene} position={[0, -1.43, 0]} />
+      <primitive object={clonedScene} position={[0, -1.43, 0]} />
     </group>
   );
 }
