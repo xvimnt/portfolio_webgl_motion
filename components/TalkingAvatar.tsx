@@ -239,7 +239,7 @@ function AvatarModel({
 
 useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
-export default function TalkingAvatar() {
+export default function TalkingAvatar({ minimal = false }: { minimal?: boolean } = {}) {
   const [lang, setLang] = useState<LangCode>("en");
   const t = TRANSLATIONS[lang];
   const [isPlayingIntro, setIsPlayingIntro] = useState(false);
@@ -1444,7 +1444,8 @@ export default function TalkingAvatar() {
       </div>
 
       {/* Voice / live listening / thinking badge (top-right, no backdrop-blur over WebGL) */}
-      <div className="absolute top-3 right-3 z-50 flex items-center gap-1.5 opacity-100">
+      {!minimal && (
+        <div className="absolute top-3 right-3 z-50 flex items-center gap-1.5 opacity-100">
         <button
           type="button"
           onClick={() => {
@@ -1496,9 +1497,11 @@ export default function TalkingAvatar() {
           )}
         </button>
       </div>
+      )}
 
       {/* Reply bubble & OpenRouter Q&A bar (bottom-right, clear of stats pill on bottom-left) */}
-      <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] opacity-100">
+      {!minimal && (
+        <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] opacity-100">
         {reply && (
           <div className="relative rounded-2xl bg-white/92 pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
             <button
@@ -1544,6 +1547,7 @@ export default function TalkingAvatar() {
           </button>
         </form>
       </div>
+      )}
 
       <CameraInterviewModal
         open={showCameraModal}

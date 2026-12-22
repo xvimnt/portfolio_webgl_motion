@@ -242,15 +242,23 @@ export default function BentoGrids() {
 
         {/* Card 4: Center 3D Talking Avatar */}
         <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
-          {/* 3D Talking Avatar */}
+          {/* 3D Talking Avatar (minimal hero view: no input/listen controls) */}
           <div className="relative z-10 h-full w-full">
-            <TalkingAvatar />
+            <TalkingAvatar minimal />
           </div>
 
-          {/* Foreground corner plant */}
+          {/* Foreground corner plants */}
           <div className="pointer-events-none absolute bottom-0 left-0 z-20">
             <img
               src="/images/plant2.png"
+              alt=""
+              aria-hidden
+              className="w-20 sm:w-28 lg:w-36 2xl:w-44 select-none"
+            />
+          </div>
+          <div className="pointer-events-none absolute bottom-0 right-0 z-20">
+            <img
+              src="/images/plant1.png"
               alt=""
               aria-hidden
               className="w-20 sm:w-28 lg:w-36 2xl:w-44 select-none"
