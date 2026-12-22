@@ -14,7 +14,6 @@ import {
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
-import StorytellingReveal from "@/components/StorytellingReveal";
 import CaseStudyCarousel3D from "@/components/CaseStudyCarousel3D";
 import TalkingAvatar from "@/components/TalkingAvatar";
 import { useSiteLanguage } from "@/lib/i18n";
@@ -54,9 +53,8 @@ function layerStyle(alpha: number, shiftPx = 36): React.CSSProperties {
 
 const CHAPTERS = [
   { id: "intro", target: 0.0, label: { en: "Intro", fr: "Intro", es: "Inicio" } },
-  { id: "avatar", target: 0.30, label: { en: "Avatar", fr: "Avatar", es: "Avatar" } },
-  { id: "projects", target: 0.45, label: { en: "Cases", fr: "Projets", es: "Casos" } },
-  { id: "contact", target: 0.77, label: { en: "Work", fr: "Contact", es: "Contacto" } },
+  { id: "projects", target: 0.33, label: { en: "Cases", fr: "Projets", es: "Casos" } },
+  { id: "contact", target: 0.75, label: { en: "Work", fr: "Contact", es: "Contacto" } },
   { id: "ask", target: 0.96, label: { en: "Live AI", fr: "IA Live", es: "IA Live" } },
 ] as const;
 
@@ -116,31 +114,27 @@ export default function StorytellingExperience() {
     window.scrollTo({ top: target * scrollable, behavior: "smooth" });
   };
 
-  // Remap global progress into Bento's card-by-card exit range (0.0 -> 0.25 maps to 0.0 -> 0.62)
-  const bentoProgress = clamp01(p / 0.24) * 0.62;
-  const bentoAlpha = 1 - smooth((p - 0.19) / 0.06);
+  // Remap global progress into Bento's card-by-card exit range (0.0 -> 0.28 maps to 0.0 -> 0.62)
+  const bentoProgress = clamp01(p / 0.28) * 0.62;
+  const bentoAlpha = 1 - smooth((p - 0.22) / 0.06);
 
-  // Full-body 3D avatar showcase (0.19 -> 0.41)
-  const avatarAlpha = sceneAlpha(p, 0.17, 0.25, 0.34, 0.41);
-  const avatarLocalP = clamp01((p - 0.17) / 0.24);
+  // Scene 2: 3D Case Study Carousel rotating continuously with scroll (0.24 -> 0.71)
+  const carouselAlpha = sceneAlpha(p, 0.24, 0.31, 0.64, 0.71);
+  const carouselProgress = clamp01((p - 0.29) / 0.35);
 
-  // Scene 3: 3D Case Study Carousel rotating continuously with scroll (0.38 -> 0.74)
-  const carouselAlpha = sceneAlpha(p, 0.37, 0.42, 0.70, 0.75);
-  const carouselProgress = clamp01((p - 0.41) / 0.29);
+  // Scene 3: Dual Funnel (Clients & Recruiters)
+  const funnelAlpha = sceneAlpha(p, 0.67, 0.73, 0.82, 0.88);
 
-  // Dual Funnel (Clients & Recruiters)
-  const funnelAlpha = sceneAlpha(p, 0.72, 0.77, 0.84, 0.89);
-
-  // Final Live AI Interview (#ask-me) stays pinned at the end of scroll
-  const askAlpha = p <= 0.86 ? 0 : smooth((p - 0.86) / 0.06);
+  // Scene 4: Final Live AI Interview (#ask-me) stays pinned at the end of scroll
+  const askAlpha = p <= 0.85 ? 0 : smooth((p - 0.85) / 0.06);
 
   const activeChapter =
-    p < 0.20 ? 0 : p < 0.37 ? 1 : p < 0.72 ? 2 : p < 0.86 ? 3 : 4;
+    p < 0.24 ? 0 : p < 0.67 ? 1 : p < 0.85 ? 2 : 3;
 
   return (
     <div className="relative w-full">
       {/* Invisible vertical scroll track driving all pinned scenes */}
-      <div className="h-[680vh] w-full pointer-events-none" aria-hidden="true" />
+      <div className="h-[540vh] w-full pointer-events-none" aria-hidden="true" />
 
       {/* Single fixed viewport — page elements transform in place without scrolling away */}
       <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden">
@@ -196,7 +190,7 @@ export default function StorytellingExperience() {
           />
         </div>
 
-        {/* Scene 1: Bento Grid (cards disappear one by one from 0.0 -> 0.24) */}
+        {/* Scene 1: Bento Grid (cards disappear one by one from 0.0 -> 0.28) */}
         <div
           className="absolute inset-x-0 top-[76px] sm:top-[104px] md:top-[122px] bottom-4 z-20 flex items-center justify-center"
           style={{
@@ -208,21 +202,7 @@ export default function StorytellingExperience() {
           <BentoGrids scrollProgress={bentoProgress} />
         </div>
 
-        {/* Scene 2: Full-Body 3D Avatar Showcase */}
-        <div
-          className="absolute inset-0 z-20 flex items-center justify-center pt-16"
-          style={{
-            opacity: avatarAlpha,
-            pointerEvents: avatarAlpha > 0.35 ? "auto" : "none",
-            visibility: avatarAlpha > 0.01 ? "visible" : "hidden",
-          }}
-        >
-          {avatarAlpha > 0.02 ? (
-            <StorytellingReveal progress={0.45 + avatarLocalP * 0.55} />
-          ) : null}
-        </div>
-
-        {/* Scene 3: 3D Perspective Case Study Carousel + Presenter Avatar */}
+        {/* Scene 2: 3D Perspective Case Study Carousel + Presenter Avatar */}
         <div
           className="absolute inset-0 z-30 flex items-center justify-center"
           style={layerStyle(carouselAlpha, 24)}
@@ -231,13 +211,13 @@ export default function StorytellingExperience() {
             progress={carouselProgress}
             active={carouselAlpha > 0.35}
             onJumpToIndex={(idx) => {
-              const target = 0.41 + (idx / Math.max(1, s.cases.length - 1)) * 0.29;
+              const target = 0.29 + (idx / Math.max(1, s.cases.length - 1)) * 0.35;
               jumpTo(target);
             }}
           />
         </div>
 
-        {/* Scene 4: Dual Conversion Funnel (Clients & Recruiters) */}
+        {/* Scene 3: Dual Conversion Funnel (Clients & Recruiters) */}
         <div
           className="absolute inset-0 z-30 flex items-center justify-center px-4 sm:px-6 pt-20 pb-8"
           style={layerStyle(funnelAlpha, 32)}
@@ -332,7 +312,7 @@ export default function StorytellingExperience() {
           </div>
         </div>
 
-        {/* Scene 5: Extra Questions / Optional Live AI Camera & Voice Interview */}
+        {/* Scene 4: Extra Questions / Optional Live AI Camera & Voice Interview */}
         <div
           className="absolute inset-0 z-30 flex items-center justify-center px-4 sm:px-6 pt-20 pb-8"
           style={layerStyle(askAlpha, 28)}

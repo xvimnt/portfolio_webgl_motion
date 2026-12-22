@@ -318,10 +318,10 @@ export default function Header() {
                         setMenuOpen(false);
                         if (item.href === "#projects") {
                           e.preventDefault();
-                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.45 } }));
+                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.33 } }));
                         } else if (item.href === "#contact") {
                           e.preventDefault();
-                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.77 } }));
+                          window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0.75 } }));
                         } else if (item.href === "/") {
                           e.preventDefault();
                           window.dispatchEvent(new CustomEvent("story-jump", { detail: { progress: 0 } }));
