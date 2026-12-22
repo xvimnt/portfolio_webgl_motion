@@ -2,14 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  ArrowUpRight,
-  Briefcase,
-  Calendar,
   Camera,
-  FileText,
-  MapPin,
   Mic,
-  Sparkles,
 } from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
@@ -53,8 +47,7 @@ function layerStyle(alpha: number, shiftPx = 36): React.CSSProperties {
 
 const CHAPTERS = [
   { id: "intro", target: 0.0, label: { en: "Intro", fr: "Intro", es: "Inicio" } },
-  { id: "projects", target: 0.33, label: { en: "Cases", fr: "Projets", es: "Casos" } },
-  { id: "contact", target: 0.75, label: { en: "Work", fr: "Contact", es: "Contacto" } },
+  { id: "projects", target: 0.34, label: { en: "Cases", fr: "Projets", es: "Casos" } },
   { id: "ask", target: 0.96, label: { en: "Live AI", fr: "IA Live", es: "IA Live" } },
 ] as const;
 
@@ -63,10 +56,6 @@ export default function StorytellingExperience() {
   const s = t.sections;
   const [p, setP] = useState(0);
   const [askMeOpen, setAskMeOpen] = useState(false);
-
-  const calendlyUrl =
-    process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
-    "https://calendly.com/xvimnt/experiment6";
 
   useEffect(() => {
     let rafId: number | null = null;
@@ -118,23 +107,20 @@ export default function StorytellingExperience() {
   const bentoProgress = clamp01(p / 0.28) * 0.62;
   const bentoAlpha = 1 - smooth((p - 0.22) / 0.06);
 
-  // Scene 2: 3D Case Study Carousel rotating continuously with scroll (0.24 -> 0.71)
-  const carouselAlpha = sceneAlpha(p, 0.24, 0.31, 0.64, 0.71);
-  const carouselProgress = clamp01((p - 0.29) / 0.35);
+  // Scene 2: 3D Case Study Carousel rotating continuously with scroll (0.24 -> 0.84)
+  const carouselAlpha = sceneAlpha(p, 0.24, 0.31, 0.77, 0.84);
+  const carouselProgress = clamp01((p - 0.29) / 0.48);
 
-  // Scene 3: Dual Funnel (Clients & Recruiters)
-  const funnelAlpha = sceneAlpha(p, 0.67, 0.73, 0.82, 0.88);
-
-  // Scene 4: Final Live AI Interview (#ask-me) stays pinned at the end of scroll
-  const askAlpha = p <= 0.85 ? 0 : smooth((p - 0.85) / 0.06);
+  // Scene 3: Final Live AI Interview (#ask-me) stays pinned at the end of scroll
+  const askAlpha = p <= 0.81 ? 0 : smooth((p - 0.81) / 0.07);
 
   const activeChapter =
-    p < 0.24 ? 0 : p < 0.67 ? 1 : p < 0.85 ? 2 : 3;
+    p < 0.24 ? 0 : p < 0.81 ? 1 : 2;
 
   return (
     <div className="relative w-full">
       {/* Invisible vertical scroll track driving all pinned scenes */}
-      <div className="h-[640vh] w-full pointer-events-none" aria-hidden="true" />
+      <div className="h-[560vh] w-full pointer-events-none" aria-hidden="true" />
 
       {/* Single fixed viewport — page elements transform in place without scrolling away */}
       <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden flex flex-col">
@@ -211,108 +197,13 @@ export default function StorytellingExperience() {
             progress={carouselProgress}
             active={carouselAlpha > 0.35}
             onJumpToIndex={(idx) => {
-              const target = 0.29 + (idx / Math.max(1, s.cases.length - 1)) * 0.35;
+              const target = 0.29 + (idx / Math.max(1, s.cases.length - 1)) * 0.48;
               jumpTo(target);
             }}
           />
         </div>
 
-        {/* Scene 3: Dual Conversion Funnel (Clients & Recruiters) */}
-        <div
-          className="absolute inset-0 z-30 flex items-center justify-center px-4 sm:px-6 pt-20 pb-8"
-          style={layerStyle(funnelAlpha, 32)}
-        >
-          <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 max-h-[82dvh] overflow-y-auto">
-            {/* Clients */}
-            <div className="rounded-2xl backdrop-blur-2xl bg-white/82 ring-1 ring-black/10 shadow-xl p-5 sm:p-7 flex flex-col gap-4">
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black text-white px-3 py-1 text-[10px] font-semibold tracking-wide">
-                  <Sparkles className="h-3 w-3" />
-                  {s.clientsBadge}
-                </span>
-                <h2 className="text-lg sm:text-xl font-semibold text-black tracking-tight">
-                  {s.clientsTitle}
-                </h2>
-              </div>
-              <div className="space-y-2 flex-1">
-                {s.clientsOffers.map((offer) => (
-                  <div
-                    key={offer.title}
-                    className="rounded-xl bg-white/85 ring-1 ring-black/5 p-3"
-                  >
-                    <p className="text-xs sm:text-sm font-semibold text-black">{offer.title}</p>
-                    <p className="mt-0.5 text-[11px] sm:text-xs text-black/70 leading-snug">
-                      {offer.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <a
-                href={calendlyUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex w-fit items-center gap-2 rounded-full bg-black text-white px-5 py-2.5 text-xs sm:text-sm font-semibold hover:bg-black/85 transition shadow-sm"
-              >
-                <Calendar className="h-4 w-4" />
-                {s.clientsCta}
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-
-            {/* Recruiters */}
-            <div className="rounded-2xl backdrop-blur-2xl bg-white/82 ring-1 ring-black/10 shadow-xl p-5 sm:p-7 flex flex-col gap-4">
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#336277] text-white px-3 py-1 text-[10px] font-semibold tracking-wide">
-                  <Briefcase className="h-3 w-3" />
-                  {s.recruitersBadge}
-                </span>
-                <h2 className="text-lg sm:text-xl font-semibold text-black tracking-tight flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-[#336277] shrink-0" />
-                  {s.recruitersTitle}
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-black/75 leading-relaxed">
-                {s.recruitersAvailability}
-              </p>
-              <div className="rounded-xl bg-white/85 ring-1 ring-black/5 p-3 space-y-1 flex-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-black/55">
-                  {s.recruitersStackLabel}
-                </p>
-                <p className="text-xs text-black/85 leading-relaxed font-medium">
-                  {s.recruitersStack}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href="/cv/Javier_Monterroso_CV_EN.pdf"
-                  download="Javier_Monterroso_CV_EN.pdf"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-black text-white px-4 py-2 text-xs font-semibold hover:bg-black/85 transition"
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  {s.cvEnCta}
-                </a>
-                <a
-                  href="mailto:jvmonteros98@gmail.com?subject=CV%20Request%20(FR)%20-%20AI%20%26%20Full-Stack"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2 text-xs font-semibold hover:bg-black/5 transition"
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  {s.cvFrCta}
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/xvimnt/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2 text-xs font-semibold hover:bg-black/5 transition"
-                >
-                  {s.linkedinCta}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Scene 4: Extra Questions / Optional Live AI Camera & Voice Interview */}
+        {/* Scene 3: Extra Questions / Optional Live AI Camera & Voice Interview */}
         <div
           className="absolute inset-0 z-30 flex items-center justify-center px-4 sm:px-6 pt-20 pb-8"
           style={layerStyle(askAlpha, 28)}
