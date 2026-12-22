@@ -10,19 +10,37 @@ import {
   MapPin,
   Sparkles,
   Briefcase,
+  Volume2,
+  Mic,
+  Camera,
 } from "lucide-react";
+import TalkingAvatar from "./TalkingAvatar";
 import { useSiteLanguage } from "@/lib/i18n";
 
-export default function PortfolioSections() {
-  const { t } = useSiteLanguage();
+export default function PortfolioSections({
+  askMeOpen,
+  onToggleAskMe,
+}: {
+  askMeOpen: boolean;
+  onToggleAskMe: (open: boolean) => void;
+}) {
+  const { lang, t } = useSiteLanguage();
   const s = t.sections;
 
   const calendlyUrl =
     process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
     "https://calendly.com/xvimnt/experiment6";
 
+  const playCaseAudio = (caseId: string) => {
+    window.dispatchEvent(
+      new CustomEvent("presenter-play", {
+        detail: { section: `case-${caseId}`, unmute: true },
+      })
+    );
+  };
+
   return (
-    <div className="relative z-40 w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-16 space-y-12 sm:space-y-16">
+    <div className="relative z-40 w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-20 space-y-12 sm:space-y-16">
       {/* Section 1: 3 Featured Case Studies */}
       <section id="projects" className="scroll-mt-24 space-y-6">
         <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
@@ -41,7 +59,8 @@ export default function PortfolioSections() {
           {s.cases.map((project) => (
             <article
               key={project.id}
-              className="group rounded-2xl backdrop-blur-xl bg-white/70 ring-1 ring-black/5 shadow-sm overflow-hidden flex flex-col"
+              id={`case-${project.id}`}
+              className="group scroll-mt-24 rounded-2xl backdrop-blur-xl bg-white/70 ring-1 ring-black/5 shadow-sm overflow-hidden flex flex-col"
             >
               <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
                 <Image
@@ -54,6 +73,15 @@ export default function PortfolioSections() {
                 <span className="absolute top-3 left-3 rounded-full bg-black/70 backdrop-blur-md px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/15">
                   {project.badge}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => playCaseAudio(project.id)}
+                  aria-label={`Listen to ${project.title}`}
+                  className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/20 hover:bg-black transition cursor-pointer"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  {lang === "fr" ? "Écouter" : lang === "es" ? "Escuchar" : "Listen"}
+                </button>
               </div>
 
               <div className="p-5 sm:p-6 flex flex-col flex-1 gap-4">
@@ -218,6 +246,67 @@ export default function PortfolioSections() {
               </a>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Section 3: Extra Questions / Optional Live AI Camera & Voice Interview */}
+      <section id="ask-me" className="scroll-mt-24 space-y-6">
+        <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
+                <Camera className="h-3.5 w-3.5" />
+                {lang === "fr"
+                  ? "QUESTIONS SUPPLÉMENTAIRES"
+                  : lang === "es"
+                  ? "¿PREGUNTAS EXTRA?"
+                  : "EXTRA QUESTIONS?"}
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+                {lang === "fr"
+                  ? "Discutez en direct avec mon avatar IA"
+                  : lang === "es"
+                  ? "Habla en vivo con mi avatar de IA"
+                  : "Interview my 3D AI Avatar live"}
+              </h2>
+              <p className="text-sm text-black/70">
+                {lang === "fr"
+                  ? "Activez la caméra, le micro ou posez vos questions par écrit — le moteur vocal GPU démarre uniquement ici sur votre demande."
+                  : lang === "es"
+                  ? "Activa la cámara, el micrófono o escribe tus preguntas — el motor de voz GPU se inicia solo aquí cuando tú decides."
+                  : "Optional hands-free mode with camera, mic, or text — the GPU voice engine only wakes up here when you opt in."}
+              </p>
+            </div>
+
+            {!askMeOpen ? (
+              <button
+                type="button"
+                onClick={() => onToggleAskMe(true)}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-black text-white px-6 py-3 text-sm font-semibold shadow-sm hover:bg-black/85 active:scale-95 transition cursor-pointer"
+              >
+                <Mic className="h-4 w-4" />
+                {lang === "fr"
+                  ? "Ouvrir l'entretien IA"
+                  : lang === "es"
+                  ? "Abrir entrevista IA"
+                  : "Open Live AI Interview"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onToggleAskMe(false)}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white ring-1 ring-black/15 text-black px-5 py-2.5 text-xs font-semibold hover:bg-black/5 transition cursor-pointer"
+              >
+                {lang === "fr" ? "Fermer l'entretien" : lang === "es" ? "Cerrar entrevista" : "Close Interview"}
+              </button>
+            )}
+          </div>
+
+          {askMeOpen ? (
+            <div className="relative h-[440px] sm:h-[500px] w-full rounded-2xl overflow-hidden bg-white/80 ring-1 ring-black/10">
+              <TalkingAvatar />
+            </div>
+          ) : null}
         </div>
       </section>
 

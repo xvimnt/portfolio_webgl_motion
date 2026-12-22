@@ -1,11 +1,15 @@
 "use client";
 
+import React, { useState } from "react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
 import PortfolioSections from "@/components/PortfolioSections";
+import FloatingPresenter from "@/components/FloatingPresenter";
 
 export default function Hero() {
+  const [askMeOpen, setAskMeOpen] = useState(false);
+
   return (
     <div className="relative min-h-screen flex flex-col overflow-x-hidden">
       {/* Full-width 3D gradient background */}
@@ -20,8 +24,10 @@ export default function Hero() {
       <section className="relative z-40 flex items-center justify-center w-full py-4 sm:py-6 xl:py-8">
         <BentoGrids />
       </section>
-      {/* Featured case studies & dual conversion funnel */}
-      <PortfolioSections />
+      {/* Featured case studies, dual funnel & optional live Q&A */}
+      <PortfolioSections askMeOpen={askMeOpen} onToggleAskMe={setAskMeOpen} />
+      {/* Floating full-body 3D presenter narrating pre-recorded welcome + case studies */}
+      <FloatingPresenter hidden={askMeOpen} />
     </div>
   );
 }

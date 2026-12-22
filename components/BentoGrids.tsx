@@ -2,7 +2,6 @@
 
 import React from "react";
 import Image from "next/image";
-import TalkingAvatar from "./TalkingAvatar";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 import {
@@ -11,6 +10,7 @@ import {
   Calendar,
   MapPin,
   Mic,
+  Play,
   Send,
   Globe2,
 } from "lucide-react";
@@ -79,8 +79,7 @@ function RotatingShapeCanvas() {
 }
 
 export default function BentoGrids() {
-  const { t } = useSiteLanguage();
-  const [avatarActive, setAvatarActive] = React.useState(false);
+  const { lang, t } = useSiteLanguage();
 
   const calendlyUrl =
     process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
@@ -199,45 +198,70 @@ export default function BentoGrids() {
           </p>
         </div>
 
-        {/* Card 4: Center Interactive 3D AI Assistant (on-demand — zero blocking cold start on page load) */}
+        {/* Card 4: Guided Tour Preview (pre-recorded welcome + case studies, zero cold start) */}
         <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[400px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
-          {avatarActive ? (
-            <div className="relative z-10 h-full w-full">
-              <TalkingAvatar />
-            </div>
-          ) : (
-            <div className="relative z-10 flex h-full w-full flex-col items-center justify-end p-5 sm:p-6 text-center overflow-hidden">
-              <Image
-                src="/images/projects/interactive-3d-portfolio.jpg"
-                alt={t.bento.tryAssistantTitle}
-                fill
-                priority
-                sizes="(max-width: 1280px) 100vw, 50vw"
-                className="object-cover object-center opacity-95"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
-              <div className="relative z-10 flex flex-col items-center gap-2.5 max-w-md">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-medium text-white/95 ring-1 ring-white/20">
-                  <Mic className="h-3 w-3" />
-                  {t.bento.tryAssistantHint}
-                </span>
-                <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
-                  {t.bento.tryAssistantTitle}
-                </h2>
-                <p className="text-xs sm:text-sm text-white/80 leading-snug">
-                  {t.bento.tryAssistantSubtitle}
-                </p>
+          <div className="relative z-10 flex h-full w-full flex-col items-center justify-end p-5 sm:p-6 text-center overflow-hidden">
+            <Image
+              src="/images/projects/interactive-3d-portfolio.jpg"
+              alt={t.bento.tryAssistantTitle}
+              fill
+              priority
+              sizes="(max-width: 1280px) 100vw, 50vw"
+              className="object-cover object-center opacity-95"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15" />
+            <div className="relative z-10 flex flex-col items-center gap-2.5 max-w-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-medium text-white/95 ring-1 ring-white/20">
+                <Play className="h-3 w-3 fill-current" />
+                {lang === "fr"
+                  ? "Visite guidée vocale · 0 s d'attente"
+                  : lang === "es"
+                  ? "Recorrido guiado por voz · 0 s de espera"
+                  : "Guided voice tour · instant playback"}
+              </span>
+              <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
+                {t.bento.tryAssistantTitle}
+              </h2>
+              <p className="text-xs sm:text-sm text-white/80 leading-snug">
+                {lang === "fr"
+                  ? "Mon présentateur 3D vous accueille et commente chaque étude de cas au scroll. Questions en direct en bas de page."
+                  : lang === "es"
+                  ? "Mi presentador 3D te da la bienvenida y narra cada caso de estudio al hacer scroll. Preguntas en vivo abajo."
+                  : "My 3D presenter greets you and narrates each case study as you scroll. Live AI Q&A waits at the bottom."}
+              </p>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setAvatarActive(true)}
-                  className="mt-1 inline-flex items-center gap-2 rounded-full bg-white text-black px-5 py-2.5 text-xs sm:text-sm font-semibold shadow-lg hover:bg-white/90 active:scale-95 transition cursor-pointer"
+                  onClick={() => {
+                    window.dispatchEvent(
+                      new CustomEvent("presenter-play", {
+                        detail: { section: "welcome", unmute: true },
+                      })
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white text-black px-4 py-2 text-xs sm:text-sm font-semibold shadow-lg hover:bg-white/90 active:scale-95 transition cursor-pointer"
                 >
-                  <Mic className="h-4 w-4" />
-                  {t.bento.tryAssistantButton}
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  {lang === "fr"
+                    ? "Écouter la bienvenue"
+                    : lang === "es"
+                    ? "Escuchar bienvenida"
+                    : "Play Welcome"}
                 </button>
+                <a
+                  href="#ask-me"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md text-white ring-1 ring-white/25 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-white/25 transition"
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  {lang === "fr"
+                    ? "Questions en direct"
+                    : lang === "es"
+                    ? "Preguntas en vivo"
+                    : "Live Q&A"}
+                </a>
               </div>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Card 5: Verifiable Production Metrics (no fake +172 / +110 / +5 numbers) */}
