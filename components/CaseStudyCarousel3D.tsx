@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v7";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v8";
 const DRACO_PATH = "/draco/";
 
 interface IndexedMorphTarget {
