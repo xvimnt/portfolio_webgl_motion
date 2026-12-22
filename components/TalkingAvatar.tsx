@@ -98,10 +98,15 @@ function AvatarModel({
 
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const m of mats) {
-          if (m instanceof THREE.MeshStandardMaterial && m.name === "avaturn_body_material") {
-            // Skin & eyes are dielectric; eliminate mirror/specular glare on pupils while keeping full diffuse brightness
+          if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+          if (m.name === "avaturn_body_material") {
+            // Skin & eyes are dielectric; eliminate mirror/specular glare on pupils & prevent hashed lip cutouts
             m.metalness = 0;
             m.envMapIntensity = 0;
+            m.transparent = false;
+            m.alphaTest = 0;
+            m.depthWrite = true;
+            m.side = THREE.DoubleSide;
             if (!m.userData.eyeGlarePatched) {
               m.userData.eyeGlarePatched = true;
               m.customProgramCacheKey = () => "avaturn-body-eye-glare-fix-v2";
@@ -113,6 +118,38 @@ function AvatarModel({
               };
               m.needsUpdate = true;
             }
+          } else if (m.name === "InnerMouth") {
+            // Solid dark double-sided mouth cavity so opening the mouth never shows white/transparent pixels
+            m.color.set("#1a0709");
+            m.roughness = 0.95;
+            m.metalness = 0;
+            m.envMapIntensity = 0;
+            m.transparent = false;
+            m.alphaTest = 0;
+            m.depthWrite = true;
+            m.side = THREE.DoubleSide;
+            m.needsUpdate = true;
+          } else if (m.name === "TeethMat") {
+            // Natural muted ivory (no stark white pixelated squares)
+            m.color.set("#a89d92");
+            m.roughness = 0.55;
+            m.metalness = 0;
+            m.envMapIntensity = 0.1;
+            m.transparent = false;
+            m.alphaTest = 0;
+            m.depthWrite = true;
+            m.side = THREE.DoubleSide;
+            m.needsUpdate = true;
+          } else if (m.name === "TongueMat") {
+            m.color.set("#6e2326");
+            m.roughness = 0.72;
+            m.metalness = 0;
+            m.envMapIntensity = 0.05;
+            m.transparent = false;
+            m.alphaTest = 0;
+            m.depthWrite = true;
+            m.side = THREE.DoubleSide;
+            m.needsUpdate = true;
           }
         }
       }
