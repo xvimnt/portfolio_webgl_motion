@@ -10,7 +10,7 @@ import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { detectBrowserLang, LangCode, TRANSLATIONS } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v2";
 const DRACO_PATH = "/draco/";
 
 function detectSoftwareWebGL(): boolean {

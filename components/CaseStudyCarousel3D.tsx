@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { ContactShadows, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v2";
 const DRACO_PATH = "/draco/";
 
 interface IndexedMorphTarget {
@@ -114,9 +114,9 @@ function PresenterAvatarMesh({
     const dt = Math.min(delta, 0.05);
 
     if (groupRef.current) {
-      // Turned slightly toward the center carousel like a presenter
-      groupRef.current.rotation.y = 0.32 + Math.sin(t * 0.9) * (isSpeaking ? 0.08 : 0.04);
-      groupRef.current.position.y = -0.82 + Math.sin(t * 1.6) * 0.008;
+      // Turned slightly toward the center carousel like a presenter, feet planted firmly on the floor
+      groupRef.current.rotation.y = 0.32 + Math.sin(t * 0.9) * (isSpeaking ? 0.08 : 0.03);
+      groupRef.current.position.y = -0.82;
     }
 
     let energy = 0;
@@ -490,6 +490,16 @@ export default function CaseStudyCarousel3D({
               <directionalLight position={[-2, 1, -2]} intensity={0.65} color="#dbeafe" />
               <Suspense fallback={null}>
                 <PresenterAvatarMesh analyserRef={analyserRef} isSpeaking={isSpeaking} />
+                <ContactShadows
+                  position={[0, -0.82, 0]}
+                  opacity={0.44}
+                  scale={1.85}
+                  blur={2.4}
+                  far={1.2}
+                  resolution={256}
+                  frames={1}
+                  color="#0f172a"
+                />
               </Suspense>
             </Canvas>
           ) : null}
