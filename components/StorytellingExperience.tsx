@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Play, Volume2 } from "lucide-react";
+import { Volume2 } from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
@@ -52,23 +52,35 @@ export default function StorytellingExperience() {
   const { lang, t } = useSiteLanguage();
   const s = t.sections;
   const [p, setP] = useState(0);
-  const [tourStarted, setTourStarted] = useState(false);
+  const [tourState, setTourState] = useState<"idle" | "revealing" | "done">("idle");
+  const [rippleOrigin, setRippleOrigin] = useState<{ x: string; y: string }>({
+    x: "50%",
+    y: "50%",
+  });
 
-  const handleStartTour = () => {
-    setTourStarted(true);
+  const handleStartTour = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (tourState !== "idle") return;
+    setRippleOrigin({
+      x: `${e.clientX}px`,
+      y: `${e.clientY}px`,
+    });
+    setTourState("revealing");
     window.dispatchEvent(
       new CustomEvent("portfolio:set-sound", {
         detail: { enabled: true, playWelcome: true },
       })
     );
+    window.setTimeout(() => {
+      setTourState("done");
+    }, 950);
   };
 
-  // Dismiss the floating Start Tour pill once the user scrolls away from the Bento intro
+  // Auto-dismiss overlay quietly if user scrolls away from intro without clicking
   useEffect(() => {
-    if (p > 0.14 && !tourStarted) {
-      setTourStarted(true);
+    if (p > 0.14 && tourState === "idle") {
+      setTourState("done");
     }
-  }, [p, tourStarted]);
+  }, [p, tourState]);
 
   // Silent warmup on page load so Modal voice GPU + LLM are already hot when reaching Live AI
   useEffect(() => {
@@ -186,36 +198,89 @@ export default function StorytellingExperience() {
           })}
         </nav>
 
-        {/* Subtle floating "Start tour" pill on arrival to unlock audio/voice cleanly in 1 click */}
-        {!tourStarted && p < 0.12 ? (
-          <div className="fixed bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-[60]">
-            <button
-              type="button"
-              onClick={handleStartTour}
-              className="group flex items-center gap-3 rounded-full bg-black/90 hover:bg-black text-white backdrop-blur-xl pl-2 pr-5 py-2 shadow-[0_18px_48px_rgba(15,23,42,0.32)] ring-1 ring-white/15 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+        {/* Full-screen translucent smoked-glass entry overlay with cinematic shockwave reveal */}
+        {tourState !== "done" ? (
+          <button
+            type="button"
+            onClick={handleStartTour}
+            aria-label={
+              lang === "fr"
+                ? "Cliquez ici pour activer le son"
+                : lang === "es"
+                ? "Haz clic aquí para activar el sonido"
+                : "Click here to enable sound"
+            }
+            style={{
+              opacity: tourState === "revealing" ? 0 : 1,
+              backdropFilter: tourState === "revealing" ? "blur(0px)" : "blur(2.5px)",
+              WebkitBackdropFilter: tourState === "revealing" ? "blur(0px)" : "blur(2.5px)",
+              transition:
+                "opacity 850ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 850ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 850ms cubic-bezier(0.22, 1, 0.36, 1)",
+              pointerEvents: tourState === "revealing" ? "none" : "auto",
+            }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/32 cursor-pointer overflow-hidden border-0 outline-none select-none"
+          >
+            {/* Expanding luminous shockwave ring radiating from exact click point */}
+            <span
+              aria-hidden="true"
+              style={{
+                left: rippleOrigin.x,
+                top: rippleOrigin.y,
+                transform:
+                  tourState === "revealing"
+                    ? "translate(-50%, -50%) scale(22)"
+                    : "translate(-50%, -50%) scale(0)",
+                opacity: tourState === "revealing" ? 0 : 0.75,
+                transition:
+                  "transform 900ms cubic-bezier(0.16, 1, 0.3, 1), opacity 850ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+              className="pointer-events-none fixed size-24 rounded-full border-2 border-white/80 shadow-[0_0_60px_rgba(255,255,255,0.65)]"
+            />
+
+            {/* Second soft radial flash wave */}
+            <span
+              aria-hidden="true"
+              style={{
+                left: rippleOrigin.x,
+                top: rippleOrigin.y,
+                transform:
+                  tourState === "revealing"
+                    ? "translate(-50%, -50%) scale(16)"
+                    : "translate(-50%, -50%) scale(0)",
+                opacity: tourState === "revealing" ? 0 : 0.35,
+                transition:
+                  "transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+              className="pointer-events-none fixed size-24 rounded-full bg-white/40 blur-md"
+            />
+
+            {/* Minimal centered "Click here" prompt that lifts and expands away on click */}
+            <div
+              style={{
+                opacity: tourState === "revealing" ? 0 : 1,
+                transform:
+                  tourState === "revealing"
+                    ? "scale(1.32) translate3d(0, -14px, 0)"
+                    : "scale(1) translate3d(0, 0, 0)",
+                filter: tourState === "revealing" ? "blur(8px)" : "blur(0px)",
+                transition:
+                  "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 600ms ease-out",
+              }}
+              className="flex flex-col items-center gap-4"
             >
-              <span className="flex size-9 items-center justify-center rounded-full bg-white text-black shadow-sm group-hover:scale-105 transition-transform">
-                <Play className="h-3.5 w-3.5 fill-black ml-0.5" />
+              <span className="relative flex size-16 sm:size-20 items-center justify-center rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/45 shadow-[0_0_40px_rgba(0,0,0,0.25)]">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white/25" />
+                <Volume2 className="relative h-6 w-6 sm:h-7 sm:w-7 text-white drop-shadow-sm" />
               </span>
-              <span className="flex flex-col items-start leading-tight">
-                <span className="text-xs sm:text-sm font-semibold tracking-tight">
-                  {lang === "fr"
-                    ? "Commencer la visite"
-                    : lang === "es"
-                    ? "Empezar recorrido"
-                    : "Start tour"}
-                </span>
-                <span className="flex items-center gap-1 text-[10px] font-medium text-white/65">
-                  <Volume2 className="h-2.5 w-2.5" />
-                  {lang === "fr"
-                    ? "Avec voix et ambiance"
-                    : lang === "es"
-                    ? "Con voz y sonido ambiente"
-                    : "With voice & ambient sound"}
-                </span>
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.3em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
+                {lang === "fr"
+                  ? "Cliquez ici"
+                  : lang === "es"
+                  ? "Haz clic aquí"
+                  : "Click here"}
               </span>
-            </button>
-          </div>
+            </div>
+          </button>
         ) : null}
 
         {/* Bottom thin scroll progress bar */}
