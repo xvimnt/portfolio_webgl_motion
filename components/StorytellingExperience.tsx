@@ -1,10 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  Camera,
-  Mic,
-} from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
@@ -55,7 +51,6 @@ export default function StorytellingExperience() {
   const { lang, t } = useSiteLanguage();
   const s = t.sections;
   const [p, setP] = useState(0);
-  const [askMeOpen, setAskMeOpen] = useState(true);
 
   // Silent warmup on page load so Modal voice GPU + LLM are already hot when reaching Live AI
   useEffect(() => {
@@ -195,62 +190,60 @@ export default function StorytellingExperience() {
             <BentoGrids scrollProgress={bentoProgress} />
           </div>
 
-          {/* Scene 3: Live AI Interview — exact same width & spacing as Header + Bento Grid */}
+          {/* Scene 3: Live AI Interview — single clean Bento-matched card with stylish floating headline */}
           <div
             className="absolute inset-0 z-30 flex items-stretch justify-center pt-4 lg:pt-5 2xl:pt-6 pb-4 lg:pb-5 2xl:pb-6"
             style={layerStyle(askAlpha, 28)}
           >
-            <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto h-full flex flex-col gap-4 lg:gap-5 2xl:gap-6">
-              <div className="shrink-0 rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm px-5 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="space-y-1 max-w-xl">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
-                    <Camera className="h-3.5 w-3.5" />
+            <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto h-full flex flex-col gap-3">
+              <div className="relative flex-1 min-h-[320px] w-full rounded-2xl overflow-hidden bg-white/85 backdrop-blur-xl ring-1 ring-black/5 shadow-sm">
+                {/* Stylish floating title overlay inside the avatar card */}
+                <div className="pointer-events-none absolute top-5 left-5 sm:top-7 sm:left-8 z-20 flex flex-col items-start gap-2.5 max-w-[60%]">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-md px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#336277] ring-1 ring-black/10 shadow-sm">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                    </span>
                     {lang === "fr"
-                      ? "QUESTIONS SUPPLÉMENTAIRES"
+                      ? "Pose-moi une question"
                       : lang === "es"
-                      ? "¿PREGUNTAS EXTRA?"
-                      : "EXTRA QUESTIONS?"}
+                      ? "Pregúntame algo"
+                      : "Ask me something"}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-semibold text-black tracking-tight">
-                    {lang === "fr"
-                      ? "Discutez en direct avec mon avatar IA"
-                      : lang === "es"
-                      ? "Habla en vivo con mi avatar de IA"
-                      : "Interview my 3D AI Avatar live"}
+                  <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.04em] leading-[0.95] bg-gradient-to-br from-black via-zinc-800 to-[#336277] bg-clip-text text-transparent select-none">
+                    {lang === "fr" ? (
+                      <>
+                        Parle
+                        <br />
+                        avec moi.
+                      </>
+                    ) : lang === "es" ? (
+                      <>
+                        Habla
+                        <br />
+                        conmigo.
+                      </>
+                    ) : (
+                      <>
+                        Talk
+                        <br />
+                        with me.
+                      </>
+                    )}
                   </h2>
-                  <p className="text-xs sm:text-sm text-black/70">
+                  <p className="hidden sm:block text-xs sm:text-sm font-medium text-black/50 tracking-tight">
                     {lang === "fr"
-                      ? "Activez la caméra, le micro ou écrivez vos questions en direct."
+                      ? "Voix, caméra ou texte · en direct"
                       : lang === "es"
-                      ? "Activa la cámara, el micrófono o escribe tus preguntas en vivo."
-                      : "Optional hands-free mode with camera, mic, or text."}
+                      ? "Voz, cámara o texto · en vivo"
+                      : "Voice, camera, or text · live"}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAskMeOpen((prev) => !prev)}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-black text-white px-5 py-2.5 text-sm font-semibold shadow-sm hover:bg-black/85 active:scale-95 transition cursor-pointer"
-                >
-                  <Mic className="h-4 w-4" />
-                  {askMeOpen
-                    ? lang === "fr"
-                      ? "Fermer l'entretien"
-                      : lang === "es"
-                      ? "Cerrar entrevista"
-                      : "Close Interview"
-                    : lang === "fr"
-                    ? "Ouvrir l'entretien IA"
-                    : lang === "es"
-                    ? "Abrir entrevista IA"
-                    : "Open Live AI Interview"}
-                </button>
-              </div>
 
-              {askMeOpen && askAlpha > 0.05 ? (
-                <div className="relative flex-1 min-h-[280px] w-full rounded-2xl overflow-hidden bg-white/85 ring-1 ring-black/5 shadow-sm">
+                {askAlpha > 0.05 ? (
                   <TalkingAvatar promptCameraOnActive={askAlpha > 0.35} />
-                </div>
-              ) : null}
+                ) : null}
+              </div>
 
               <p className="shrink-0 text-center text-[11px] text-black/55">{s.footerNote}</p>
             </div>
