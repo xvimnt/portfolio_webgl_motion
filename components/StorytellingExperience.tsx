@@ -137,14 +137,14 @@ export default function StorytellingExperience() {
       <div className="h-[540vh] w-full pointer-events-none" aria-hidden="true" />
 
       {/* Single fixed viewport — page elements transform in place without scrolling away */}
-      <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden">
+      <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden flex flex-col">
         {/* Background WebGL gradient */}
         <div className="absolute inset-0 pointer-events-none z-0">
           <ThreeScene />
         </div>
 
         {/* Always-accessible Header */}
-        <div className="relative z-50 w-full pt-2 sm:pt-4">
+        <div className="relative z-50 w-full shrink-0 pt-2 sm:pt-4">
           <Header />
         </div>
 
@@ -192,7 +192,7 @@ export default function StorytellingExperience() {
 
         {/* Scene 1: Bento Grid (cards disappear one by one from 0.0 -> 0.28) */}
         <div
-          className="absolute inset-x-0 top-[76px] sm:top-[104px] md:top-[122px] bottom-4 z-20 flex items-center justify-center"
+          className="relative z-20 flex-1 min-h-0 w-full flex items-start xl:items-center justify-center pt-4 lg:pt-5 2xl:pt-6 pb-4 overflow-y-auto xl:overflow-visible"
           style={{
             opacity: bentoAlpha,
             pointerEvents: bentoAlpha > 0.2 ? "auto" : "none",
