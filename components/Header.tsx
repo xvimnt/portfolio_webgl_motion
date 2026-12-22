@@ -9,7 +9,7 @@ import { useBackgroundAudio } from "@/hooks/useBackgroundAudio";
 import { useSiteLanguage } from "@/lib/i18n";
 
 export default function Header() {
-  const { t } = useSiteLanguage();
+  const { lang, setLang, t } = useSiteLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
   // Simple click SFX for header button interactions
@@ -94,13 +94,9 @@ export default function Header() {
 
   const menuItems = [
     { label: t.header.nav.home, href: "/", external: false },
+    { label: t.header.nav.projects, href: "#projects", external: false },
     { label: t.header.nav.about, href: "https://www.linkedin.com/in/xvimnt/", external: true },
-    { label: t.header.nav.projects, href: "https://github.com/xvimnt", external: true },
-    {
-      label: t.header.nav.contact,
-      href: "mailto:jvmonteros98@gmail.com?subject=Hello%20Xavi&body=Hey%20there!",
-      external: false,
-    },
+    { label: t.header.nav.contact, href: "#contact", external: false },
   ];
 
   return (
@@ -120,6 +116,32 @@ export default function Header() {
           className="relative ml-auto flex items-center gap-1.5 sm:gap-3"
         >
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* FR | EN language switcher */}
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="flex items-center rounded-full bg-white/80 ring-1 ring-black/10 p-0.5 text-[11px] sm:text-xs font-semibold"
+            >
+              {(["fr", "en"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setLang(code);
+                  }}
+                  aria-pressed={lang === code}
+                  className={`px-2 sm:px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                    lang === code
+                      ? "bg-black text-white"
+                      : "text-black/65 hover:text-black"
+                  }`}
+                >
+                  {code.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
             {/* Audio button (inline UI, hook-powered) */}
             <Button
               size="lg"

@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 export type LangCode = "en" | "es" | "fr";
+
+const LANG_STORAGE_KEY = "portfolio-site-lang";
+const LANG_EVENT_NAME = "portfolio-site-lang-change";
 
 export function detectBrowserLang(): LangCode {
   if (typeof navigator === "undefined") return "en";
   const primary = (navigator.language || navigator.languages?.[0] || "en").toLowerCase();
-  if (primary.startsWith("es")) return "es";
   if (primary.startsWith("fr")) return "fr";
+  if (primary.startsWith("es")) return "es";
   return "en";
 }
 
@@ -16,7 +19,7 @@ export const TRANSLATIONS = {
   en: {
     header: {
       home: "Home",
-      letsTalk: "Let's Talk",
+      letsTalk: "Book a Call",
       menu: "Menu",
       close: "Close",
       openMenu: "Open menu",
@@ -28,32 +31,23 @@ export const TRANSLATIONS = {
       nav: {
         home: "HOME",
         about: "ABOUT",
-        projects: "PROJECTS",
+        projects: "CASE STUDIES",
         contact: "CONTACT",
       },
     },
     bento: {
-      iBuild: "I build",
-      typeWords: [
-        "Enterprise Apps",
-        "Chatbots",
-        "Web Designs",
-        "AI Tools",
-        "AI Flows",
-        "Landing Pages",
-      ],
-      connectTitle: "We have many ways to connect",
-      trustedBy: "Trusted By",
-      companiesCount: "15+ Companies",
-      trustedSubtitle: "Collaborated with teams worldwide",
-      services: "Services",
-      returnLabel: "Return",
-      projectsLabel: "Projects",
-      thisMonth: "this month",
-      successfulProjects: "Successful projects",
-      countries: "Countries",
-      differentTechnologies: "Different technologies",
-      yearsExperience: "Years of professional experience",
+      location: "Based in Paris, France (CET)",
+      roleTitle: "AI & Full-Stack Engineer",
+      heroSummary:
+        "I design and ship production AI pipelines, FastAPI backends, and crisp Next.js interfaces for startups and product teams.",
+      connectTitle: "Direct channels — Paris (CET)",
+      trustedBy: "Production experience",
+      companiesCount: "US, EU & LatAm",
+      trustedSubtitle: "Affiliated Monitoring, UCLA Health & more",
+      monitoredServices: "Services monitored by ML",
+      automatedApps: "Automated applications sent",
+      countries: "Countries worked with",
+      yearsExperience: "Years shipping production software",
       languages: {
         native: "Native",
         spanish: "Spanish",
@@ -61,7 +55,103 @@ export const TRANSLATIONS = {
         french: "French",
       },
       aiFutureCard:
-        "Building the future with the latest AI tools and design trends.",
+        "From production AI agents & voice workers to clean, conversion-focused Next.js products.",
+      viewProjectsCta: "View Case Studies",
+      tryAssistantTitle: "Interactive 3D AI Assistant",
+      tryAssistantSubtitle:
+        "Optional live demo: interview my cloned voice in EN, FR or ES — launched on demand so the page stays instant.",
+      tryAssistantButton: "Launch AI Voice / Text Demo",
+      tryAssistantHint: "On-demand GPU · zero blocking load",
+      bookCall: "Book Call",
+      email: "Email",
+    },
+    sections: {
+      caseStudiesEyebrow: "SELECTED WORK",
+      caseStudiesTitle: "Production Case Studies",
+      caseStudiesSubtitle:
+        "Three systems shipped end-to-end across AI video generation, ML observability, and full-stack automation.",
+      problemLabel: "Problem",
+      solutionLabel: "Architecture",
+      resultLabel: "Result",
+      viewRepo: "View Code",
+      viewLive: "Live Demo",
+      cases: [
+        {
+          id: "perfect-swap",
+          title: "Perfect Swap",
+          badge: "AI Video SaaS",
+          image: "/images/projects/perfect-swap.jpg",
+          problem:
+            "Creators and teams lacked a repeatable pipeline to keep a character's identity consistent across AI video swaps.",
+          solution:
+            "Built an E0→E6 pipeline with FastAPI, Next.js on Cloudflare Pages, ComfyUI serverless GPUs, Gemini & Grok Vision, depth maps, and Paddle billing.",
+          result:
+            "End-to-end SaaS in production with clean stateless storage/queue architecture and monitored uptime.",
+          stack: ["Python", "FastAPI", "Next.js", "ComfyUI", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt",
+          liveUrl: "https://perfect-swap.pages.dev",
+        },
+        {
+          id: "log-anomaly",
+          title: "Log Anomaly Detector",
+          badge: "ML Observability",
+          image: "/images/projects/log-anomaly-detector.jpg",
+          problem:
+            "Ops teams had to spot traffic spikes, latency regressions, and deploy failures across 19+ services without labeled failure logs.",
+          solution:
+            "Engineered an unsupervised Isolation Forest pipeline querying Sumo Logic every 15 min with incremental Parquet retraining and Microsoft Teams alerts.",
+          result:
+            "Automated monitoring of 19+ microservices across Python, RabbitMQ, Nginx & PHP without downloading raw logs.",
+          stack: ["Python", "Scikit-learn", "Parquet", "Sumo Logic", "YAML"],
+          repoUrl: "https://github.com/xvimnt/log-anomaly",
+          liveUrl: "",
+        },
+        {
+          id: "job-hunter",
+          title: "Job Hunter Automation",
+          badge: "Automation & Tooling",
+          image: "/images/projects/job-hunter-automation.jpg",
+          problem:
+            "Manually tailoring cover letters and filling repetitive ATS portals wasted hours every week during technical job searches.",
+          solution:
+            "Built a Python automation engine with persistent browser sessions, unified ATS handlers, SQLite tracking, Docker, and tailored cover letter generation.",
+          result:
+            "300+ applications submitted in 2 weeks, directly generating 5 technical assessments and 3 interviews.",
+          stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
+          repoUrl: "https://github.com/xvimnt/job-hunter-automation",
+          liveUrl: "",
+        },
+      ],
+      funnelEyebrow: "WORK TOGETHER",
+      funnelTitle: "Two Clear Ways to Collaborate",
+      clientsBadge: "FOR CLIENTS & FOUNDERS",
+      clientsTitle: "Ship fast with senior AI + Full-Stack execution",
+      clientsOffers: [
+        {
+          title: "Full-Stack MVP in production",
+          desc: "Next.js, FastAPI, PostgreSQL/Supabase, auth, billing, and CI/CD ready for real users.",
+        },
+        {
+          title: "AI agents & workflow automation",
+          desc: "LLM pipelines, voice/vision integrations, scrapers, CRM enrichment, and cost-guarded GPU inference.",
+        },
+        {
+          title: "UI/UX redesign & new features",
+          desc: "Modern product interfaces, dashboards, performance tuning, and end-to-end feature delivery.",
+        },
+      ],
+      clientsCta: "Book a 15-min Discovery Call",
+      recruitersBadge: "FOR RECRUITERS & HIRING TEAMS",
+      recruitersTitle: "Based in Paris, France (CET) · Open to AI / Full-Stack",
+      recruitersAvailability:
+        "Available for AI/Full-Stack Engineering roles and Apprenticeship (Alternance) in France. Fluent in English (C1), French (C1), and Spanish (Native).",
+      recruitersStackLabel: "Core Production Stack",
+      recruitersStack:
+        "Python · FastAPI · TypeScript · Next.js · React · PostgreSQL / Supabase · Docker · Cloudflare Workers · Modal · OpenRouter · Scikit-learn",
+      cvFrCta: "Request CV (FR)",
+      cvEnCta: "Request CV (EN)",
+      linkedinCta: "LinkedIn Profile",
+      footerNote: "Xavi Monterroso · Paris, France (CET) · Built with Next.js & Cloudflare Workers",
     },
     avatar: {
       voice: "Voice",
@@ -94,91 +184,10 @@ export const TRANSLATIONS = {
       dismiss: "Continue without camera",
     },
   },
-  es: {
-    header: {
-      home: "Inicio",
-      letsTalk: "Hablemos",
-      menu: "Menú",
-      close: "Cerrar",
-      openMenu: "Abrir menú",
-      closeMenu: "Cerrar menú",
-      muteSound: "Silenciar sonido",
-      enableSound: "Activar sonido",
-      soundOn: "Sonido activado",
-      soundOff: "Sonido desactivado",
-      nav: {
-        home: "INICIO",
-        about: "ACERCA",
-        projects: "PROYECTOS",
-        contact: "CONTACTO",
-      },
-    },
-    bento: {
-      iBuild: "Construyo",
-      typeWords: [
-        "Apps Empresariales",
-        "Chatbots",
-        "Diseño Web",
-        "Herramientas IA",
-        "Flujos IA",
-        "Landing Pages",
-      ],
-      connectTitle: "Tenemos muchas formas de conectar",
-      trustedBy: "Con la confianza de",
-      companiesCount: "15+ Empresas",
-      trustedSubtitle: "Colaborando con equipos en todo el mundo",
-      services: "Servicios",
-      returnLabel: "Retorno",
-      projectsLabel: "Proyectos",
-      thisMonth: "este mes",
-      successfulProjects: "Proyectos exitosos",
-      countries: "Países",
-      differentTechnologies: "Tecnologías distintas",
-      yearsExperience: "Años de experiencia profesional",
-      languages: {
-        native: "Nativo",
-        spanish: "Español",
-        english: "Inglés",
-        french: "Francés",
-      },
-      aiFutureCard:
-        "Construyendo el futuro con las últimas herramientas de IA y tendencias de diseño.",
-    },
-    avatar: {
-      voice: "Voz",
-      stop: "Detener",
-      listening: "Escuchando...",
-      playIntroTitle: "Reproducir presentación con voz",
-      stopIntroTitle: "Detener presentación con voz",
-      askPlaceholder: "Pregúntame algo...",
-      thinkingPlaceholder: "Pensando...",
-      askButtonTitle: "Preguntar a Javier",
-      closeReplyAria: "Cerrar mensaje",
-      serviceError: "No se pudo conectar con el servicio de IA.",
-      connectionError: "Error de conexión.",
-      rateLimitError:
-        "Has alcanzado el límite de 15 respuestas. Podrás volver a intentarlo en 24 horas.",
-      warmup: {
-        warmingVoice: "Despertando motor de voz...",
-        loadingAvatar: "Cargando modelo 3D y voz...",
-        syncingAvatar: "Sincronizando avatar...",
-        ready: "Listo",
-        coldStartHint: "Primer arranque en frío · unos segundos",
-      },
-    },
-    modal: {
-      title: "Entrevista en tiempo real",
-      description:
-        "La cámara se activará para leer tus labios y tu mirada, permitiéndote tener una entrevista en tiempo real directamente con el modelo 3D.",
-      accept: "Activar cámara y comenzar",
-      loading: "Activando...",
-      dismiss: "Continuar sin cámara",
-    },
-  },
   fr: {
     header: {
       home: "Accueil",
-      letsTalk: "Parlons-en",
+      letsTalk: "Planifier un appel",
       menu: "Menu",
       close: "Fermer",
       openMenu: "Ouvrir le menu",
@@ -190,32 +199,23 @@ export const TRANSLATIONS = {
       nav: {
         home: "ACCUEIL",
         about: "À PROPOS",
-        projects: "PROJETS",
+        projects: "ÉTUDES DE CAS",
         contact: "CONTACT",
       },
     },
     bento: {
-      iBuild: "Je crée",
-      typeWords: [
-        "Apps Entreprise",
-        "Chatbots",
-        "Design Web",
-        "Outils IA",
-        "Flux IA",
-        "Landing Pages",
-      ],
-      connectTitle: "Plusieurs façons de se connecter",
-      trustedBy: "Approuvé par",
-      companiesCount: "15+ Entreprises",
-      trustedSubtitle: "Collaboration avec des équipes internationales",
-      services: "Services",
-      returnLabel: "Retour",
-      projectsLabel: "Projets",
-      thisMonth: "ce mois-ci",
-      successfulProjects: "Projets réussis",
-      countries: "Pays",
-      differentTechnologies: "Technologies maîtrisées",
-      yearsExperience: "Ans d'expérience professionnelle",
+      location: "Basé à Paris, France (CET)",
+      roleTitle: "Ingénieur IA & Full-Stack",
+      heroSummary:
+        "Je conçois et déploie des pipelines IA en production, des backends FastAPI et des interfaces Next.js soignées pour startups et équipes produit.",
+      connectTitle: "Contact direct — Paris (CET)",
+      trustedBy: "Expérience en production",
+      companiesCount: "US, UE & LatAm",
+      trustedSubtitle: "Affiliated Monitoring, UCLA Health & plus",
+      monitoredServices: "Services suivis par ML",
+      automatedApps: "Candidatures automatisées",
+      countries: "Pays de collaboration",
+      yearsExperience: "Ans d'expérience en production",
       languages: {
         native: "Natif",
         spanish: "Espagnol",
@@ -223,7 +223,103 @@ export const TRANSLATIONS = {
         french: "Français",
       },
       aiFutureCard:
-        "Construire l'avenir avec les derniers outils d'IA et tendances design.",
+        "Des agents IA et workers vocaux en production jusqu'aux produits SaaS Next.js performants.",
+      viewProjectsCta: "Voir les études de cas",
+      tryAssistantTitle: "Assistant IA 3D interactif",
+      tryAssistantSubtitle:
+        "Démo optionnelle en direct : échangez avec ma voix clonée en FR, EN ou ES — lancée à la demande pour un chargement instantané.",
+      tryAssistantButton: "Tester l'assistant IA vocal / texte",
+      tryAssistantHint: "GPU à la demande · aucun blocage",
+      bookCall: "Appel 15 min",
+      email: "E-mail",
+    },
+    sections: {
+      caseStudiesEyebrow: "PROJETS SÉLECTIONNÉS",
+      caseStudiesTitle: "Études de cas en production",
+      caseStudiesSubtitle:
+        "Trois systèmes livrés de bout en bout : vidéo IA, observabilité ML et automatisation full-stack.",
+      problemLabel: "Problème",
+      solutionLabel: "Architecture",
+      resultLabel: "Résultat",
+      viewRepo: "Voir le code",
+      viewLive: "Démo live",
+      cases: [
+        {
+          id: "perfect-swap",
+          title: "Perfect Swap",
+          badge: "SaaS Vidéo IA",
+          image: "/images/projects/perfect-swap.jpg",
+          problem:
+            "Les créateurs manquaient d'un pipeline fiable pour conserver l'identité d'un personnage dans des swaps vidéo IA.",
+          solution:
+            "Architecture E0→E6 avec FastAPI, Next.js sur Cloudflare Pages, ComfyUI serverless, Gemini & Grok Vision, depth maps et facturation Paddle.",
+          result:
+            "SaaS complet en production avec architecture stateless (stockage/files) et monitoring actif.",
+          stack: ["Python", "FastAPI", "Next.js", "ComfyUI", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt",
+          liveUrl: "https://perfect-swap.pages.dev",
+        },
+        {
+          id: "log-anomaly",
+          title: "Log Anomaly Detector",
+          badge: "Observabilité ML",
+          image: "/images/projects/log-anomaly-detector.jpg",
+          problem:
+            "Les équipes Ops devaient détecter les pics de trafic, régressions de latence et erreurs de déploiement sur 19+ services sans logs labellisés.",
+          solution:
+            "Pipeline Isolation Forest non supervisé interrogeant Sumo Logic toutes les 15 min, réentraînement incrémental Parquet et alertes Microsoft Teams.",
+          result:
+            "Surveillance automatisée de 19+ microservices (Python, RabbitMQ, Nginx, PHP) sans télécharger les logs bruts.",
+          stack: ["Python", "Scikit-learn", "Parquet", "Sumo Logic", "YAML"],
+          repoUrl: "https://github.com/xvimnt/log-anomaly",
+          liveUrl: "",
+        },
+        {
+          id: "job-hunter",
+          title: "Job Hunter Automation",
+          badge: "Automatisation & Outils",
+          image: "/images/projects/job-hunter-automation.jpg",
+          problem:
+            "Personnaliser chaque lettre de motivation et remplir des formulaires ATS répétitifs prenait des heures chaque semaine.",
+          solution:
+            "Moteur Python avec sessions navigateur persistantes, handlers ATS unifiés, suivi SQLite, Docker et génération de lettres ciblées.",
+          result:
+            "300+ candidatures envoyées en 2 semaines, générant 5 tests techniques et 3 entretiens.",
+          stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
+          repoUrl: "https://github.com/xvimnt/job-hunter-automation",
+          liveUrl: "",
+        },
+      ],
+      funnelEyebrow: "COLLABORONS",
+      funnelTitle: "Deux parcours clairs selon votre besoin",
+      clientsBadge: "POUR CLIENTS & FONDATEURS",
+      clientsTitle: "Avancez vite avec une exécution senior IA + Full-Stack",
+      clientsOffers: [
+        {
+          title: "MVP Full-Stack en production",
+          desc: "Next.js, FastAPI, PostgreSQL/Supabase, auth, paiements et CI/CD prêts pour vos premiers utilisateurs.",
+        },
+        {
+          title: "Agents IA & automatisations",
+          desc: "Pipelines LLM, intégrations voix/vision, scraping, enrichissement CRM et inférence GPU maîtrisée.",
+        },
+        {
+          title: "Refonte UI/UX & nouvelles features",
+          desc: "Interfaces produit modernes, tableaux de bord, optimisation des performances et livraison rapide.",
+        },
+      ],
+      clientsCta: "Réserver un appel découverte (15 min)",
+      recruitersBadge: "POUR RECRUTEURS & ÉQUIPES TECH",
+      recruitersTitle: "Basé à Paris, France (CET) · Disponible IA / Full-Stack",
+      recruitersAvailability:
+        "Disponible pour des postes Ingénieur IA / Full-Stack et Alternance en France. Courant en français (C1), anglais (C1) et espagnol (natif).",
+      recruitersStackLabel: "Stack principal en production",
+      recruitersStack:
+        "Python · FastAPI · TypeScript · Next.js · React · PostgreSQL / Supabase · Docker · Cloudflare Workers · Modal · OpenRouter · Scikit-learn",
+      cvFrCta: "Demander le CV (FR)",
+      cvEnCta: "Demander le CV (EN)",
+      linkedinCta: "Profil LinkedIn",
+      footerNote: "Xavi Monterroso · Paris, France (CET) · Construit avec Next.js & Cloudflare Workers",
     },
     avatar: {
       voice: "Voix",
@@ -256,20 +352,225 @@ export const TRANSLATIONS = {
       dismiss: "Continuer sans caméra",
     },
   },
+  es: {
+    header: {
+      home: "Inicio",
+      letsTalk: "Agendar llamada",
+      menu: "Menú",
+      close: "Cerrar",
+      openMenu: "Abrir menú",
+      closeMenu: "Cerrar menú",
+      muteSound: "Silenciar sonido",
+      enableSound: "Activar sonido",
+      soundOn: "Sonido activado",
+      soundOff: "Sonido desactivado",
+      nav: {
+        home: "INICIO",
+        about: "ACERCA",
+        projects: "CASOS DE ESTUDIO",
+        contact: "CONTACTO",
+      },
+    },
+    bento: {
+      location: "Basado en París, Francia (CET)",
+      roleTitle: "Ingeniero de IA & Full-Stack",
+      heroSummary:
+        "Diseño y despliego pipelines de IA en producción, backends FastAPI e interfaces Next.js para startups y equipos de producto.",
+      connectTitle: "Contacto directo — París (CET)",
+      trustedBy: "Experiencia en producción",
+      companiesCount: "EE. UU., UE y LatAm",
+      trustedSubtitle: "Affiliated Monitoring, UCLA Health y más",
+      monitoredServices: "Servicios monitoreados con ML",
+      automatedApps: "Postulaciones automatizadas",
+      countries: "Países de colaboración",
+      yearsExperience: "Años enviando software a producción",
+      languages: {
+        native: "Nativo",
+        spanish: "Español",
+        english: "Inglés",
+        french: "Francés",
+      },
+      aiFutureCard:
+        "De agentes de IA y workers de voz en producción a productos SaaS Next.js.",
+      viewProjectsCta: "Ver casos de estudio",
+      tryAssistantTitle: "Asistente IA 3D interactivo",
+      tryAssistantSubtitle:
+        "Demo opcional en vivo: conversa con mi voz clonada en ES, EN o FR — se carga bajo demanda.",
+      tryAssistantButton: "Probar asistente IA por voz / texto",
+      tryAssistantHint: "GPU bajo demanda · carga instantánea",
+      bookCall: "Llamada 15 min",
+      email: "Correo",
+    },
+    sections: {
+      caseStudiesEyebrow: "TRABAJO SELECCIONADO",
+      caseStudiesTitle: "Casos de estudio en producción",
+      caseStudiesSubtitle:
+        "Tres sistemas construidos de principio a fin: video con IA, observabilidad ML y automatización full-stack.",
+      problemLabel: "Problema",
+      solutionLabel: "Arquitectura",
+      resultLabel: "Resultado",
+      viewRepo: "Ver código",
+      viewLive: "Demo en vivo",
+      cases: [
+        {
+          id: "perfect-swap",
+          title: "Perfect Swap",
+          badge: "SaaS de Video IA",
+          image: "/images/projects/perfect-swap.jpg",
+          problem:
+            "Los creadores no tenían un pipeline confiable para mantener la identidad de un personaje en swaps de video IA.",
+          solution:
+            "Pipeline E0→E6 con FastAPI, Next.js en Cloudflare Pages, ComfyUI serverless, Gemini & Grok Vision, depth maps y Paddle.",
+          result:
+            "SaaS en producción con arquitectura stateless (storage/queues) y monitoreo activo.",
+          stack: ["Python", "FastAPI", "Next.js", "ComfyUI", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt",
+          liveUrl: "https://perfect-swap.pages.dev",
+        },
+        {
+          id: "log-anomaly",
+          title: "Log Anomaly Detector",
+          badge: "Observabilidad ML",
+          image: "/images/projects/log-anomaly-detector.jpg",
+          problem:
+            "Detectar picos de tráfico, latencia y fallos de deploy en 19+ servicios sin datos etiquetados.",
+          solution:
+            "Pipeline Isolation Forest consultando Sumo Logic cada 15 min, reentrenamiento incremental en Parquet y alertas a Microsoft Teams.",
+          result:
+            "Monitoreo automático de 19+ microservicios (Python, RabbitMQ, Nginx, PHP) sin descargar logs crudos.",
+          stack: ["Python", "Scikit-learn", "Parquet", "Sumo Logic", "YAML"],
+          repoUrl: "https://github.com/xvimnt/log-anomaly",
+          liveUrl: "",
+        },
+        {
+          id: "job-hunter",
+          title: "Job Hunter Automation",
+          badge: "Automatización",
+          image: "/images/projects/job-hunter-automation.jpg",
+          problem:
+            "Personalizar cartas y llenar portales ATS repetitivos consumía horas cada semana.",
+          solution:
+            "Motor en Python con sesiones persistentes, handlers ATS unificados, SQLite, Docker y generación de cartas a medida.",
+          result:
+            "300+ postulaciones en 2 semanas → 5 pruebas técnicas y 3 entrevistas.",
+          stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
+          repoUrl: "https://github.com/xvimnt/job-hunter-automation",
+          liveUrl: "",
+        },
+      ],
+      funnelEyebrow: "TRABAJEMOS JUNTOS",
+      funnelTitle: "Dos caminos claros según lo que buscas",
+      clientsBadge: "PARA CLIENTES Y FUNDADORES",
+      clientsTitle: "Lanza rápido con ejecución senior IA + Full-Stack",
+      clientsOffers: [
+        {
+          title: "MVP Full-Stack en producción",
+          desc: "Next.js, FastAPI, PostgreSQL/Supabase, auth, pagos y CI/CD listos para usuarios reales.",
+        },
+        {
+          title: "Agentes IA y automatizaciones",
+          desc: "Pipelines LLM, integraciones voz/visión, CRM enrichment e inferencia GPU eficiente.",
+        },
+        {
+          title: "Rediseño UI/UX y nuevas features",
+          desc: "Interfaces modernas, dashboards, optimización de rendimiento y entrega rápida.",
+        },
+      ],
+      clientsCta: "Agendar llamada de 15 min",
+      recruitersBadge: "PARA RECLUTADORES Y EQUIPOS",
+      recruitersTitle: "Basado en París, Francia (CET) · Disponible IA / Full-Stack",
+      recruitersAvailability:
+        "Disponible para roles de Ingeniería IA / Full-Stack y Alternance en Francia. Español (Nativo), Inglés (C1), Francés (C1).",
+      recruitersStackLabel: "Stack principal en producción",
+      recruitersStack:
+        "Python · FastAPI · TypeScript · Next.js · React · PostgreSQL / Supabase · Docker · Cloudflare Workers · Modal · OpenRouter · Scikit-learn",
+      cvFrCta: "Solicitar CV (FR)",
+      cvEnCta: "Solicitar CV (EN)",
+      linkedinCta: "Perfil LinkedIn",
+      footerNote: "Xavi Monterroso · París, Francia (CET) · Hecho con Next.js & Cloudflare Workers",
+    },
+    avatar: {
+      voice: "Voz",
+      stop: "Detener",
+      listening: "Escuchando...",
+      playIntroTitle: "Reproducir presentación con voz",
+      stopIntroTitle: "Detener presentación con voz",
+      askPlaceholder: "Pregúntame algo...",
+      thinkingPlaceholder: "Pensando...",
+      askButtonTitle: "Preguntar a Javier",
+      closeReplyAria: "Cerrar mensaje",
+      serviceError: "No se pudo conectar con el servicio de IA.",
+      connectionError: "Error de conexión.",
+      rateLimitError:
+        "Has alcanzado el límite de 15 respuestas. Podrás volver a intentarlo en 24 horas.",
+      warmup: {
+        warmingVoice: "Despertando motor de voz...",
+        loadingAvatar: "Cargando modelo 3D y voz...",
+        syncingAvatar: "Sincronizando avatar...",
+        ready: "Listo",
+        coldStartHint: "Primer arranque en frío · unos segundos",
+      },
+    },
+    modal: {
+      title: "Entrevista en tiempo real",
+      description:
+        "La cámara se activará para leer tus labios y tu mirada, permitiéndote tener una entrevista en tiempo real directamente con el modelo 3D.",
+      accept: "Activar cámara y comenzar",
+      loading: "Activando...",
+      dismiss: "Continuar sin cámara",
+    },
+  },
 } as const;
 
 export type SiteTranslations = (typeof TRANSLATIONS)[LangCode];
 
-export function useSiteLanguage(): { lang: LangCode; t: SiteTranslations } {
-  const [lang, setLang] = useState<LangCode>("en");
+export function useSiteLanguage(): {
+  lang: LangCode;
+  setLang: (next: LangCode) => void;
+  t: SiteTranslations;
+} {
+  const [lang, setLangState] = useState<LangCode>("en");
 
   useEffect(() => {
-    const detected = detectBrowserLang();
-    setLang(detected);
+    let initial: LangCode = detectBrowserLang();
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === "en" || saved === "fr" || saved === "es") {
+        initial = saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setLangState(initial);
     if (typeof document !== "undefined") {
-      document.documentElement.lang = detected;
+      document.documentElement.lang = initial;
+    }
+
+    const onSync = (e: Event) => {
+      const next = (e as CustomEvent<LangCode>).detail;
+      if (next === "en" || next === "fr" || next === "es") {
+        setLangState(next);
+        document.documentElement.lang = next;
+      }
+    };
+    window.addEventListener(LANG_EVENT_NAME, onSync);
+    return () => window.removeEventListener(LANG_EVENT_NAME, onSync);
+  }, []);
+
+  const setLang = useCallback((next: LangCode) => {
+    setLangState(next);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent<LangCode>(LANG_EVENT_NAME, { detail: next }));
     }
   }, []);
 
-  return { lang, t: TRANSLATIONS[lang] };
+  return { lang, setLang, t: TRANSLATIONS[lang] };
 }

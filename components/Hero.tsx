@@ -3,10 +3,11 @@
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
+import PortfolioSections from "@/components/PortfolioSections";
 
 export default function Hero() {
   return (
-    <section className="relative min-h-screen xl:h-[100dvh] flex flex-col overflow-x-hidden xl:overflow-hidden">
+    <div className="relative min-h-screen flex flex-col overflow-x-hidden">
       {/* Full-width 3D gradient background */}
       <div className="fixed inset-0 w-full h-full pointer-events-none z-0">
         <ThreeScene />
@@ -15,10 +16,12 @@ export default function Hero() {
       <div className="relative z-50 w-full pt-2 sm:pt-4 shrink-0">
         <Header />
       </div>
-      {/* Bento grids visible by default, filling remaining space */}
-      <div className="relative z-40 flex-1 min-h-0 flex items-start xl:items-center justify-center w-full py-4 sm:py-5 md:py-6 xl:py-5">
+      {/* Bento hero grid */}
+      <section className="relative z-40 flex items-center justify-center w-full py-4 sm:py-6 xl:py-8">
         <BentoGrids />
-      </div>
-    </section>
+      </section>
+      {/* Featured case studies & dual conversion funnel */}
+      <PortfolioSections />
+    </div>
   );
 }

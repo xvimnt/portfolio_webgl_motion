@@ -1,0 +1,228 @@
+"use client";
+
+import React from "react";
+import Image from "next/image";
+import {
+  ArrowUpRight,
+  Calendar,
+  Code2,
+  FileText,
+  MapPin,
+  Sparkles,
+  Briefcase,
+} from "lucide-react";
+import { useSiteLanguage } from "@/lib/i18n";
+
+export default function PortfolioSections() {
+  const { t } = useSiteLanguage();
+  const s = t.sections;
+
+  const calendlyUrl =
+    process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
+    "mailto:jvmonteros98@gmail.com?subject=15-min%20Discovery%20Call";
+
+  return (
+    <div className="relative z-40 w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-16 space-y-12 sm:space-y-16">
+      {/* Section 1: 3 Featured Case Studies */}
+      <section id="projects" className="scroll-mt-24 space-y-6">
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
+            {s.caseStudiesEyebrow}
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+            {s.caseStudiesTitle}
+          </h2>
+          <p className="text-sm sm:text-base text-black/70 max-w-2xl">
+            {s.caseStudiesSubtitle}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6">
+          {s.cases.map((project) => (
+            <article
+              key={project.id}
+              className="group rounded-2xl backdrop-blur-xl bg-white/70 ring-1 ring-black/5 shadow-sm overflow-hidden flex flex-col"
+            >
+              <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
+                <Image
+                  src={project.image}
+                  alt={project.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 33vw"
+                  className="object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-black/70 backdrop-blur-md px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/15">
+                  {project.badge}
+                </span>
+              </div>
+
+              <div className="p-5 sm:p-6 flex flex-col flex-1 gap-4">
+                <h3 className="text-lg sm:text-xl font-semibold text-black tracking-tight">
+                  {project.title}
+                </h3>
+
+                <div className="space-y-2.5 text-xs sm:text-sm text-black/75 leading-relaxed flex-1">
+                  <p>
+                    <span className="font-semibold text-black">{s.problemLabel}: </span>
+                    {project.problem}
+                  </p>
+                  <p>
+                    <span className="font-semibold text-black">{s.solutionLabel}: </span>
+                    {project.solution}
+                  </p>
+                  <p className="rounded-xl bg-emerald-500/10 ring-1 ring-emerald-700/15 px-3 py-2 text-emerald-950">
+                    <span className="font-semibold">{s.resultLabel}: </span>
+                    {project.result}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {project.stack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-medium text-black/75"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
+                  {project.liveUrl ? (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-black text-white px-4 py-2 text-xs font-semibold hover:bg-black/85 transition-colors"
+                    >
+                      {s.viewLive}
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  ) : null}
+                  <a
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2 text-xs font-semibold hover:bg-black/5 transition-colors"
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    {s.viewRepo}
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Section 2: Dual Conversion Funnel (Clients & Recruiters) */}
+      <section id="contact" className="scroll-mt-24 space-y-6">
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
+            {s.funnelEyebrow}
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+            {s.funnelTitle}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
+          {/* Clients / Freelance Card */}
+          <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black text-white px-3 py-1 text-[11px] font-semibold tracking-wide">
+                <Sparkles className="h-3 w-3" />
+                {s.clientsBadge}
+              </span>
+              <h3 className="text-xl sm:text-2xl font-semibold text-black tracking-tight">
+                {s.clientsTitle}
+              </h3>
+            </div>
+
+            <div className="space-y-3 flex-1">
+              {s.clientsOffers.map((offer) => (
+                <div
+                  key={offer.title}
+                  className="rounded-xl bg-white/80 ring-1 ring-black/5 p-4"
+                >
+                  <p className="text-sm font-semibold text-black">{offer.title}</p>
+                  <p className="mt-1 text-xs sm:text-sm text-black/70 leading-relaxed">
+                    {offer.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <a
+              href={calendlyUrl}
+              target={calendlyUrl.startsWith("http") ? "_blank" : undefined}
+              rel={calendlyUrl.startsWith("http") ? "noreferrer" : undefined}
+              className="inline-flex w-fit items-center gap-2 rounded-full bg-black text-white px-6 py-3 text-sm font-semibold hover:bg-black/85 transition-colors shadow-sm"
+            >
+              <Calendar className="h-4 w-4" />
+              {s.clientsCta}
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+          </div>
+
+          {/* Recruiters Card */}
+          <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#336277] text-white px-3 py-1 text-[11px] font-semibold tracking-wide">
+                <Briefcase className="h-3 w-3" />
+                {s.recruitersBadge}
+              </span>
+              <h3 className="text-xl sm:text-2xl font-semibold text-black tracking-tight flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-[#336277] shrink-0" />
+                {s.recruitersTitle}
+              </h3>
+            </div>
+
+            <p className="text-sm text-black/75 leading-relaxed">
+              {s.recruitersAvailability}
+            </p>
+
+            <div className="rounded-xl bg-white/80 ring-1 ring-black/5 p-4 space-y-1.5 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-black/55">
+                {s.recruitersStackLabel}
+              </p>
+              <p className="text-xs sm:text-sm text-black/85 leading-relaxed font-medium">
+                {s.recruitersStack}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="mailto:jvmonteros98@gmail.com?subject=CV%20Request%20(FR)%20-%20AI%20%26%20Full-Stack"
+                className="inline-flex items-center gap-2 rounded-full bg-black text-white px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-black/85 transition-colors"
+              >
+                <FileText className="h-4 w-4" />
+                {s.cvFrCta}
+              </a>
+              <a
+                href="mailto:jvmonteros98@gmail.com?subject=CV%20Request%20(EN)%20-%20AI%20%26%20Full-Stack"
+                className="inline-flex items-center gap-2 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-black/5 transition-colors"
+              >
+                <FileText className="h-4 w-4" />
+                {s.cvEnCta}
+              </a>
+              <a
+                href="https://www.linkedin.com/in/xvimnt/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-black/5 transition-colors"
+              >
+                {s.linkedinCta}
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="rounded-2xl backdrop-blur-xl bg-white/55 ring-1 ring-black/5 px-6 py-4 text-center text-xs text-black/65">
+        {s.footerNote}
+      </footer>
+    </div>
+  );
+}

@@ -5,7 +5,15 @@ import Image from "next/image";
 import TalkingAvatar from "./TalkingAvatar";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
-import { CheckCircle2, Globe2, Code2 } from "lucide-react";
+import {
+  Activity,
+  ArrowDownRight,
+  Calendar,
+  MapPin,
+  Mic,
+  Send,
+  Globe2,
+} from "lucide-react";
 import { useSiteLanguage } from "@/lib/i18n";
 
 function RotatingShape() {
@@ -53,7 +61,7 @@ function RotatingShapeCanvas() {
   return (
     <div
       ref={hostRef}
-      className="relative w-28 h-20 sm:w-36 sm:h-24 lg:w-40 lg:h-28 xl:w-36 xl:h-24 2xl:w-44 2xl:h-28 shrink-0 overflow-hidden rounded-xl"
+      className="relative w-24 h-20 sm:w-32 sm:h-24 lg:w-36 lg:h-24 xl:w-32 xl:h-24 shrink-0 overflow-hidden rounded-xl"
     >
       <Canvas
         frameloop={inView && tabVisible ? "always" : "never"}
@@ -71,57 +79,18 @@ function RotatingShapeCanvas() {
 }
 
 export default function BentoGrids() {
-  const { lang, t } = useSiteLanguage();
+  const { t } = useSiteLanguage();
+  const [avatarActive, setAvatarActive] = React.useState(false);
 
-  // Typewriter effect
-  const typeWords = t.bento.typeWords;
-  const [twWord, setTwWord] = React.useState(0);
-  const [twText, setTwText] = React.useState("");
-  const [twDel, setTwDel] = React.useState(false);
-
-  React.useEffect(() => {
-    setTwWord(0);
-    setTwText("");
-    setTwDel(false);
-  }, [lang]);
-
-  React.useEffect(() => {
-    const current = typeWords[twWord] || typeWords[0];
-    const typeSpeed = 80;
-    const deleteSpeed = 40;
-    const holdTime = 1100;
-    const gapTime = 250;
-    let t: ReturnType<typeof setTimeout> | null = null;
-    if (!twDel) {
-      if (twText.length < current.length) {
-        t = setTimeout(() => setTwText(current.slice(0, twText.length + 1)), typeSpeed);
-      } else {
-        t = setTimeout(() => setTwDel(true), holdTime);
-      }
-    } else {
-      if (twText.length > 0) {
-        t = setTimeout(() => setTwText(current.slice(0, twText.length - 1)), deleteSpeed);
-      } else {
-        t = setTimeout(() => {
-          setTwDel(false);
-          setTwWord((w) => (w + 1) % typeWords.length);
-        }, gapTime);
-      }
-    }
-    return () => {
-      if (t) clearTimeout(t);
-    };
-  }, [twText, twDel, twWord, typeWords]);
+  const calendlyUrl =
+    process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
+    "mailto:jvmonteros98@gmail.com?subject=15-min%20Discovery%20Call";
 
   const companyLogos = [
     "/images/uclah.png",
     "/images/affiliated.png",
     "/images/ufinet.jpg",
     "/images/safedose.png",
-    "/images/liftnet.jpeg",
-    "/images/pavus.png",
-    "/images/disatel.png",
-    "/images/ecotermo.jpeg",
   ];
 
   const socialLinks = [
@@ -129,243 +98,205 @@ export default function BentoGrids() {
       href: "https://www.linkedin.com/in/xvimnt/",
       src: "/svgs/linkedin.svg",
       alt: "LinkedIn",
+      external: true,
     },
     {
-      href: "https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great",
-      src: "/svgs/whatsapp.svg",
-      alt: "WhatsApp",
-    },
-    {
-      href: "mailto:jvmonteros98@gmail.com?subject=Hello%20Xavi&body=Hey%20there!",
+      href: "mailto:jvmonteros98@gmail.com?subject=AI%20%26%20Full-Stack%20Inquiry",
       src: "/svgs/gmail.svg",
-      alt: "Gmail",
+      alt: t.bento.email,
+      external: false,
     },
     {
       href: "https://github.com/xvimnt",
       src: "/svgs/github.svg",
       alt: "GitHub",
+      external: true,
     },
   ];
 
   return (
-    <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto xl:h-full xl:max-h-[760px] pb-6 xl:pb-0">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-4 gap-4 lg:gap-5 2xl:gap-6 xl:h-full">
-        {/* Card 1: About ("I build...") */}
-        <div className="relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 overflow-hidden flex flex-col justify-between min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
-          <h3 className="relative z-10 text-black text-xl sm:text-2xl 2xl:text-3xl font-semibold leading-tight">
-            {t.bento.iBuild}
-            <br />
-            <span className="text-lg sm:text-xl 2xl:text-2xl font-normal text-black/80">{twText}&nbsp;</span>
-          </h3>
+    <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-6 xl:pb-0">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-[repeat(4,minmax(150px,1fr))] gap-4 lg:gap-5 2xl:gap-6">
+        {/* Card 1: Static Positioning Headline + Paris location */}
+        <div className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 overflow-hidden flex flex-col justify-between gap-4 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
+          <div className="relative z-10 flex flex-col gap-3">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-medium text-black/80">
+              <MapPin className="h-3 w-3 shrink-0" />
+              {t.bento.location}
+            </span>
+            <h1 className="text-black text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold leading-tight tracking-tight">
+              {t.bento.roleTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-black/75 leading-relaxed">
+              {t.bento.heroSummary}
+            </p>
+          </div>
+          <a
+            href="#projects"
+            className="relative z-10 inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-black hover:opacity-70 transition-opacity"
+          >
+            {t.bento.viewProjectsCta}
+            <ArrowDownRight className="h-3.5 w-3.5" />
+          </a>
           <img
             src="/svgs/waves-abstract.svg"
             alt=""
             aria-hidden
-            className="pointer-events-none absolute right-0 -bottom-14 md:-bottom-20 xl:-bottom-44 2xl:-bottom-56 xl:inset-x-0 xl:-left-2 -rotate-15 w-2/3 sm:w-1/2 md:w-3/4 xl:w-full select-none opacity-45 xl:opacity-80 z-0"
+            className="pointer-events-none absolute right-0 -bottom-14 md:-bottom-20 xl:-bottom-44 2xl:-bottom-56 xl:inset-x-0 xl:-left-2 -rotate-15 w-2/3 sm:w-1/2 md:w-3/4 xl:w-full select-none opacity-35 xl:opacity-65 z-0"
           />
         </div>
 
-        {/* Card 2: Social ("We have many ways to connect") */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:p-4 2xl:p-5 flex flex-col justify-center items-center gap-2.5 2xl:gap-3 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0">
-          <h3 className="text-base sm:text-lg 2xl:text-xl text-center font-semibold text-black leading-snug">
+        {/* Card 2: Direct channels (Calendly / LinkedIn / Email / GitHub — no +502 WhatsApp) */}
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 flex flex-col justify-center items-center gap-2.5 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0">
+          <h2 className="text-sm sm:text-base text-center font-semibold text-black leading-snug">
             {t.bento.connectTitle}
-          </h3>
-          <div className="flex items-center justify-center gap-3 sm:gap-3.5 2xl:gap-4 w-full">
-            {/* Decorative spacer tiles only when there is ample horizontal width */}
-            <div
-              aria-hidden
-              className="hidden 2xl:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-12 2xl:size-[52px]"
-            />
-            <div
-              aria-hidden
-              className="hidden md:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
-            />
-            {socialLinks.map(({ href, src, alt }) => (
+          </h2>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 w-full">
+            <a
+              href={calendlyUrl}
+              target={calendlyUrl.startsWith("http") ? "_blank" : undefined}
+              rel={calendlyUrl.startsWith("http") ? "noreferrer" : undefined}
+              className="inline-flex items-center gap-2 rounded-xl bg-black text-white px-4 h-11 text-xs sm:text-sm font-semibold hover:bg-black/85 transition-colors shadow-sm"
+            >
+              <Calendar className="h-4 w-4" />
+              {t.bento.bookCall}
+            </a>
+            {socialLinks.map(({ href, src, alt, external }) => (
               <a
                 key={href}
                 href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:shadow-md transition-shadow active:scale-95"
+                target={external ? "_blank" : undefined}
+                rel={external ? "noreferrer" : undefined}
+                aria-label={alt}
+                title={alt}
+                className="shrink-0 rounded-xl backdrop-blur-md bg-white/80 ring-1 ring-black/10 shadow-sm p-2.5 size-11 flex items-center justify-center hover:shadow-md transition-shadow active:scale-95"
               >
-                <Image src={src} alt={alt} width={32} height={32} className="opacity-90 size-6 sm:size-7 2xl:size-8" />
+                <Image src={src} alt={alt} width={28} height={28} className="opacity-90 size-6" />
               </a>
             ))}
-            <div
-              aria-hidden
-              className="hidden md:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
-            />
-            <div
-              aria-hidden
-              className="hidden 2xl:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-12 2xl:size-[52px]"
-            />
           </div>
         </div>
 
-        {/* Card 3: Trusted By 15+ Companies */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 flex flex-col items-center justify-center gap-3 lg:gap-4 overflow-hidden min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-2 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
-          <h3 className="text-black text-base sm:text-lg 2xl:text-xl text-center font-semibold leading-snug">
+        {/* Card 3: Production Companies */}
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 flex flex-col items-center justify-center gap-3 overflow-hidden md:order-2 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
+          <h2 className="text-black text-base sm:text-lg text-center font-semibold leading-snug">
             {t.bento.trustedBy}
             <br />
-            {t.bento.companiesCount}
-          </h3>
+            <span className="text-[#336277]">{t.bento.companiesCount}</span>
+          </h2>
           <div className="w-full flex items-center justify-center">
-            {companyLogos.slice(0, 4).map((src, i) => (
+            {companyLogos.map((src, i) => (
               <div
                 key={src}
-                className={`relative size-9 sm:size-10 2xl:size-12 rounded-full bg-white ring-2 ring-white shadow-sm overflow-hidden hover:scale-[1.03] transition-transform shrink-0 ${i !== 0 ? "-ml-2.5 sm:-ml-3" : ""}`}
+                className={`relative size-10 sm:size-11 rounded-full bg-white ring-2 ring-white shadow-sm overflow-hidden hover:scale-[1.03] transition-transform shrink-0 ${i !== 0 ? "-ml-2.5" : ""}`}
               >
                 <Image src={src} alt="Company logo" fill sizes="48px" className="object-contain p-1" />
               </div>
             ))}
-            <div className="relative size-9 sm:size-10 2xl:size-12 rounded-full -ml-2.5 sm:-ml-3 bg-[#336277] text-white ring-2 ring-white shadow-sm flex items-center justify-center text-xs 2xl:text-sm font-semibold shrink-0">
-              10<span className="ml-0.5">+</span>
-            </div>
           </div>
-          <p className="text-xs 2xl:text-sm text-black/70 text-center leading-snug">
+          <p className="text-xs text-black/70 text-center leading-snug">
             {t.bento.trustedSubtitle}
           </p>
         </div>
 
-        {/* Card 4: Center 3D Talking Avatar (translucent fill instead of backdrop-blur to avoid WebGL compositor readbacks) */}
-        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
-          {/* 3D Talking Avatar (middle layer, centered full-bleed inside card) */}
-          <div className="relative z-10 h-full w-full">
-            <TalkingAvatar />
-          </div>
-
-          {/* Foreground corner plant */}
-          <div className="pointer-events-none absolute bottom-0 left-0 z-20">
-            <img
-              src="/images/plant2.png"
-              alt=""
-              aria-hidden
-              className="w-20 sm:w-28 lg:w-36 2xl:w-44 select-none"
-            />
-          </div>
-
-          {/* Decorative arrow */}
-          <div className="pointer-events-none absolute top-16 left-6 sm:top-20 sm:left-10 md:top-20 md:left-16 lg:top-24 lg:left-20 xl:top-20 xl:left-12 2xl:top-20 2xl:left-14 z-30">
-            <img
-              src="/svgs/arrow1.svg"
-              alt=""
-              aria-hidden
-              className="w-24 sm:w-32 md:w-40 lg:w-44 xl:w-36 2xl:w-44 opacity-90 select-none"
-            />
-          </div>
-
-          {/* Floating Services / Return card */}
-          <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-40">
-            <div className="rounded-xl sm:rounded-2xl bg-white/85 ring-1 ring-white/60 shadow-[0_8px_24px_rgba(0,0,0,0.14)] px-2.5 py-1.5 sm:px-3 sm:py-2">
-              <div className="flex items-center gap-2 sm:gap-3">
-                <div className="min-w-[60px] sm:min-w-[78px]">
-                  <p className="text-[9px] sm:text-[11px] text-black font-medium">{t.bento.services}</p>
-                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-black/10 overflow-hidden">
-                    <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-green-400 to-green-500" />
-                  </div>
-                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-green-700 font-semibold">+172 (+11%)</p>
-                </div>
-
-                <div className="min-w-[60px] sm:min-w-[78px]">
-                  <p className="text-[9px] sm:text-[11px] text-black font-medium">{t.bento.returnLabel}</p>
-                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-black/10 overflow-hidden">
-                    <div className="h-full w-[60%] rounded-full bg-gradient-to-r from-sky-400 to-blue-500" />
-                  </div>
-                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-sky-700 font-semibold">+110 (+24%)</p>
-                </div>
+        {/* Card 4: Center Interactive 3D AI Assistant (on-demand — zero blocking cold start on page load) */}
+        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[400px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
+          {avatarActive ? (
+            <div className="relative z-10 h-full w-full">
+              <TalkingAvatar />
+            </div>
+          ) : (
+            <div className="relative z-10 flex h-full w-full flex-col items-center justify-end p-5 sm:p-6 text-center overflow-hidden">
+              <Image
+                src="/images/projects/interactive-3d-portfolio.jpg"
+                alt={t.bento.tryAssistantTitle}
+                fill
+                priority
+                sizes="(max-width: 1280px) 100vw, 50vw"
+                className="object-cover object-center opacity-95"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+              <div className="relative z-10 flex flex-col items-center gap-2.5 max-w-md">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-medium text-white/95 ring-1 ring-white/20">
+                  <Mic className="h-3 w-3" />
+                  {t.bento.tryAssistantHint}
+                </span>
+                <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
+                  {t.bento.tryAssistantTitle}
+                </h2>
+                <p className="text-xs sm:text-sm text-white/80 leading-snug">
+                  {t.bento.tryAssistantSubtitle}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setAvatarActive(true)}
+                  className="mt-1 inline-flex items-center gap-2 rounded-full bg-white text-black px-5 py-2.5 text-xs sm:text-sm font-semibold shadow-lg hover:bg-white/90 active:scale-95 transition cursor-pointer"
+                >
+                  <Mic className="h-4 w-4" />
+                  {t.bento.tryAssistantButton}
+                </button>
               </div>
             </div>
-          </div>
-
-          {/* Floating Projects this month card */}
-          <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 w-fit z-40">
-            <div className="rounded-xl sm:rounded-2xl bg-white/85 ring-1 ring-white/60 shadow-[0_8px_24px_rgba(0,0,0,0.14)] px-2.5 py-1.5 sm:px-3.5 sm:py-2 w-fit">
-              <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
-                <div className="relative w-8 h-8 sm:w-10 sm:h-10 shrink-0">
-                  <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
-                    <circle cx="18" cy="18" r="14" className="fill-none" stroke="rgba(255,255,255,0.4)" strokeWidth="4" />
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r="14"
-                      className="fill-none"
-                      stroke="#facc15"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray="87.96"
-                      strokeDashoffset="22"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[10px] sm:text-xs font-bold text-yellow-700 select-none">+5</span>
-                  </div>
-                </div>
-                <div className="leading-tight select-none">
-                  <p className="text-[10px] sm:text-xs font-semibold text-black">{t.bento.projectsLabel}</p>
-                  <p className="text-[9px] sm:text-xs text-gray-600">{t.bento.thisMonth}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Card 5: Stats (20+ Projects / 5 Countries / 15+ Tech) */}
-        <div className="relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 2xl:p-6 flex flex-col justify-center xl:justify-end gap-3.5 2xl:gap-4 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0">
-          <div className="pointer-events-none absolute top-2 right-2 opacity-75 hidden md:block">
-            <Image src="/svgs/abstract-shape.svg" alt="" width={112} height={112} className="w-20 lg:w-24 2xl:w-28 h-auto" />
+        {/* Card 5: Verifiable Production Metrics (no fake +172 / +110 / +5 numbers) */}
+        <div className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 flex flex-col justify-center gap-3.5 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0">
+          <div className="pointer-events-none absolute top-2 right-2 opacity-60 hidden md:block">
+            <Image src="/svgs/abstract-shape.svg" alt="" width={96} height={96} className="w-20 h-auto" />
           </div>
           <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <CheckCircle2 className="h-6 w-6 2xl:h-7 2xl:w-7 text-black shrink-0" />
+            <Activity className="h-6 w-6 text-black shrink-0" />
             <div className="flex flex-col min-w-0">
-              <p className="text-xl 2xl:text-2xl font-semibold text-black leading-tight tabular-nums">20+</p>
-              <p className="text-xs text-black/60 leading-snug">{t.bento.successfulProjects}</p>
+              <p className="text-xl 2xl:text-2xl font-semibold text-black leading-tight tabular-nums">19+</p>
+              <p className="text-xs text-black/65 leading-snug">{t.bento.monitoredServices}</p>
             </div>
           </div>
           <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <Globe2 className="h-6 w-6 2xl:h-7 2xl:w-7 text-black shrink-0" />
+            <Send className="h-6 w-6 text-black shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <p className="text-xl 2xl:text-2xl font-semibold text-black leading-tight tabular-nums">300+</p>
+              <p className="text-xs text-black/65 leading-snug">{t.bento.automatedApps}</p>
+            </div>
+          </div>
+          <div className="relative z-10 flex items-center gap-3 min-w-0">
+            <Globe2 className="h-6 w-6 text-black shrink-0" />
             <div className="flex flex-col min-w-0">
               <p className="text-xl 2xl:text-2xl font-semibold text-black leading-tight tabular-nums">5</p>
-              <p className="text-xs text-black/60 leading-snug">{t.bento.countries}</p>
-            </div>
-          </div>
-          <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <Code2 className="h-6 w-6 2xl:h-7 2xl:w-7 text-black shrink-0" />
-            <div className="flex flex-col min-w-0">
-              <p className="text-xl 2xl:text-2xl font-semibold text-black leading-tight tabular-nums">15+</p>
-              <p className="text-xs text-black/60 leading-snug">{t.bento.differentTechnologies}</p>
+              <p className="text-xs text-black/65 leading-snug">{t.bento.countries}</p>
             </div>
           </div>
         </div>
 
         {/* Card 6: 6+ Years Experience */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 xl:p-4 flex flex-col justify-center items-center text-center overflow-hidden md:order-6 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-3 xl:row-span-1 min-w-0">
-          <p className="text-5xl xl:text-5xl 2xl:text-6xl font-semibold text-black leading-none tabular-nums">6+</p>
-          <p className="mt-1.5 text-xs text-black/60 leading-snug">{t.bento.yearsExperience}</p>
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 flex flex-col justify-center items-center text-center overflow-hidden md:order-6 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-3 xl:row-span-1 min-w-0">
+          <p className="text-5xl 2xl:text-6xl font-semibold text-black leading-none tabular-nums">6+</p>
+          <p className="mt-1.5 text-xs text-black/65 leading-snug">{t.bento.yearsExperience}</p>
         </div>
 
         {/* Card 7: Languages */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 xl:p-3.5 2xl:p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0">
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0">
           <div className="flex flex-col items-center text-center min-w-0">
-            <p className="h-8 sm:h-9 xl:h-8 2xl:h-9 flex items-center text-lg sm:text-2xl xl:text-lg 2xl:text-2xl font-semibold text-black leading-tight">
+            <p className="h-8 sm:h-9 flex items-center text-lg sm:text-xl font-semibold text-black leading-tight">
               {t.bento.languages.native}
             </p>
-            <p className="text-[11px] sm:text-xs text-black/60">{t.bento.languages.spanish}</p>
+            <p className="text-[11px] sm:text-xs text-black/65">{t.bento.languages.spanish}</p>
           </div>
           <span className="text-black/30 select-none" aria-hidden="true">•</span>
           <div className="flex flex-col items-center text-center min-w-0">
-            <p className="h-8 sm:h-9 xl:h-8 2xl:h-9 flex items-center text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">C1</p>
-            <p className="text-[11px] sm:text-xs text-black/60">{t.bento.languages.english}</p>
+            <p className="h-8 sm:h-9 flex items-center text-2xl font-semibold text-black leading-tight">C1</p>
+            <p className="text-[11px] sm:text-xs text-black/65">{t.bento.languages.english}</p>
           </div>
           <span className="text-black/30 select-none" aria-hidden="true">•</span>
           <div className="flex flex-col items-center text-center min-w-0">
-            <p className="h-8 sm:h-9 xl:h-8 2xl:h-9 flex items-center text-2xl sm:text-3xl xl:text-2xl 2xl:text-3xl font-semibold text-black leading-tight">C1</p>
-            <p className="text-[11px] sm:text-xs text-black/60">{t.bento.languages.french}</p>
+            <p className="h-8 sm:h-9 flex items-center text-2xl font-semibold text-black leading-tight">C1</p>
+            <p className="text-[11px] sm:text-xs text-black/65">{t.bento.languages.french}</p>
           </div>
         </div>
 
-        {/* Card 8: Building the future AI Card */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:px-6 xl:py-3 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden md:order-8 md:col-span-2 xl:order-none xl:col-start-3 xl:col-span-2 xl:row-start-4 xl:row-span-1 min-w-0">
-          <p className="text-base sm:text-lg lg:text-xl xl:text-lg 2xl:text-2xl font-semibold text-black leading-snug flex-1 min-w-0">
+        {/* Card 8: Concrete AI + Full-Stack value proposition */}
+        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:px-6 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden md:order-8 md:col-span-2 xl:order-none xl:col-start-3 xl:col-span-2 xl:row-start-4 xl:row-span-1 min-w-0">
+          <p className="text-sm sm:text-base lg:text-lg font-semibold text-black leading-snug flex-1 min-w-0">
             {t.bento.aiFutureCard}
           </p>
           <RotatingShapeCanvas />

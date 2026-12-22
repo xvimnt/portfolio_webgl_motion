@@ -16,10 +16,17 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Portfolio — Frontend Dev & UI/UX",
-    template: "%s | Portfolio",
+    default: "Xavi Monterroso — AI & Full-Stack Engineer | Product & UI/UX",
+    template: "%s | Xavi Monterroso",
   },
-  description: "Personal portfolio showcasing frontend, UI/UX, motion, and 3D work.",
+  description:
+    "AI & Full-Stack Engineer based in Paris, France (CET). Shipping production AI workflows, FastAPI backends, ML monitoring systems, and modern Next.js products.",
+  openGraph: {
+    title: "Xavi Monterroso — AI & Full-Stack Engineer | Product & UI/UX",
+    description:
+      "Based in Paris, France (CET). Production AI pipelines, FastAPI backends, ML systems, and crisp Next.js interfaces.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
