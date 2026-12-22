@@ -5,14 +5,11 @@ import Image from "next/image";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  Code2,
-  Volume2,
-  VolumeX,
-  RotateCcw,
 } from "lucide-react";
 import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
@@ -41,7 +38,8 @@ function PresenterAvatarMesh({
   const groupRef = useRef<THREE.Group>(null);
   const freqDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
 
-  const cloned = useMemo(() => scene.clone(true), [scene]);
+  // Properly clone rigged SkinnedMesh + Skeleton hierarchy so the full body renders
+  const cloned = useMemo(() => skeletonClone(scene), [scene]);
 
   const indexedMorphs = useMemo(() => {
     const list: IndexedMorphTarget[] = [];
@@ -49,6 +47,14 @@ function PresenterAvatarMesh({
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
         mesh.visible = true;
+        mesh.frustumCulled = false;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) {
+          if (m instanceof THREE.MeshStandardMaterial && m.name === "avaturn_body_material") {
+            m.metalness = 0;
+            m.envMapIntensity = 0;
+          }
+        }
         if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
           const d = mesh.morphTargetDictionary;
           list.push({
@@ -74,7 +80,7 @@ function PresenterAvatarMesh({
     if (groupRef.current) {
       // Turned slightly toward the center carousel like a presenter
       groupRef.current.rotation.y = 0.28 + Math.sin(t * 0.9) * (isSpeaking ? 0.08 : 0.04);
-      groupRef.current.position.y = -0.78 + Math.sin(t * 1.6) * 0.008;
+      groupRef.current.position.y = -0.84 + Math.sin(t * 1.6) * 0.008;
     }
 
     let energy = 0;
@@ -110,7 +116,7 @@ function PresenterAvatarMesh({
   });
 
   return (
-    <group ref={groupRef} position={[0, -0.78, 0]} scale={1.12}>
+    <group ref={groupRef} position={[0, -0.84, 0]} scale={1}>
       <primitive object={cloned} />
     </group>
   );
@@ -138,7 +144,6 @@ export default function CaseStudyCarousel3D({
   const continuousIndex = Math.max(0, Math.min(count - 1, progress * (count - 1)));
   const activeIndex = Math.round(continuousIndex);
 
-  const [muted, setMuted] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const lastSpokenKeyRef = useRef<string>("");
 
@@ -198,7 +203,6 @@ export default function CaseStudyCarousel3D({
 
   const playCase = useCallback(
     async (caseId: string, selectedLang: LangCode, force = false) => {
-      if (muted && !force) return;
       const key = `${caseId}_${selectedLang}`;
       if (!force && lastSpokenKeyRef.current === key) return;
 
@@ -232,7 +236,7 @@ export default function CaseStudyCarousel3D({
         setIsSpeaking(false);
       }
     },
-    [ensureAudio, muted]
+    [ensureAudio]
   );
 
   // Stop welcome intro when entering the carousel & auto-narrate active project
@@ -243,14 +247,14 @@ export default function CaseStudyCarousel3D({
     }
     window.dispatchEvent(new CustomEvent("story-stop-intro"));
     const project = cases[activeIndex];
-    if (project && !muted) {
+    if (project) {
       void playCase(project.id, lang, false);
     }
-  }, [active, activeIndex, cases, lang, muted, playCase, stopAudio]);
+  }, [active, activeIndex, cases, lang, playCase, stopAudio]);
 
   // If browser blocked autoplay during wheel scroll, retry immediately on the first user gesture
   useEffect(() => {
-    if (!active || muted) return;
+    if (!active) return;
     const project = cases[activeIndex];
     if (!project) return;
     const key = `${project.id}_${lang}`;
@@ -267,7 +271,7 @@ export default function CaseStudyCarousel3D({
       window.removeEventListener("keydown", onGesture, true);
       window.removeEventListener("touchstart", onGesture, true);
     };
-  }, [active, activeIndex, cases, lang, muted, playCase]);
+  }, [active, activeIndex, cases, lang, playCase]);
 
   useEffect(() => {
     return () => {
@@ -276,8 +280,6 @@ export default function CaseStudyCarousel3D({
       void audioCtxRef.current?.close();
     };
   }, [stopAudio]);
-
-  const activeCase = cases[activeIndex];
 
   return (
     <div className="relative h-full w-full flex flex-col items-center justify-center pt-16 sm:pt-20 pb-6 px-3 sm:px-6 overflow-hidden">
@@ -331,50 +333,25 @@ export default function CaseStudyCarousel3D({
                   <span className="absolute top-3.5 left-3.5 rounded-full bg-black/75 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
                     0{idx + 1} / 0{count}
                   </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setMuted(false);
-                      void playCase(project.id, lang, true);
-                    }}
-                    aria-label={`Listen to ${project.title}`}
-                    className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 hover:bg-black transition cursor-pointer"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    {lang === "fr" ? "Écouter" : lang === "es" ? "Escuchar" : "Listen"}
-                  </button>
                 </div>
 
-                {/* Minimal footer: title + action buttons only */}
+                {/* Minimal footer: title + Live Demo button (when available) */}
                 <div className="px-5 py-3.5 flex items-center justify-between gap-3">
                   <h3 className="text-base sm:text-lg font-semibold text-black tracking-tight truncate">
                     {project.title}
                   </h3>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {project.liveUrl ? (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 rounded-full bg-black text-white px-3.5 py-1.5 text-[11px] font-semibold hover:bg-black/85 transition"
-                      >
-                        {s.viewLive}
-                        <ArrowUpRight className="h-3 w-3" />
-                      </a>
-                    ) : null}
+                  {project.liveUrl ? (
                     <a
-                      href={project.repoUrl}
+                      href={project.liveUrl}
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 rounded-full bg-white ring-1 ring-black/15 text-black px-3.5 py-1.5 text-[11px] font-semibold hover:bg-black/5 transition"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black text-white px-3.5 py-1.5 text-[11px] font-semibold hover:bg-black/85 transition"
                     >
-                      <Code2 className="h-3 w-3" />
-                      {s.viewRepo}
+                      {s.viewLive}
+                      <ArrowUpRight className="h-3 w-3" />
                     </a>
-                  </div>
+                  ) : null}
                 </div>
               </article>
             );
@@ -431,69 +408,25 @@ export default function CaseStudyCarousel3D({
         </div>
       </div>
 
-      {/* Bottom-left full-body Presenter Avatar (larger scale matching the image cards) */}
-      <div className="hidden lg:flex pointer-events-none absolute bottom-0 left-2 xl:left-6 z-40 items-end gap-2">
-        <div className="relative w-[270px] xl:w-[330px] 2xl:w-[370px] h-[400px] xl:h-[480px] 2xl:h-[530px]">
+      {/* Bottom-left full-body Presenter Avatar */}
+      <div className="hidden lg:block pointer-events-none absolute bottom-0 left-2 xl:left-6 z-40">
+        <div className="relative w-[280px] xl:w-[340px] 2xl:w-[390px] h-[440px] xl:h-[520px] 2xl:h-[580px]">
           {active ? (
             <Canvas
               dpr={[1, 1.5]}
-              camera={{ position: [0, 0.08, 2.05], fov: 36 }}
+              camera={{ position: [0, 0.02, 2.75], fov: 35 }}
               gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
               style={{ background: "transparent" }}
             >
-              <ambientLight intensity={1.1} />
-              <hemisphereLight args={["#ffffff", "#d8e2ec", 1.7]} />
-              <directionalLight position={[2.2, 3, 2]} intensity={1.1} color="#fff9f0" />
-              <directionalLight position={[-2, 1, -2]} intensity={0.6} color="#dbeafe" />
+              <ambientLight intensity={1.15} />
+              <hemisphereLight args={["#ffffff", "#d8e2ec", 1.8]} />
+              <directionalLight position={[2.2, 3, 2]} intensity={1.15} color="#fff9f0" />
+              <directionalLight position={[-2, 1, -2]} intensity={0.65} color="#dbeafe" />
               <Suspense fallback={null}>
                 <PresenterAvatarMesh analyserRef={analyserRef} isSpeaking={isSpeaking} />
               </Suspense>
             </Canvas>
           ) : null}
-        </div>
-
-        <div className="pointer-events-auto mb-5 rounded-2xl backdrop-blur-xl bg-white/85 ring-1 ring-black/10 shadow-lg px-3.5 py-2.5 flex items-center gap-3">
-          <div className="leading-tight">
-            <p className="text-xs font-semibold text-black">Javier Monterroso</p>
-            <p className="text-[10px] text-black/65">
-              {isSpeaking
-                ? `${activeCase.title}…`
-                : lang === "fr"
-                ? "Ingénieur IA · Paris (CET)"
-                : lang === "es"
-                ? "Ingeniero IA · París (CET)"
-                : "AI & Full-Stack · Paris (CET)"}
-            </p>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMuted(false);
-                void playCase(activeCase.id, lang, true);
-              }}
-              aria-label="Replay case narration"
-              className="size-7 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center text-black cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (muted) {
-                  setMuted(false);
-                  void playCase(activeCase.id, lang, true);
-                } else {
-                  setMuted(true);
-                  stopAudio();
-                }
-              }}
-              aria-label={muted ? "Unmute narration" : "Mute narration"}
-              className="size-7 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center text-black cursor-pointer"
-            >
-              {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            </button>
-          </div>
         </div>
       </div>
     </div>
