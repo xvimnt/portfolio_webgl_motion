@@ -15,6 +15,14 @@ export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
   const enabledRef = useRef<boolean>(false);
   const hasPlayedWelcomeRef = useRef<boolean>(false);
 
+  // Ensure the global master sound flag is initialized to false (OFF) on mount
+  // so the header icon and all audio players stay strictly in sync.
+  useEffect(() => {
+    if (typeof window !== "undefined" && typeof (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled === "undefined") {
+      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled = false;
+    }
+  }, []);
+
   const notifySoundState = useCallback((isEnabled: boolean, playWelcome: boolean) => {
     if (typeof window === "undefined") return;
     (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled = isEnabled;

@@ -145,7 +145,34 @@ export default function CaseStudyCarousel3D({
   const activeIndex = Math.round(continuousIndex);
 
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const soundEnabledRef = useRef<boolean>(false);
   const lastSpokenKeyRef = useRef<string>("");
+
+  // Stay strictly in sync with the Header master sound toggle
+  useEffect(() => {
+    const initial = Boolean(
+      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled
+    );
+    soundEnabledRef.current = initial;
+    setSoundEnabled(initial);
+
+    const onSoundToggled = (event: Event) => {
+      const enabled = Boolean((event as CustomEvent<{ enabled?: boolean }>).detail?.enabled);
+      soundEnabledRef.current = enabled;
+      setSoundEnabled(enabled);
+      if (!enabled) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+        }
+        setIsSpeaking(false);
+      }
+    };
+
+    window.addEventListener("portfolio:sound-toggled", onSoundToggled);
+    return () => window.removeEventListener("portfolio:sound-toggled", onSoundToggled);
+  }, []);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -203,6 +230,7 @@ export default function CaseStudyCarousel3D({
 
   const playCase = useCallback(
     async (caseId: string, selectedLang: LangCode, force = false) => {
+      if (!soundEnabledRef.current) return;
       const key = `${caseId}_${selectedLang}`;
       if (!force && lastSpokenKeyRef.current === key) return;
 
@@ -239,9 +267,9 @@ export default function CaseStudyCarousel3D({
     [ensureAudio]
   );
 
-  // Stop welcome intro when entering the carousel & auto-narrate active project
+  // Stop welcome intro when entering the carousel & auto-narrate active project (only when master sound is ON)
   useEffect(() => {
-    if (!active) {
+    if (!active || !soundEnabled) {
       stopAudio();
       return;
     }
@@ -250,15 +278,16 @@ export default function CaseStudyCarousel3D({
     if (project) {
       void playCase(project.id, lang, false);
     }
-  }, [active, activeIndex, cases, lang, playCase, stopAudio]);
+  }, [active, activeIndex, cases, lang, soundEnabled, playCase, stopAudio]);
 
-  // If browser blocked autoplay during wheel scroll, retry immediately on the first user gesture
+  // If browser blocked autoplay during wheel scroll while master sound is ON, retry on next user gesture
   useEffect(() => {
-    if (!active) return;
+    if (!active || !soundEnabled) return;
     const project = cases[activeIndex];
     if (!project) return;
     const key = `${project.id}_${lang}`;
     const onGesture = () => {
+      if (!soundEnabledRef.current) return;
       if (lastSpokenKeyRef.current !== key || audioRef.current?.paused) {
         void playCase(project.id, lang, true);
       }
@@ -271,7 +300,7 @@ export default function CaseStudyCarousel3D({
       window.removeEventListener("keydown", onGesture, true);
       window.removeEventListener("touchstart", onGesture, true);
     };
-  }, [active, activeIndex, cases, lang, playCase]);
+  }, [active, activeIndex, cases, lang, soundEnabled, playCase]);
 
   useEffect(() => {
     return () => {

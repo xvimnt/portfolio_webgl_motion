@@ -748,6 +748,7 @@ export default function TalkingAvatar({
   };
 
   const startIntro = async (selectedLang: LangCode = lang): Promise<boolean> => {
+    if (!soundEnabledRef.current) return false;
     stopAudioEngine();
     const sessionId = playbackSessionRef.current;
     try {
@@ -1365,7 +1366,7 @@ export default function TalkingAvatar({
     let introStoppedByScene = false;
 
     const tryPlayWelcome = async () => {
-      if (cancelled || introStoppedByScene || welcomePlayedRef.current) return;
+      if (cancelled || introStoppedByScene || welcomePlayedRef.current || !soundEnabledRef.current) return;
       const detected = detectBrowserLang();
       const played = await startIntroRef.current(detected);
       if (played && !cancelled) {
