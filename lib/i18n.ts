@@ -91,7 +91,7 @@ export const TRANSLATIONS = {
       cases: [
         {
           id: "perfect-swap",
-          title: "Perfect Swap",
+          title: "Character Swap",
           badge: "AI Video SaaS",
           image: "/images/projects/perfect-swap.jpg",
           problem:
@@ -102,7 +102,7 @@ export const TRANSLATIONS = {
             "End-to-end SaaS in production with clean stateless storage/queue architecture and monitored uptime.",
           stack: ["Python", "FastAPI", "Next.js", "ComfyUI", "Cloudflare"],
           repoUrl: "https://github.com/xvimnt",
-          liveUrl: "https://perfect-swap.pages.dev",
+          liveUrl: "",
         },
         {
           id: "log-anomaly",
@@ -317,7 +317,7 @@ export const TRANSLATIONS = {
       cases: [
         {
           id: "perfect-swap",
-          title: "Perfect Swap",
+          title: "Character Swap",
           badge: "SaaS Vidéo IA",
           image: "/images/projects/perfect-swap.jpg",
           problem:
@@ -328,7 +328,7 @@ export const TRANSLATIONS = {
             "SaaS complet en production avec architecture stateless (stockage/files) et monitoring actif.",
           stack: ["Python", "FastAPI", "Next.js", "ComfyUI", "Cloudflare"],
           repoUrl: "https://github.com/xvimnt",
-          liveUrl: "https://perfect-swap.pages.dev",
+          liveUrl: "",
         },
         {
           id: "log-anomaly",
@@ -543,7 +543,7 @@ export const TRANSLATIONS = {
       cases: [
         {
           id: "perfect-swap",
-          title: "Perfect Swap",
+          title: "Character Swap",
           badge: "SaaS de Video IA",
           image: "/images/projects/perfect-swap.jpg",
           problem:
@@ -554,7 +554,7 @@ export const TRANSLATIONS = {
             "SaaS en producción con arquitectura stateless (storage/queues) y monitoreo activo.",
           stack: ["Python", "FastAPI", "Next.js", "ComfyUI", "Cloudflare"],
           repoUrl: "https://github.com/xvimnt",
-          liveUrl: "https://perfect-swap.pages.dev",
+          liveUrl: "",
         },
         {
           id: "log-anomaly",
