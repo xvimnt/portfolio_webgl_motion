@@ -5,7 +5,6 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
-import AvatarWarmupLoader from "./AvatarWarmupLoader";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { detectBrowserLang, LangCode, TRANSLATIONS } from "@/lib/i18n";
@@ -248,21 +247,14 @@ export default function TalkingAvatar() {
   const [reply, setReply] = useState<string | null>(null);
   const [isThinking, setIsThinking] = useState(false);
   const [isTalkingReply, setIsTalkingReply] = useState(false);
-  const [showCameraModal, setShowCameraModal] = useState(true);
+  const [showCameraModal, setShowCameraModal] = useState(false);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
-  const [isServerWarm, setIsServerWarm] = useState(false);
-  const [warmupProgress, setWarmupProgress] = useState(0);
-  const [showColdStartHint, setShowColdStartHint] = useState(false);
-  const [isAvatarRevealed, setIsAvatarRevealed] = useState(false);
-  const [hideLoader, setHideLoader] = useState(false);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [isRateLimited, setIsRateLimited] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const warmupStartRef = useRef<number>(0);
-  const warmupProgressRef = useRef<number>(0);
   const pointerRef = useRef({ x: 0, y: 0 });
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -279,105 +271,10 @@ export default function TalkingAvatar() {
   isThinkingRef.current = isThinking;
   const historyRef = useRef<Array<{ role: "user" | "assistant"; content: string }>>([]);
 
-  // Wait for Modal TTS container to finish cold start before revealing the 3D avatar
+  // Fire-and-forget background warmup for Modal TTS without blocking the 3D avatar
   useEffect(() => {
-    let cancelled = false;
-    warmupStartRef.current = performance.now();
-
-    const hintTimer = setTimeout(() => {
-      if (!cancelled) setShowColdStartHint(true);
-    }, 3200);
-
-    const runWarmup = async () => {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        if (cancelled) return;
-        try {
-          const res = await fetch("/api/tts/warmup", {
-            method: "POST",
-            cache: "no-store",
-          });
-          if (cancelled) return;
-          if (res.ok) {
-            const data = (await res.json()) as {
-              warm?: boolean;
-              timedOut?: boolean;
-            };
-            if (data.warm) {
-              setIsServerWarm(true);
-              return;
-            }
-            if (data.timedOut && attempt === 0) {
-              continue;
-            }
-          }
-        } catch {
-          // Fall through and gracefully unlock the avatar
-        }
-        break;
-      }
-      if (!cancelled) {
-        setIsServerWarm(true);
-      }
-    };
-
-    void runWarmup();
-    return () => {
-      cancelled = true;
-      clearTimeout(hintTimer);
-    };
+    fetch("/api/tts/warmup", { method: "POST", cache: "no-store" }).catch(() => {});
   }, []);
-
-  // Drive smooth monotonic percentage progress until both server warmup & 3D model complete
-  useEffect(() => {
-    if (isAvatarRevealed) return;
-    if (warmupStartRef.current === 0) {
-      warmupStartRef.current = performance.now();
-    }
-
-    let rafId: number | null = null;
-    let revealTimer: ReturnType<typeof setTimeout> | null = null;
-    let unmountTimer: ReturnType<typeof setTimeout> | null = null;
-    const bothReady = isServerWarm && isModelLoaded;
-
-    const step = () => {
-      const elapsedSec = (performance.now() - warmupStartRef.current) / 1000;
-      let next = warmupProgressRef.current;
-
-      if (bothReady) {
-        next = Math.min(100, next + Math.max((100 - next) * 0.18, 1.8));
-      } else {
-        const modelPart = isModelLoaded ? 15 : Math.min(12, elapsedSec * 5);
-        const serverPart = isServerWarm
-          ? 85
-          : 81 * (1 - Math.exp(-elapsedSec / 22));
-        const target = Math.min(96, modelPart + serverPart);
-        next = Math.max(next, next + (target - next) * 0.08);
-      }
-
-      warmupProgressRef.current = next;
-      const rounded = Math.min(100, Math.round(next));
-      setWarmupProgress((prev) => (prev === rounded ? prev : rounded));
-
-      if (bothReady && next >= 99.6) {
-        warmupProgressRef.current = 100;
-        setWarmupProgress(100);
-        revealTimer = setTimeout(() => {
-          setIsAvatarRevealed(true);
-          unmountTimer = setTimeout(() => setHideLoader(true), 550);
-        }, 260);
-        return;
-      }
-
-      rafId = requestAnimationFrame(step);
-    };
-
-    rafId = requestAnimationFrame(step);
-    return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      if (revealTimer !== null) clearTimeout(revealTimer);
-      if (unmountTimer !== null) clearTimeout(unmountTimer);
-    };
-  }, [isServerWarm, isModelLoaded, isAvatarRevealed]);
 
   useEffect(() => {
     const updatePointer = (clientX: number, clientY: number) => {
@@ -1387,7 +1284,6 @@ export default function TalkingAvatar() {
 
   const { startInterview, isListening } = useCameraInterview({
     isAvatarBusy:
-      !isAvatarRevealed ||
       isThinking ||
       isPlayingIntro ||
       isTalkingReply ||
@@ -1413,10 +1309,46 @@ export default function TalkingAvatar() {
 
   const startIntroRef = useRef(startIntro);
   startIntroRef.current = startIntro;
+  const welcomePlayedRef = useRef(false);
   const stopAudioEngineRef = useRef(stopAudioEngine);
   stopAudioEngineRef.current = stopAudioEngine;
   const ensureUnlockedAudioEngineRef = useRef(ensureUnlockedAudioEngine);
   ensureUnlockedAudioEngineRef.current = ensureUnlockedAudioEngine;
+
+  // Auto-play pre-recorded welcome message once the 3D avatar is visible
+  useEffect(() => {
+    if (!isModelLoaded || welcomePlayedRef.current) return;
+    welcomePlayedRef.current = true;
+    const timer = setTimeout(() => {
+      void startIntroRef.current(lang);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [isModelLoaded, lang]);
+
+  // Allow case study "Listen" buttons to narrate through the main 3D avatar
+  useEffect(() => {
+    const onPresenterPlay = async (e: Event) => {
+      const section = (e as CustomEvent<{ section?: string }>).detail?.section;
+      if (!section) return;
+      const src =
+        section === "welcome"
+          ? `/sounds/intro_${lang}.wav`
+          : `/sounds/${section.replace(/^case-/, "case_")}_${lang}.wav`;
+      stopAudioEngineRef.current();
+      const sessionId = playbackSessionRef.current;
+      try {
+        await ensureUnlockedAudioEngineRef.current();
+        const res = await fetch(src);
+        if (!res.ok) return;
+        const buf = await res.arrayBuffer();
+        await playAudioBuffer(buf, sessionId);
+      } catch {
+        // ignore playback errors
+      }
+    };
+    window.addEventListener("presenter-play", onPresenterPlay);
+    return () => window.removeEventListener("presenter-play", onPresenterPlay);
+  }, [lang]);
 
   useEffect(() => {
     setLang(detectBrowserLang());
@@ -1475,26 +1407,11 @@ export default function TalkingAvatar() {
   }, []);
 
   const handleModelLoaded = useMemo(() => () => setIsModelLoaded(true), []);
-  const shouldRenderLoop =
-    isInView && isTabVisible && (isAvatarRevealed || !isModelLoaded);
+  const shouldRenderLoop = isInView && isTabVisible;
 
   return (
     <div ref={containerRef} className="relative h-full w-full">
-      {!hideLoader && (
-        <AvatarWarmupLoader
-          progress={warmupProgress}
-          visible={!isAvatarRevealed}
-          showColdStartHint={showColdStartHint}
-          labels={t.avatar.warmup}
-        />
-      )}
-      <div
-        className={`h-full w-full transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isAvatarRevealed
-            ? "opacity-100 scale-100"
-            : "pointer-events-none opacity-0 scale-[0.985]"
-        }`}
-      >
+      <div className="h-full w-full opacity-100 scale-100">
         <Canvas
           frameloop={shouldRenderLoop ? "always" : "never"}
           dpr={isSoftwareGl ? 1 : [1, 1.5]}
@@ -1527,11 +1444,7 @@ export default function TalkingAvatar() {
       </div>
 
       {/* Voice / live listening / thinking badge (top-right, no backdrop-blur over WebGL) */}
-      <div
-        className={`absolute top-3 right-3 z-50 flex items-center gap-1.5 transition-opacity duration-500 ${
-          isAvatarRevealed ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      >
+      <div className="absolute top-3 right-3 z-50 flex items-center gap-1.5 opacity-100">
         <button
           type="button"
           onClick={() => {
@@ -1585,11 +1498,7 @@ export default function TalkingAvatar() {
       </div>
 
       {/* Reply bubble & OpenRouter Q&A bar (bottom-right, clear of stats pill on bottom-left) */}
-      <div
-        className={`absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] transition-opacity duration-500 ${
-          isAvatarRevealed ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      >
+      <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] opacity-100">
         {reply && (
           <div className="relative rounded-2xl bg-white/92 pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
             <button
@@ -1637,7 +1546,7 @@ export default function TalkingAvatar() {
       </div>
 
       <CameraInterviewModal
-        open={showCameraModal && isAvatarRevealed}
+        open={showCameraModal}
         lang={lang}
         onAccept={handleAcceptCamera}
         onDismiss={() => setShowCameraModal(false)}

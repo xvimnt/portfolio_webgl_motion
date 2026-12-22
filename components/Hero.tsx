@@ -5,7 +5,6 @@ import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
 import PortfolioSections from "@/components/PortfolioSections";
-import FloatingPresenter from "@/components/FloatingPresenter";
 
 export default function Hero() {
   const [askMeOpen, setAskMeOpen] = useState(false);
@@ -26,8 +25,6 @@ export default function Hero() {
       </section>
       {/* Featured case studies, dual funnel & optional live Q&A */}
       <PortfolioSections askMeOpen={askMeOpen} onToggleAskMe={setAskMeOpen} />
-      {/* Floating full-body 3D presenter narrating pre-recorded welcome + case studies */}
-      <FloatingPresenter hidden={askMeOpen} />
     </div>
   );
 }
