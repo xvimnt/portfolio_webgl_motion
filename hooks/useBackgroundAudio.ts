@@ -19,8 +19,12 @@ export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
   // Soft looping ambient background music (volume 0.14 so voices at 1.0 always stand out clearly)
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (typeof (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled === "undefined") {
-      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled = true;
+    const win = window as Window & {
+      __portfolioSoundEnabled?: boolean;
+      __portfolioSoundPlaying?: boolean;
+    };
+    if (typeof win.__portfolioSoundEnabled === "undefined") {
+      win.__portfolioSoundEnabled = true;
     }
 
     const bg = new Audio("/sounds/background.mp3?v=ambient1");
@@ -29,14 +33,31 @@ export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
     bg.volume = 0.14;
     bgAudioRef.current = bg;
 
+    const markPlaying = () => {
+      if (!enabledRef.current || bg.paused || bg.ended) return;
+      win.__portfolioSoundPlaying = true;
+      window.dispatchEvent(new CustomEvent("portfolio:sound-playing"));
+    };
+
+    const markPaused = () => {
+      win.__portfolioSoundPlaying = false;
+    };
+
     const tryPlayBg = () => {
       if (!enabledRef.current) return;
       if (bg.paused) {
-        bg.play().catch(() => {
-          // Will retry on next user interaction if blocked by browser autoplay policy
-        });
+        bg.play()
+          .then(markPlaying)
+          .catch(() => {
+            // Will retry on next user interaction if blocked by browser autoplay policy
+          });
+      } else {
+        markPlaying();
       }
     };
+
+    bg.addEventListener("playing", markPlaying);
+    bg.addEventListener("pause", markPaused);
 
     tryPlayBg();
 
@@ -47,11 +68,14 @@ export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
     window.addEventListener("click", onGesture, { capture: true, passive: true });
 
     return () => {
+      bg.removeEventListener("playing", markPlaying);
+      bg.removeEventListener("pause", markPaused);
       window.removeEventListener("pointerdown", onGesture, true);
       window.removeEventListener("keydown", onGesture, true);
       window.removeEventListener("touchstart", onGesture, true);
       window.removeEventListener("click", onGesture, true);
       bg.pause();
+      win.__portfolioSoundPlaying = false;
       bgAudioRef.current = null;
     };
   }, []);

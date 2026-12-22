@@ -83,6 +83,25 @@ export default function StorytellingExperience() {
     }
   }, [p, tourState]);
 
+  // Hide the "Click here" overlay automatically if sound is already playing on entry
+  useEffect(() => {
+    if (tourState !== "idle") return;
+    const win = window as Window & { __portfolioSoundPlaying?: boolean };
+    if (win.__portfolioSoundPlaying) {
+      setTourState("done");
+      return;
+    }
+
+    const onSoundPlaying = () => {
+      setTourState((prev) => (prev === "idle" ? "done" : prev));
+    };
+
+    window.addEventListener("portfolio:sound-playing", onSoundPlaying);
+    return () => {
+      window.removeEventListener("portfolio:sound-playing", onSoundPlaying);
+    };
+  }, [tourState]);
+
   // Silent warmup on page load: sends "Hola." to Modal so it cold-starts early and stays hot
   useEffect(() => {
     void requestModalWarmup();
