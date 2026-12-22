@@ -116,32 +116,6 @@ export default function Header() {
           className="relative ml-auto flex items-center gap-1.5 sm:gap-3"
         >
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* FR | EN language switcher */}
-            <div
-              role="group"
-              aria-label="Language switcher"
-              className="flex items-center rounded-full bg-white/80 ring-1 ring-black/10 p-0.5 text-[11px] sm:text-xs font-semibold"
-            >
-              {(["fr", "en"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    setLang(code);
-                  }}
-                  aria-pressed={lang === code}
-                  className={`px-2 sm:px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
-                    lang === code
-                      ? "bg-black text-white"
-                      : "text-black/65 hover:text-black"
-                  }`}
-                >
-                  {code.toUpperCase()}
-                </button>
-              ))}
-            </div>
-
             {/* Audio button (inline UI, hook-powered) */}
             <Button
               size="lg"
@@ -336,6 +310,37 @@ export default function Header() {
                 </li>
               ))}
             </ul>
+
+            <div className="mt-6 pt-5 border-t border-black/10 flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-black/50">
+                {lang === "fr" ? "Langue" : lang === "es" ? "Idioma" : "Language"}
+              </span>
+              <div
+                role="group"
+                aria-label="Language switcher"
+                className="flex items-center rounded-full bg-black/5 ring-1 ring-black/10 p-0.5 text-[11px] font-semibold"
+              >
+                {(["fr", "en", "es"] as const).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    tabIndex={menuOpen ? 0 : -1}
+                    onClick={() => {
+                      playClick();
+                      setLang(code);
+                    }}
+                    aria-pressed={lang === code}
+                    className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                      lang === code
+                        ? "bg-black text-white"
+                        : "text-black/65 hover:text-black"
+                    }`}
+                  >
+                    {code.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
           </nav>
         </div>
       </div>
