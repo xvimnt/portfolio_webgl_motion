@@ -82,10 +82,10 @@ export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
         event as CustomEvent<{ enabled?: boolean; playWelcome?: boolean }>
       ).detail;
       const next = Boolean(detail?.enabled);
-      if (enabledRef.current === next) return;
+      const shouldPlayWelcome = Boolean(detail?.playWelcome) && next && !hasPlayedWelcomeRef.current;
+      if (enabledRef.current === next && !shouldPlayWelcome) return;
       enabledRef.current = next;
       setEnabled(next);
-      const shouldPlayWelcome = Boolean(detail?.playWelcome) && next && !hasPlayedWelcomeRef.current;
       if (shouldPlayWelcome) {
         hasPlayedWelcomeRef.current = true;
       }

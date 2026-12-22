@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Play, Volume2 } from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
@@ -51,6 +52,23 @@ export default function StorytellingExperience() {
   const { lang, t } = useSiteLanguage();
   const s = t.sections;
   const [p, setP] = useState(0);
+  const [tourStarted, setTourStarted] = useState(false);
+
+  const handleStartTour = () => {
+    setTourStarted(true);
+    window.dispatchEvent(
+      new CustomEvent("portfolio:set-sound", {
+        detail: { enabled: true, playWelcome: true },
+      })
+    );
+  };
+
+  // Dismiss the floating Start Tour pill once the user scrolls away from the Bento intro
+  useEffect(() => {
+    if (p > 0.14 && !tourStarted) {
+      setTourStarted(true);
+    }
+  }, [p, tourStarted]);
 
   // Silent warmup on page load so Modal voice GPU + LLM are already hot when reaching Live AI
   useEffect(() => {
@@ -167,6 +185,38 @@ export default function StorytellingExperience() {
             );
           })}
         </nav>
+
+        {/* Subtle floating "Start tour" pill on arrival to unlock audio/voice cleanly in 1 click */}
+        {!tourStarted && p < 0.12 ? (
+          <div className="fixed bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-[60]">
+            <button
+              type="button"
+              onClick={handleStartTour}
+              className="group flex items-center gap-3 rounded-full bg-black/90 hover:bg-black text-white backdrop-blur-xl pl-2 pr-5 py-2 shadow-[0_18px_48px_rgba(15,23,42,0.32)] ring-1 ring-white/15 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+            >
+              <span className="flex size-9 items-center justify-center rounded-full bg-white text-black shadow-sm group-hover:scale-105 transition-transform">
+                <Play className="h-3.5 w-3.5 fill-black ml-0.5" />
+              </span>
+              <span className="flex flex-col items-start leading-tight">
+                <span className="text-xs sm:text-sm font-semibold tracking-tight">
+                  {lang === "fr"
+                    ? "Commencer la visite"
+                    : lang === "es"
+                    ? "Empezar recorrido"
+                    : "Start tour"}
+                </span>
+                <span className="flex items-center gap-1 text-[10px] font-medium text-white/65">
+                  <Volume2 className="h-2.5 w-2.5" />
+                  {lang === "fr"
+                    ? "Avec voix et ambiance"
+                    : lang === "es"
+                    ? "Con voz y sonido ambiente"
+                    : "With voice & ambient sound"}
+                </span>
+              </span>
+            </button>
+          </div>
+        ) : null}
 
         {/* Bottom thin scroll progress bar */}
         <div className="fixed bottom-0 inset-x-0 h-[3px] bg-black/5 z-50 pointer-events-none">
