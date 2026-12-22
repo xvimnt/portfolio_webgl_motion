@@ -134,6 +134,51 @@ export const TRANSLATIONS = {
           repoUrl: "https://github.com/xvimnt/job-hunter-automation",
           liveUrl: "",
         },
+        {
+          id: "mi-real-estate",
+          title: "MI Real Estate",
+          badge: "Full-Stack SaaS",
+          image: "/images/projects/mi-real-estate.png",
+          problem:
+            "Real estate teams needed a unified platform for property management, automated PDF reports, analytics, and digital signatures.",
+          solution:
+            "Built a full-stack T3 platform with Next.js, TypeScript, tRPC, Prisma, NextAuth, OpenAI integration, Chart.js, and React PDF generation.",
+          result:
+            "End-to-end type-safe internal operations platform with automated PDF documents and role-based workflows.",
+          stack: ["Next.js", "TypeScript", "tRPC", "Prisma", "OpenAI"],
+          repoUrl: "https://github.com/xvimnt/MI",
+          liveUrl: "",
+        },
+        {
+          id: "cold-reach-crm",
+          title: "Cold Reach CRM",
+          badge: "AI Outreach SaaS",
+          image: "/images/projects/cold-reach-crm.jpg",
+          problem:
+            "Finding English-speaking French startups, enriching founder contacts, and personalizing outreach drafts took hours of manual research.",
+          solution:
+            "Built a FastAPI + Next.js mini-CRM backed by Supabase that enriches companies via the French government API, YC, and Hunter.io, generating CV-grounded emails.",
+          result:
+            "Automated startup discovery, founder enrichment, and personalized outreach tracking in a single workspace.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
+          repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
+          liveUrl: "",
+        },
+        {
+          id: "interactive-3d-portfolio",
+          title: "3D AI Portfolio",
+          badge: "3D WebGL & Voice AI",
+          image: "/images/projects/interactive-3d-portfolio.jpg",
+          problem:
+            "Static portfolios fail to demonstrate real-time AI, voice cloning, and interactive 3D engineering in a single experience.",
+          solution:
+            "Built a Three.js talking avatar with real-time Web Audio lip-sync, MediaPipe gaze/VAD tracking, OpenRouter streaming LLM, and Fish Audio S2-Pro on Modal GPUs.",
+          result:
+            "Live multilingual AI interview portfolio deployed on Cloudflare Workers with expressive cloned voice in EN, FR, and ES.",
+          stack: ["Next.js", "Three.js", "Modal GPU", "OpenRouter", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/portfolio_webgl_motion",
+          liveUrl: "https://xvimnt-portfolio.jvmonteros98.workers.dev",
+        },
       ],
       funnelEyebrow: "WORK TOGETHER",
       funnelTitle: "Two Clear Ways to Collaborate",
@@ -315,6 +360,51 @@ export const TRANSLATIONS = {
           repoUrl: "https://github.com/xvimnt/job-hunter-automation",
           liveUrl: "",
         },
+        {
+          id: "mi-real-estate",
+          title: "MI Real Estate",
+          badge: "SaaS Full-Stack",
+          image: "/images/projects/mi-real-estate.png",
+          problem:
+            "Les équipes immobilières avaient besoin d'une plateforme unique pour la gestion interne, les rapports PDF automatisés et les signatures numériques.",
+          solution:
+            "Plateforme T3 complète avec Next.js, TypeScript, tRPC, Prisma, NextAuth, intégration OpenAI, Chart.js et génération PDF.",
+          result:
+            "Outil interne entièrement typé avec workflows documentaires automatisés et gestion par rôles.",
+          stack: ["Next.js", "TypeScript", "tRPC", "Prisma", "OpenAI"],
+          repoUrl: "https://github.com/xvimnt/MI",
+          liveUrl: "",
+        },
+        {
+          id: "cold-reach-crm",
+          title: "Cold Reach CRM",
+          badge: "SaaS Prospection IA",
+          image: "/images/projects/cold-reach-crm.jpg",
+          problem:
+            "Trouver des startups anglophones en France, enrichir les contacts fondateurs et personnaliser les emails prenait des heures.",
+          solution:
+            "Mini-CRM FastAPI + Next.js avec Supabase enrichi via l'API publique française, YC et Hunter.io pour générer des emails ciblés à partir du CV.",
+          result:
+            "Pipeline automatisé de découverte, enrichissement et suivi de prospection dans un seul espace.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
+          repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
+          liveUrl: "",
+        },
+        {
+          id: "interactive-3d-portfolio",
+          title: "3D AI Portfolio",
+          badge: "3D WebGL & Voix IA",
+          image: "/images/projects/interactive-3d-portfolio.jpg",
+          problem:
+            "Un portfolio statique ne permet pas de montrer en direct l'IA temps réel, le clonage vocal et la 3D interactive.",
+          solution:
+            "Avatar parlant Three.js avec lip-sync Web Audio, suivi regard/VAD MediaPipe, LLM streaming OpenRouter et Fish Audio S2-Pro sur GPU Modal.",
+          result:
+            "Portfolio interactif multilingue déployé sur Cloudflare Workers avec voix clonée expressive en EN, FR et ES.",
+          stack: ["Next.js", "Three.js", "Modal GPU", "OpenRouter", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/portfolio_webgl_motion",
+          liveUrl: "https://xvimnt-portfolio.jvmonteros98.workers.dev",
+        },
       ],
       funnelEyebrow: "COLLABORONS",
       funnelTitle: "Deux parcours clairs selon votre besoin",
@@ -495,6 +585,51 @@ export const TRANSLATIONS = {
           stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
           repoUrl: "https://github.com/xvimnt/job-hunter-automation",
           liveUrl: "",
+        },
+        {
+          id: "mi-real-estate",
+          title: "MI Real Estate",
+          badge: "SaaS Full-Stack",
+          image: "/images/projects/mi-real-estate.png",
+          problem:
+            "Los equipos inmobiliarios necesitaban una plataforma unificada para gestión interna, reportes PDF automáticos y firmas digitales.",
+          solution:
+            "Plataforma T3 completa con Next.js, TypeScript, tRPC, Prisma, NextAuth, OpenAI, Chart.js y generación de PDF.",
+          result:
+            "Sistema interno tipado de punta a punta con automatización documental y control por roles.",
+          stack: ["Next.js", "TypeScript", "tRPC", "Prisma", "OpenAI"],
+          repoUrl: "https://github.com/xvimnt/MI",
+          liveUrl: "",
+        },
+        {
+          id: "cold-reach-crm",
+          title: "Cold Reach CRM",
+          badge: "SaaS Prospección IA",
+          image: "/images/projects/cold-reach-crm.jpg",
+          problem:
+            "Encontrar startups angloparlantes en Francia, enriquecer contactos y personalizar correos tomaba horas de investigación manual.",
+          solution:
+            "Mini-CRM con FastAPI, Next.js y Supabase que enriquece empresas con la API oficial francesa, YC y Hunter.io generando correos desde el CV.",
+          result:
+            "Pipeline automatizado de descubrimiento, enriquecimiento y seguimiento en un solo lugar.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
+          repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
+          liveUrl: "",
+        },
+        {
+          id: "interactive-3d-portfolio",
+          title: "3D AI Portfolio",
+          badge: "3D WebGL y Voz IA",
+          image: "/images/projects/interactive-3d-portfolio.jpg",
+          problem:
+            "Un portafolio estático no demuestra IA en tiempo real, clonación de voz ni 3D interactivo en vivo.",
+          solution:
+            "Avatar parlante en Three.js con lip-sync Web Audio, seguimiento de mirada/VAD con MediaPipe, LLM streaming en OpenRouter y Fish Audio S2-Pro en GPUs Modal.",
+          result:
+            "Portafolio interactivo multilingüe desplegado en Cloudflare Workers con voz clonada expresiva en EN, FR y ES.",
+          stack: ["Next.js", "Three.js", "Modal GPU", "OpenRouter", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/portfolio_webgl_motion",
+          liveUrl: "https://xvimnt-portfolio.jvmonteros98.workers.dev",
         },
       ],
       funnelEyebrow: "TRABAJEMOS JUNTOS",

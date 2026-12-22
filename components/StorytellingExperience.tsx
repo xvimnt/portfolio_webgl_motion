@@ -134,7 +134,7 @@ export default function StorytellingExperience() {
   return (
     <div className="relative w-full">
       {/* Invisible vertical scroll track driving all pinned scenes */}
-      <div className="h-[540vh] w-full pointer-events-none" aria-hidden="true" />
+      <div className="h-[640vh] w-full pointer-events-none" aria-hidden="true" />
 
       {/* Single fixed viewport — page elements transform in place without scrolling away */}
       <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden flex flex-col">
