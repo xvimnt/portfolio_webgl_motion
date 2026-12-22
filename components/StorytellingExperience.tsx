@@ -244,8 +244,6 @@ export default function StorytellingExperience() {
                   <TalkingAvatar promptCameraOnActive={askAlpha > 0.35} />
                 ) : null}
               </div>
-
-              <p className="shrink-0 text-center text-[11px] text-black/55">{s.footerNote}</p>
             </div>
           </div>
         </div>
