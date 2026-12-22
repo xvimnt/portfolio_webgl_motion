@@ -272,12 +272,12 @@ export default function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: nu
           </div>
 
           {/* Foreground corner plants */}
-          <div className="pointer-events-none absolute bottom-0 left-0 z-20">
+          <div className="pointer-events-none absolute -bottom-4 sm:-bottom-5 lg:-bottom-6 left-0 z-20 leading-none">
             <img
               src="/images/plant2.png"
               alt=""
               aria-hidden
-              className="w-20 sm:w-28 lg:w-36 2xl:w-44 select-none"
+              className="block w-28 sm:w-36 lg:w-44 2xl:w-52 select-none"
             />
           </div>
           <div className="pointer-events-none absolute bottom-0 right-0 z-20">
