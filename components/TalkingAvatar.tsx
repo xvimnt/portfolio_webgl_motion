@@ -1444,9 +1444,8 @@ export default function TalkingAvatar({
   useEffect(() => {
     setLang(detectBrowserLang());
     setIsSoftwareGl(detectSoftwareWebGL());
-    soundEnabledRef.current = Boolean(
-      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled
-    );
+    const rawSound = (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled;
+    soundEnabledRef.current = rawSound === undefined ? true : Boolean(rawSound);
 
     const handleVisibility = () => setIsTabVisible(!document.hidden);
     document.addEventListener("visibilitychange", handleVisibility);

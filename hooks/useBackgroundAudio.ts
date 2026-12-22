@@ -11,15 +11,16 @@ export type UseBackgroundAudio = {
 };
 
 export function useBackgroundAudio(clickSfx?: () => void): UseBackgroundAudio {
-  const [enabled, setEnabled] = useState<boolean>(false);
-  const enabledRef = useRef<boolean>(false);
+  const [enabled, setEnabled] = useState<boolean>(true);
+  const enabledRef = useRef<boolean>(true);
   const hasPlayedWelcomeRef = useRef<boolean>(false);
 
-  // Ensure the global master sound flag is initialized to false (OFF) on mount
-  // so the header icon and all audio players stay strictly in sync.
+  // Initialize the global master sound flag to true (ON) by default so the welcome
+  // message auto-plays on arrival (immediately or on first interaction if blocked by browser policy).
+  // Toggling OFF silences every audio source across the site.
   useEffect(() => {
     if (typeof window !== "undefined" && typeof (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled === "undefined") {
-      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled = false;
+      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled = true;
     }
   }, []);
 

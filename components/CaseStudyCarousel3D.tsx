@@ -151,9 +151,8 @@ export default function CaseStudyCarousel3D({
 
   // Stay strictly in sync with the Header master sound toggle
   useEffect(() => {
-    const initial = Boolean(
-      (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled
-    );
+    const rawSound = (window as Window & { __portfolioSoundEnabled?: boolean }).__portfolioSoundEnabled;
+    const initial = rawSound === undefined ? true : Boolean(rawSound);
     soundEnabledRef.current = initial;
     setSoundEnabled(initial);
 
