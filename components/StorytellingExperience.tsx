@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
@@ -116,7 +116,8 @@ export default function StorytellingExperience() {
         document.documentElement.scrollHeight - window.innerHeight,
         1
       );
-      setP(clamp01(window.scrollY / scrollable));
+      const next = clamp01(window.scrollY / scrollable);
+      setP((prev) => (Math.abs(next - prev) < 0.0005 ? prev : next));
     };
 
     const onScroll = () => {
@@ -145,13 +146,21 @@ export default function StorytellingExperience() {
     };
   }, []);
 
-  const jumpTo = (target: number) => {
+  const jumpTo = useCallback((target: number) => {
     const scrollable = Math.max(
       document.documentElement.scrollHeight - window.innerHeight,
       1
     );
     window.scrollTo({ top: target * scrollable, behavior: "smooth" });
-  };
+  }, []);
+
+  const handleJumpToIndex = useCallback(
+    (idx: number) => {
+      const target = 0.29 + (idx / Math.max(1, s.cases.length - 1)) * 0.48;
+      jumpTo(target);
+    },
+    [jumpTo, s.cases.length]
+  );
 
   // Remap global progress into Bento's card-by-card exit range (0.0 -> 0.28 maps to 0.0 -> 0.62)
   const bentoProgress = clamp01(p / 0.28) * 0.62;
@@ -201,7 +210,7 @@ export default function StorytellingExperience() {
               >
                 <span
                   className={`hidden sm:inline text-[10px] font-semibold tracking-wide transition-opacity ${
-                    active ? "opacity-100 text-black" : "opacity-0 group-hover:opacity-75 text-black"
+                    active ? "opacity-100 text-[#e8c468]" : "opacity-0 group-hover:opacity-85 text-[#edf5ee]"
                   }`}
                 >
                   {ch.label[lang]}
@@ -209,8 +218,8 @@ export default function StorytellingExperience() {
                 <span
                   className={`block rounded-full transition-all duration-300 ${
                     active
-                      ? "h-6 w-2 bg-black"
-                      : "size-2 bg-black/25 group-hover:bg-black/60"
+                      ? "h-6 w-2 bg-[#e8c468] shadow-[0_0_12px_rgba(232,196,104,0.55)]"
+                      : "size-2 bg-[#a7d4b3]/35 group-hover:bg-[#78c796]"
                   }`}
                 />
               </button>
@@ -238,7 +247,7 @@ export default function StorytellingExperience() {
                 "opacity 850ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 850ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 850ms cubic-bezier(0.22, 1, 0.36, 1)",
               pointerEvents: tourState === "revealing" ? "none" : "auto",
             }}
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/32 cursor-pointer overflow-hidden border-0 outline-none select-none"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-[#06120c]/48 cursor-pointer overflow-hidden border-0 outline-none select-none"
           >
             {/* Expanding luminous shockwave ring radiating from exact click point */}
             <span
@@ -254,7 +263,7 @@ export default function StorytellingExperience() {
                 transition:
                   "transform 900ms cubic-bezier(0.16, 1, 0.3, 1), opacity 850ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="pointer-events-none fixed size-24 rounded-full border-2 border-white/80 shadow-[0_0_60px_rgba(255,255,255,0.65)]"
+              className="pointer-events-none fixed size-24 rounded-full border-2 border-[#e8c468]/80 shadow-[0_0_60px_rgba(232,196,104,0.55)]"
             />
 
             {/* Second soft radial flash wave */}
@@ -271,7 +280,7 @@ export default function StorytellingExperience() {
                 transition:
                   "transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="pointer-events-none fixed size-24 rounded-full bg-white/40 blur-md"
+              className="pointer-events-none fixed size-24 rounded-full bg-[#e8c468]/35 blur-md"
             />
 
             {/* Minimal centered "Click here" prompt that lifts and expands away on click */}
@@ -288,11 +297,11 @@ export default function StorytellingExperience() {
               }}
               className="flex flex-col items-center gap-4"
             >
-              <span className="relative flex size-16 sm:size-20 items-center justify-center rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/45 shadow-[0_0_40px_rgba(0,0,0,0.25)]">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white/25" />
-                <Volume2 className="relative h-6 w-6 sm:h-7 sm:w-7 text-white drop-shadow-sm" />
+              <span className="relative flex size-16 sm:size-20 items-center justify-center rounded-full bg-[#12261c]/70 backdrop-blur-md ring-1 ring-[#e8c468]/55 shadow-[0_0_40px_rgba(232,196,104,0.22)]">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#78c796]/30" />
+                <Volume2 className="relative h-6 w-6 sm:h-7 sm:w-7 text-[#e8c468] drop-shadow-sm" />
               </span>
-              <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.3em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.3em] text-[#edf5ee] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
                 {lang === "fr"
                   ? "Cliquez ici"
                   : lang === "es"
@@ -303,11 +312,14 @@ export default function StorytellingExperience() {
           </button>
         ) : null}
 
-        {/* Bottom thin scroll progress bar */}
-        <div className="fixed bottom-0 inset-x-0 h-[3px] bg-black/5 z-50 pointer-events-none">
+        {/* Bottom thin scroll progress bar (GPU scaleX avoids layout reflow on scroll) */}
+        <div className="fixed bottom-0 inset-x-0 h-[3px] bg-[#a7d4b3]/10 z-50 pointer-events-none">
           <div
-            className="h-full bg-black/80 transition-[width] duration-75 ease-out"
-            style={{ width: `${Math.round(p * 100)}%` }}
+            className="h-full w-full origin-left bg-gradient-to-r from-[#78c796] to-[#e8c468]"
+            style={{
+              transform: `scaleX(${p.toFixed(4)})`,
+              willChange: "transform",
+            }}
           />
         </div>
 
@@ -322,7 +334,7 @@ export default function StorytellingExperience() {
               visibility: bentoAlpha > 0.01 ? "visible" : "hidden",
             }}
           >
-            <BentoGrids scrollProgress={bentoProgress} />
+            <BentoGrids scrollProgress={bentoAlpha <= 0.01 ? 0.62 : bentoProgress} />
           </div>
 
           {/* Scene 3: Live AI Interview — single clean Bento-matched card with stylish floating headline */}
@@ -331,21 +343,17 @@ export default function StorytellingExperience() {
             style={layerStyle(askAlpha, 28)}
           >
             <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto h-full flex flex-col gap-3">
-              <div className="relative flex-1 min-h-[320px] w-full rounded-2xl overflow-hidden bg-white/85 backdrop-blur-xl ring-1 ring-black/5 shadow-sm">
+              <div className="relative flex-1 min-h-[320px] w-full rounded-2xl overflow-hidden bg-[#0f2018]/86 backdrop-blur-md ring-1 ring-[#a7d4b3]/18 shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
                 {/* Stylish floating title overlay inside the avatar card */}
                 <div className="pointer-events-none absolute top-5 left-5 sm:top-7 sm:left-8 z-20 flex flex-col items-start gap-2.5 max-w-[60%]">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-md px-3 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#336277] ring-1 ring-black/10 shadow-sm">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                    </span>
+                  <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8c468]">
                     {lang === "fr"
                       ? "Pose-moi une question"
                       : lang === "es"
                       ? "Pregúntame algo"
                       : "Ask me something"}
                   </span>
-                  <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.04em] leading-[0.95] bg-gradient-to-br from-black via-zinc-800 to-[#336277] bg-clip-text text-transparent select-none">
+                  <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.04em] leading-[0.95] bg-gradient-to-br from-[#f6fbf6] via-[#c7e6ce] to-[#e8c468] bg-clip-text text-transparent select-none">
                     {lang === "fr" ? (
                       <>
                         Parle
@@ -366,7 +374,7 @@ export default function StorytellingExperience() {
                       </>
                     )}
                   </h2>
-                  <p className="hidden sm:block text-xs sm:text-sm font-medium text-black/50 tracking-tight">
+                  <p className="hidden sm:block text-xs sm:text-sm font-medium text-[#b8d1be] tracking-tight">
                     {lang === "fr"
                       ? "Voix, caméra ou texte · en direct"
                       : lang === "es"
@@ -389,12 +397,10 @@ export default function StorytellingExperience() {
           style={layerStyle(carouselAlpha, 24)}
         >
           <CaseStudyCarousel3D
-            progress={carouselProgress}
+            progress={carouselAlpha <= 0.01 ? (p < 0.24 ? 0 : 1) : carouselProgress}
             active={carouselAlpha > 0.35}
-            onJumpToIndex={(idx) => {
-              const target = 0.29 + (idx / Math.max(1, s.cases.length - 1)) * 0.48;
-              jumpTo(target);
-            }}
+            warmMount={p > 0.12 && p < 0.88}
+            onJumpToIndex={handleJumpToIndex}
           />
         </div>
       </div>

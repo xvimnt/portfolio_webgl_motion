@@ -13,6 +13,7 @@ export interface WarmupResult {
   cached?: boolean;
   timedOut?: boolean;
   retryable?: boolean;
+  rateLimited?: boolean;
   skipped?: string;
 }
 
@@ -126,6 +127,9 @@ function startWarmupTask(apiKey: string): Promise<WarmupResult> {
         markModalWarm();
         return { ok: true, warm: true };
       }
+      if (streamProbe.status === 429) {
+        return { ok: false, warm: false, rateLimited: true, retryable: false };
+      }
 
       // If /tts-stream is unavailable on this deployment, fall back to buffered /tts
       if (
@@ -140,6 +144,9 @@ function startWarmupTask(apiKey: string): Promise<WarmupResult> {
         if (bufferedProbe.ok) {
           markModalWarm();
           return { ok: true, warm: true };
+        }
+        if (bufferedProbe.status === 429) {
+          return { ok: false, warm: false, rateLimited: true, retryable: false };
         }
       }
 

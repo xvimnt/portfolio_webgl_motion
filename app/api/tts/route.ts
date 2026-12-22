@@ -40,6 +40,13 @@ function truncateAtWord(text: string, max = 290): string {
 const MODAL_DEFAULT_TTS_URL =
   "https://jvmonteros98--fish-speech-xavi-fishspeechworker-web.us-east.modal.run/tts";
 
+class UpstreamRateLimitError extends Error {
+  constructor(source: string) {
+    super(`RATE_LIMIT_EXCEEDED:${source}`);
+    this.name = "UpstreamRateLimitError";
+  }
+}
+
 async function synthesizeFromModalFish(
   text: string,
   languageId: string
@@ -61,6 +68,9 @@ async function synthesizeFromModalFish(
       body: JSON.stringify({ text, language: languageId }),
       signal: controller.signal,
     });
+    if (res.status === 429) {
+      throw new UpstreamRateLimitError("modal");
+    }
     if (!res.ok) return null;
     markModalWarm();
     const contentType = res.headers.get("content-type") || "audio/wav";
@@ -69,7 +79,8 @@ async function synthesizeFromModalFish(
       buffer: await res.arrayBuffer(),
       contentType,
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof UpstreamRateLimitError) throw err;
     return null;
   } finally {
     clearTimeout(timer);
@@ -142,6 +153,9 @@ async function synthesizeFromHfSpace(
     }
   );
 
+  if (submitRes.status === 429) {
+    throw new UpstreamRateLimitError("hf-submit");
+  }
   if (!submitRes.ok) {
     throw new Error(`HF Space submit failed (${submitRes.status})`);
   }
@@ -155,6 +169,9 @@ async function synthesizeFromHfSpace(
   const sseRes = await fetch(
     `${HF_SPACE_BASE}/gradio_api/call/generate_tts_audio/${event_id}`
   );
+  if (sseRes.status === 429) {
+    throw new UpstreamRateLimitError("hf-sse");
+  }
   if (!sseRes.ok) {
     throw new Error(`HF Space SSE failed (${sseRes.status})`);
   }
@@ -217,7 +234,7 @@ export async function POST(req: NextRequest) {
     const quota = consumeTtsQuota(clientIp);
     if (!quota.allowed) {
       return NextResponse.json(
-        { error: "RATE_LIMIT_EXCEEDED" },
+        { error: "VOICE_RATE_LIMIT_EXCEEDED" },
         { status: 429, headers: { "Retry-After": String(quota.retryAfterSeconds) } }
       );
     }
@@ -252,6 +269,12 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({ text, language: languageId }),
           signal: req.signal,
         });
+        if (streamRes.status === 429) {
+          return NextResponse.json(
+            { error: "VOICE_RATE_LIMIT_EXCEEDED" },
+            { status: 429, headers: { "Cache-Control": "no-store" } }
+          );
+        }
         if (streamRes.ok && streamRes.body) {
           markModalWarm();
           return new NextResponse(streamRes.body, {
@@ -281,7 +304,13 @@ export async function POST(req: NextRequest) {
           },
         });
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof UpstreamRateLimitError) {
+        return NextResponse.json(
+          { error: "VOICE_RATE_LIMIT_EXCEEDED" },
+          { status: 429, headers: { "Cache-Control": "no-store" } }
+        );
+      }
       // Fall through to Chatterbox Multilingual Space
     }
 
@@ -300,6 +329,12 @@ export async function POST(req: NextRequest) {
           },
         });
       } catch (err) {
+        if (err instanceof UpstreamRateLimitError) {
+          return NextResponse.json(
+            { error: "VOICE_RATE_LIMIT_EXCEEDED" },
+            { status: 429, headers: { "Cache-Control": "no-store" } }
+          );
+        }
         lastError = err;
         if (attempt === 0) {
           await new Promise((resolve) => setTimeout(resolve, 800));

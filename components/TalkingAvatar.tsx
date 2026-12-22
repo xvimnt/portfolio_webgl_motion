@@ -5,7 +5,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
+import { AlertTriangle, Loader2, Mic, Play, Send, Square, X } from "lucide-react";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
@@ -310,11 +310,22 @@ export default function TalkingAvatar({
     }, 350);
     return () => clearTimeout(timer);
   }, [minimal, promptCameraOnActive]);
-  const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [isRateLimited, setIsRateLimited] = useState(false);
+  const [voiceRateLimited, setVoiceRateLimited] = useState(false);
+  const [rateNoticeDismissed, setRateNoticeDismissed] = useState(false);
+
+  const markVoiceRateLimited = () => {
+    if (typeof window !== "undefined") {
+      (
+        window as Window & { __portfolioVoiceRateLimited?: boolean }
+      ).__portfolioVoiceRateLimited = true;
+    }
+    setVoiceRateLimited(true);
+    setRateNoticeDismissed(false);
+  };
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -922,6 +933,11 @@ export default function TalkingAvatar({
       clearTimeout(timeoutId);
       signal?.removeEventListener("abort", onParentAbort);
 
+      if (ttsRes.status === 429) {
+        markVoiceRateLimited();
+        return null;
+      }
+
       if (!ttsRes.ok || !soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         return null;
       }
@@ -987,6 +1003,12 @@ export default function TalkingAvatar({
       });
       clearTimeout(timeoutId);
       options?.signal?.removeEventListener("abort", onParentAbort);
+
+      if (ttsRes.status === 429) {
+        markVoiceRateLimited();
+        triggerStart();
+        return false;
+      }
 
       if (!soundEnabledRef.current || playbackSessionRef.current !== sessionId) {
         triggerStart();
@@ -1199,6 +1221,7 @@ export default function TalkingAvatar({
 
       if (res.status === 429) {
         setIsRateLimited(true);
+        setRateNoticeDismissed(false);
         setReply(t.avatar.rateLimitError);
         return;
       }
@@ -1357,11 +1380,23 @@ export default function TalkingAvatar({
           history: historyRef.current.slice(-6),
         }),
       });
-      const data = await res.json();
       if (res.status === 429) {
         setIsRateLimited(true);
+        setRateNoticeDismissed(false);
         setReply(t.avatar.rateLimitError);
         return;
+      }
+      let data: {
+        ignored?: boolean;
+        reply?: string;
+        lang?: string;
+        bcp47?: string;
+        transcript?: string;
+      } | null = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
       }
       if (res.ok && data?.ignored) {
         return;
@@ -1512,6 +1547,9 @@ export default function TalkingAvatar({
     };
   }, [lang, minimal]);
 
+  const playAudioBufferRef = useRef(playAudioBuffer);
+  playAudioBufferRef.current = playAudioBuffer;
+
   // Allow case study "Listen" buttons to narrate through the main 3D avatar
   useEffect(() => {
     const onPresenterPlay = async (e: Event) => {
@@ -1528,7 +1566,7 @@ export default function TalkingAvatar({
         const res = await fetch(src);
         if (!res.ok) return;
         const buf = await res.arrayBuffer();
-        await playAudioBuffer(buf, sessionId);
+        await playAudioBufferRef.current(buf, sessionId);
       } catch {
         // ignore playback errors
       }
@@ -1576,10 +1614,22 @@ export default function TalkingAvatar({
     };
 
     window.addEventListener("portfolio:sound-toggled", handleSoundToggled);
+
+    const win = window as Window & { __portfolioVoiceRateLimited?: boolean };
+    if (win.__portfolioVoiceRateLimited) {
+      setVoiceRateLimited(true);
+    }
+    const handleVoiceRateLimited = () => {
+      setVoiceRateLimited(true);
+      setRateNoticeDismissed(false);
+    };
+    window.addEventListener("portfolio:voice-rate-limited", handleVoiceRateLimited);
+
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       observer?.disconnect();
       window.removeEventListener("portfolio:sound-toggled", handleSoundToggled);
+      window.removeEventListener("portfolio:voice-rate-limited", handleVoiceRateLimited);
       stopAudioEngineRef.current();
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
         audioCtxRef.current.close().catch(() => {});
@@ -1589,7 +1639,6 @@ export default function TalkingAvatar({
     };
   }, []);
 
-  const handleModelLoaded = useMemo(() => () => setIsModelLoaded(true), []);
   const shouldRenderLoop = isInView && isTabVisible;
 
   return (
@@ -1608,11 +1657,11 @@ export default function TalkingAvatar({
           }}
           className="h-full w-full"
         >
-          {/* Bright, even studio diffuse lighting (no heavy PMREM Environment compile pass needed) */}
-          <ambientLight intensity={1.0} />
-          <hemisphereLight args={["#ffffff", "#d8e2ec", 1.9]} />
-          <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.72} color="#fff9f0" />
-          <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.42} color="#eef6ff" />
+          {/* Warm forest-clearing diffuse lighting (no heavy PMREM Environment compile pass needed) */}
+          <ambientLight intensity={0.95} />
+          <hemisphereLight args={["#f4f8ee", "#355c47", 1.8]} />
+          <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.82} color="#fff0c4" />
+          <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.48} color="#a4ecc0" />
           <directionalLight position={[0, 1.8, -2.2]} intensity={0.55} />
           <Suspense fallback={null}>
             <AvatarModel
@@ -1620,7 +1669,6 @@ export default function TalkingAvatar({
               pointerRef={pointerRef}
               audioDriven={isPlayingIntro}
               isTalkingReply={isTalkingReply}
-              onLoaded={handleModelLoaded}
             />
           </Suspense>
         </Canvas>
@@ -1647,34 +1695,34 @@ export default function TalkingAvatar({
           }
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 shadow-sm transition ${
             isListening
-              ? "bg-emerald-50/95 text-emerald-950 ring-emerald-500/35 cursor-default"
+              ? "bg-[#153a28]/95 text-[#b9f4cd] ring-[#78c796]/45 cursor-default"
               : isThinking
-              ? "bg-sky-50/95 text-sky-950 ring-sky-500/35 cursor-wait"
-              : "bg-white/85 text-black/80 ring-black/10 hover:bg-white cursor-pointer"
+              ? "bg-[#2b2612]/95 text-[#f7e2a0] ring-[#e8c468]/45 cursor-wait"
+              : "bg-[#102119]/90 text-[#edf5ee] ring-[#a7d4b3]/22 hover:bg-[#1a3629] cursor-pointer"
           }`}
         >
           {isListening ? (
             <>
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#78c796] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#78c796]" />
               </span>
-              <Mic className="h-3 w-3 text-emerald-700" />
+              <Mic className="h-3 w-3 text-[#78c796]" />
               <span>{t.avatar.listening}</span>
             </>
           ) : isThinking ? (
             <>
-              <Loader2 className="h-3 w-3 animate-spin text-sky-700" />
+              <Loader2 className="h-3 w-3 animate-spin text-[#e8c468]" />
               <span>{t.avatar.thinkingPlaceholder}</span>
             </>
           ) : isPlayingIntro ? (
             <>
-              <Square className="h-3 w-3 text-rose-600 fill-rose-600" />
+              <Square className="h-3 w-3 text-[#e5857b] fill-[#e5857b]" />
               <span>{t.avatar.stop}</span>
             </>
           ) : (
             <>
-              <Play className="h-3 w-3 text-black/75 fill-black/75" />
+              <Play className="h-3 w-3 text-[#e8c468] fill-[#e8c468]" />
               <span>{t.avatar.voice}</span>
             </>
           )}
@@ -1682,11 +1730,33 @@ export default function TalkingAvatar({
       </div>
       )}
 
+      {/* Inline rate-limit notice inside the final interview section (never redirects or blanks screen) */}
+      {!minimal && (isRateLimited || voiceRateLimited) && !rateNoticeDismissed && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="absolute top-14 right-3 sm:top-16 sm:right-5 z-50 max-w-xs sm:max-w-sm rounded-2xl bg-[#261f10]/95 px-3.5 py-2.5 text-[12px] leading-snug text-[#f9e7b2] ring-1 ring-[#e8c468]/45 shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex items-start gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#e8c468] mt-0.5" aria-hidden="true" />
+          <p className="flex-1 min-w-0 font-medium">
+            {isRateLimited ? t.avatar.rateLimitError : t.avatar.voiceRateLimitError}
+          </p>
+          <button
+            type="button"
+            onClick={() => setRateNoticeDismissed(true)}
+            aria-label={t.avatar.closeReplyAria}
+            className="shrink-0 inline-flex size-5 items-center justify-center rounded-full text-[#e8c468]/75 hover:bg-[#e8c468]/15 hover:text-[#f9e7b2] transition cursor-pointer"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
       {/* Reply bubble & OpenRouter Q&A bar (bottom-right, clear of stats pill on bottom-left) */}
       {!minimal && (
         <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] opacity-100">
         {reply && (
-          <div className="relative rounded-2xl bg-white/92 pl-3 pr-7 py-2 text-[11px] leading-snug text-black/85 ring-1 ring-black/10 shadow-sm">
+          <div className="relative rounded-2xl bg-[#0e1f17]/94 pl-3 pr-7 py-2 text-[11px] leading-snug text-[#edf5ee] ring-1 ring-[#a7d4b3]/20 shadow-sm">
             <button
               type="button"
               onClick={() => {
@@ -1698,7 +1768,7 @@ export default function TalkingAvatar({
                 setReply(null);
               }}
               aria-label={t.avatar.closeReplyAria}
-              className="absolute top-1.5 right-1.5 inline-flex size-4 items-center justify-center rounded-full text-black/45 hover:bg-black/10 hover:text-black transition cursor-pointer"
+              className="absolute top-1.5 right-1.5 inline-flex size-4 items-center justify-center rounded-full text-[#96b59f] hover:bg-[#a7d4b3]/15 hover:text-[#edf5ee] transition cursor-pointer"
             >
               <X className="h-2.5 w-2.5" />
             </button>
@@ -1707,7 +1777,7 @@ export default function TalkingAvatar({
         )}
         <form
           onSubmit={askAvatar}
-          className="flex items-center gap-1 rounded-full bg-white/88 pl-3 pr-1 py-1 ring-1 ring-black/10 shadow-sm w-44 md:w-56"
+          className="flex items-center gap-1 rounded-full bg-[#0e1f17]/92 pl-3 pr-1 py-1 ring-1 ring-[#a7d4b3]/22 shadow-sm w-44 md:w-56"
         >
           <input
             type="text"
@@ -1718,12 +1788,12 @@ export default function TalkingAvatar({
                 ? t.avatar.thinkingPlaceholder
                 : t.avatar.askPlaceholder
             }
-            className="w-full bg-transparent text-[11px] text-black placeholder:text-black/50 focus:outline-none"
+            className="w-full bg-transparent text-[11px] text-[#edf5ee] placeholder:text-[#89aa92] focus:outline-none"
           />
           <button
             type="submit"
             disabled={isThinking || !question.trim()}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/80 text-white hover:bg-black disabled:opacity-40 transition cursor-pointer"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8c468] text-[#0c1912] hover:bg-[#f2d47f] disabled:opacity-40 transition cursor-pointer"
             title={t.avatar.askButtonTitle}
           >
             <Send className="h-3 w-3" />

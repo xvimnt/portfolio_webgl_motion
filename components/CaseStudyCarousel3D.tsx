@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, useGLTF } from "@react-three/drei";
@@ -15,6 +15,7 @@ import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
 const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v9";
 const DRACO_PATH = "/draco/";
+useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
 interface IndexedMorphTarget {
   influences: number[];
@@ -163,12 +164,15 @@ interface CaseStudyCarousel3DProps {
   progress: number;
   /** Whether the Case Studies chapter is currently visible */
   active: boolean;
+  /** Pre-mount the WebGL presenter slightly before the carousel fades in to avoid mid-scroll hitches */
+  warmMount?: boolean;
   onJumpToIndex: (idx: number) => void;
 }
 
-export default function CaseStudyCarousel3D({
+function CaseStudyCarousel3D({
   progress,
   active,
+  warmMount = false,
   onJumpToIndex,
 }: CaseStudyCarousel3DProps) {
   const { lang, t } = useSiteLanguage();
@@ -230,7 +234,7 @@ export default function CaseStudyCarousel3D({
       audioRef.current = el;
     }
     if (typeof window !== "undefined") {
-      if (!audioCtxRef.current) {
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
         const AudioCtx =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -241,6 +245,7 @@ export default function CaseStudyCarousel3D({
           analyser.smoothingTimeConstant = 0.65;
           audioCtxRef.current = ctx;
           analyserRef.current = analyser;
+          sourceRef.current = null;
         }
       }
       // Only attach MediaElementSource once AudioContext is running so a suspended context never silences playback
@@ -344,7 +349,12 @@ export default function CaseStudyCarousel3D({
     return () => {
       stopAudio();
       sourceRef.current?.disconnect();
-      void audioCtxRef.current?.close();
+      sourceRef.current = null;
+      analyserRef.current = null;
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
+      audioCtxRef.current = null;
     };
   }, [stopAudio]);
 
@@ -363,12 +373,13 @@ export default function CaseStudyCarousel3D({
             const offset = idx - continuousIndex; // -2 .. +2
             const absOffset = Math.abs(offset);
             const isCenter = Math.round(continuousIndex) === idx;
+            const isVisible = absOffset <= 2.4;
 
             const translateX = offset * 490;
             const translateZ = -absOffset * 200;
             const rotateY = Math.max(-26, Math.min(26, -offset * 20));
             const scale = Math.max(0.76, 1 - absOffset * 0.14);
-            const opacity = Math.max(0.28, 1 - absOffset * 0.34);
+            const opacity = isVisible ? Math.max(0.28, 1 - absOffset * 0.34) : 0;
 
             return (
               <article
@@ -377,34 +388,37 @@ export default function CaseStudyCarousel3D({
                   if (!isCenter) onJumpToIndex(idx);
                 }}
                 style={{
-                  transform: `translate3d(${translateX}px, 0, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                  transform: `translate3d(${translateX.toFixed(1)}px, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
                   opacity,
                   zIndex: Math.round(30 - absOffset * 10),
-                  transition: "box-shadow 300ms ease",
+                  visibility: isVisible ? "visible" : "hidden",
+                  backfaceVisibility: "hidden",
+                  willChange: "transform, opacity",
                 }}
-                className={`absolute w-[90vw] max-w-[600px] lg:max-w-[700px] xl:max-w-[760px] rounded-3xl backdrop-blur-2xl bg-white/90 ring-1 shadow-2xl overflow-hidden flex flex-col ${
+                className={`absolute w-[90vw] max-w-[600px] lg:max-w-[700px] xl:max-w-[760px] rounded-3xl bg-[#0f2118]/96 ring-1 overflow-hidden flex flex-col ${
                   isCenter
-                    ? "ring-black/15 shadow-[0_32px_80px_rgba(15,23,42,0.26)]"
-                    : "ring-black/10 cursor-pointer hover:brightness-[1.02]"
+                    ? "ring-[#e8c468]/32 shadow-[0_28px_64px_rgba(0,0,0,0.48)]"
+                    : "ring-[#a7d4b3]/15 shadow-[0_18px_40px_rgba(0,0,0,0.34)] cursor-pointer hover:brightness-[1.06]"
                 }`}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#07120d]">
                   <Image
                     src={project.image}
                     alt={project.title}
                     fill
                     sizes="(max-width: 768px) 90vw, (max-width: 1280px) 700px, 760px"
                     className="object-cover"
-                    priority={idx === 0}
+                    priority={idx <= 1}
+                    loading="eager"
                   />
-                  <span className="absolute top-3.5 left-3.5 rounded-full bg-black/75 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15">
+                  <span className="absolute top-3.5 left-3.5 rounded-full bg-[#07120d]/90 px-3 py-1 text-[11px] font-semibold text-[#e8c468] ring-1 ring-[#a7d4b3]/20">
                     0{idx + 1} / 0{count}
                   </span>
                 </div>
 
                 {/* Minimal footer: title + Live Demo button (when available) */}
                 <div className="px-5 py-3.5 flex items-center justify-between gap-3">
-                  <h3 className="text-base sm:text-lg font-semibold text-black tracking-tight truncate">
+                  <h3 className="text-base sm:text-lg font-semibold text-[#edf5ee] tracking-tight truncate">
                     {project.title}
                   </h3>
                   {project.liveUrl ? (
@@ -413,7 +427,7 @@ export default function CaseStudyCarousel3D({
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black text-white px-3.5 py-1.5 text-[11px] font-semibold hover:bg-black/85 transition"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e8c468] text-[#0c1912] px-3.5 py-1.5 text-[11px] font-semibold hover:bg-[#f2d47f] transition"
                     >
                       {s.viewLive}
                       <ArrowUpRight className="h-3 w-3" />
@@ -426,9 +440,9 @@ export default function CaseStudyCarousel3D({
         </div>
       </div>
 
-      {/* Scroll Hint Pill & Navigation Dots */}
+      {/* Scroll Hint & Navigation Dots */}
       <div className="relative z-40 mt-2 flex flex-col items-center gap-2">
-        <span className="rounded-full bg-white/75 backdrop-blur-md ring-1 ring-black/10 px-3.5 py-1 text-[11px] font-medium text-black/70 shadow-sm">
+        <span className="rounded-full bg-[#0e1f17]/90 ring-1 ring-[#a7d4b3]/15 px-3.5 py-1 text-[11px] font-medium text-[#b8d1be] shadow-sm">
           {lang === "fr"
             ? "Faites défiler pour tourner le carrousel"
             : lang === "es"
@@ -442,7 +456,7 @@ export default function CaseStudyCarousel3D({
             disabled={activeIndex === 0}
             onClick={() => onJumpToIndex(Math.max(0, activeIndex - 1))}
             aria-label="Previous case study"
-            className="size-8 rounded-full bg-white/85 ring-1 ring-black/10 flex items-center justify-center text-black hover:bg-white disabled:opacity-35 transition cursor-pointer shadow-sm"
+            className="size-8 rounded-full bg-[#173024]/92 ring-1 ring-[#a7d4b3]/20 flex items-center justify-center text-[#edf5ee] hover:bg-[#e8c468] hover:text-[#0c1912] disabled:opacity-35 transition cursor-pointer shadow-sm"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -456,8 +470,8 @@ export default function CaseStudyCarousel3D({
                 aria-label={c.title}
                 className={`rounded-full transition-all duration-300 cursor-pointer ${
                   idx === activeIndex
-                    ? "w-6 h-2 bg-black"
-                    : "size-2 bg-black/25 hover:bg-black/55"
+                    ? "w-6 h-2 bg-[#e8c468]"
+                    : "size-2 bg-[#a7d4b3]/30 hover:bg-[#78c796]"
                 }`}
               />
             ))}
@@ -468,7 +482,7 @@ export default function CaseStudyCarousel3D({
             disabled={activeIndex === count - 1}
             onClick={() => onJumpToIndex(Math.min(count - 1, activeIndex + 1))}
             aria-label="Next case study"
-            className="size-8 rounded-full bg-white/85 ring-1 ring-black/10 flex items-center justify-center text-black hover:bg-white disabled:opacity-35 transition cursor-pointer shadow-sm"
+            className="size-8 rounded-full bg-[#173024]/92 ring-1 ring-[#a7d4b3]/20 flex items-center justify-center text-[#edf5ee] hover:bg-[#e8c468] hover:text-[#0c1912] disabled:opacity-35 transition cursor-pointer shadow-sm"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -478,17 +492,18 @@ export default function CaseStudyCarousel3D({
       {/* Bottom-left hero full-body Presenter Avatar standing in front of the carousel */}
       <div className="hidden lg:block pointer-events-none absolute -bottom-2 -left-4 xl:left-2 z-50">
         <div className="relative w-[36vw] min-w-[320px] max-w-[490px] h-[82vh] max-h-[820px]">
-          {active ? (
+          {active || warmMount ? (
             <Canvas
+              frameloop={active ? "always" : "never"}
               dpr={[1, 1.5]}
               camera={{ position: [0, 0.0, 2.75], fov: 36 }}
               gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
               style={{ background: "transparent" }}
             >
-              <ambientLight intensity={1.15} />
-              <hemisphereLight args={["#ffffff", "#d8e2ec", 1.8]} />
-              <directionalLight position={[2.2, 3, 2]} intensity={1.15} color="#fff9f0" />
-              <directionalLight position={[-2, 1, -2]} intensity={0.65} color="#dbeafe" />
+              <ambientLight intensity={1.0} />
+              <hemisphereLight args={["#f4f8ee", "#345945", 1.7]} />
+              <directionalLight position={[2.2, 3, 2]} intensity={1.25} color="#fff0c4" />
+              <directionalLight position={[-2, 1, -2]} intensity={0.7} color="#9ee6b8" />
               <Suspense fallback={null}>
                 <PresenterAvatarMesh analyserRef={analyserRef} isSpeaking={isSpeaking} />
                 <ContactShadows
@@ -499,7 +514,7 @@ export default function CaseStudyCarousel3D({
                   far={1.2}
                   resolution={256}
                   frames={1}
-                  color="#0f172a"
+                  color="#040c08"
                 />
               </Suspense>
             </Canvas>
@@ -509,3 +524,5 @@ export default function CaseStudyCarousel3D({
     </div>
   );
 }
+
+export default memo(CaseStudyCarousel3D);

@@ -225,6 +225,8 @@ export const TRANSLATIONS = {
       connectionError: "Connection error.",
       rateLimitError:
         "You've reached the limit of 15 responses. Please try again in 24 hours.",
+      voiceRateLimitError:
+        "Voice model rate limit exceeded. Please try again later.",
       warmup: {
         warmingVoice: "Waking voice engine...",
         loadingAvatar: "Loading 3D model & voice...",
@@ -451,6 +453,8 @@ export const TRANSLATIONS = {
       connectionError: "Erreur de connexion.",
       rateLimitError:
         "Vous avez atteint la limite de 15 réponses. Réessayez dans 24 heures.",
+      voiceRateLimitError:
+        "La limite du modèle vocal a été dépassée. Veuillez réessayer plus tard.",
       warmup: {
         warmingVoice: "Démarrage du moteur vocal...",
         loadingAvatar: "Chargement du modèle 3D et de la voix...",
@@ -677,6 +681,8 @@ export const TRANSLATIONS = {
       connectionError: "Error de conexión.",
       rateLimitError:
         "Has alcanzado el límite de 15 respuestas. Podrás volver a intentarlo en 24 horas.",
+      voiceRateLimitError:
+        "Se ha excedido el límite del modelo de voz. Por favor, intenta más tarde.",
       warmup: {
         warmingVoice: "Despertando motor de voz...",
         loadingAvatar: "Cargando modelo 3D y voz...",
