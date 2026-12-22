@@ -15,6 +15,7 @@ import {
   Camera,
 } from "lucide-react";
 import TalkingAvatar from "./TalkingAvatar";
+import ScrollReveal from "./ScrollReveal";
 import { useSiteLanguage } from "@/lib/i18n";
 
 export default function PortfolioSections({
@@ -43,25 +44,27 @@ export default function PortfolioSections({
     <div className="relative z-40 w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-20 space-y-12 sm:space-y-16">
       {/* Section 1: 3 Featured Case Studies */}
       <section id="projects" className="scroll-mt-24 space-y-6">
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
-            {s.caseStudiesEyebrow}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
-            {s.caseStudiesTitle}
-          </h2>
-          <p className="text-sm sm:text-base text-black/70 max-w-2xl">
-            {s.caseStudiesSubtitle}
-          </p>
-        </div>
+        <ScrollReveal>
+          <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
+              {s.caseStudiesEyebrow}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+              {s.caseStudiesTitle}
+            </h2>
+            <p className="text-sm sm:text-base text-black/70 max-w-2xl">
+              {s.caseStudiesSubtitle}
+            </p>
+          </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6">
-          {s.cases.map((project) => (
-            <article
-              key={project.id}
-              id={`case-${project.id}`}
-              className="group scroll-mt-24 rounded-2xl backdrop-blur-xl bg-white/70 ring-1 ring-black/5 shadow-sm overflow-hidden flex flex-col"
-            >
+          {s.cases.map((project, idx) => (
+            <ScrollReveal key={project.id} delayMs={idx * 120} className="h-full">
+              <article
+                id={`case-${project.id}`}
+                className="group scroll-mt-24 h-full rounded-2xl backdrop-blur-xl bg-white/70 ring-1 ring-black/5 shadow-sm overflow-hidden flex flex-col"
+              >
               <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
                 <Image
                   src={project.image}
@@ -138,25 +141,29 @@ export default function PortfolioSections({
                   </a>
                 </div>
               </div>
-            </article>
+              </article>
+            </ScrollReveal>
           ))}
         </div>
       </section>
 
       {/* Section 2: Dual Conversion Funnel (Clients & Recruiters) */}
       <section id="contact" className="scroll-mt-24 space-y-6">
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
-            {s.funnelEyebrow}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
-            {s.funnelTitle}
-          </h2>
-        </div>
+        <ScrollReveal>
+          <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
+              {s.funnelEyebrow}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+              {s.funnelTitle}
+            </h2>
+          </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
           {/* Clients / Freelance Card */}
-          <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+          <ScrollReveal delayMs={60} className="h-full">
+            <div className="h-full rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-black text-white px-3 py-1 text-[11px] font-semibold tracking-wide">
                 <Sparkles className="h-3 w-3" />
@@ -191,10 +198,12 @@ export default function PortfolioSections({
               {s.clientsCta}
               <ArrowUpRight className="h-4 w-4" />
             </a>
-          </div>
+            </div>
+          </ScrollReveal>
 
           {/* Recruiters Card */}
-          <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+          <ScrollReveal delayMs={180} className="h-full">
+            <div className="h-full rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#336277] text-white px-3 py-1 text-[11px] font-semibold tracking-wide">
                 <Briefcase className="h-3 w-3" />
@@ -245,13 +254,15 @@ export default function PortfolioSections({
                 <ArrowUpRight className="h-4 w-4" />
               </a>
             </div>
-          </div>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Section 3: Extra Questions / Optional Live AI Camera & Voice Interview */}
       <section id="ask-me" className="scroll-mt-24 space-y-6">
-        <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
+        <ScrollReveal>
+          <div className="rounded-2xl backdrop-blur-xl bg-white/75 ring-1 ring-black/5 shadow-sm p-6 sm:p-8 flex flex-col gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1.5 max-w-2xl">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#336277]">
@@ -307,12 +318,15 @@ export default function PortfolioSections({
               <TalkingAvatar />
             </div>
           ) : null}
-        </div>
+          </div>
+        </ScrollReveal>
       </section>
 
-      <footer className="rounded-2xl backdrop-blur-xl bg-white/55 ring-1 ring-black/5 px-6 py-4 text-center text-xs text-black/65">
-        {s.footerNote}
-      </footer>
+      <ScrollReveal>
+        <footer className="rounded-2xl backdrop-blur-xl bg-white/55 ring-1 ring-black/5 px-6 py-4 text-center text-xs text-black/65">
+          {s.footerNote}
+        </footer>
+      </ScrollReveal>
     </div>
   );
 }
