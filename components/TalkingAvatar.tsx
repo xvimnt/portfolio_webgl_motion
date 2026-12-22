@@ -804,18 +804,6 @@ export default function TalkingAvatar({
     stopAudioEngine();
     const sessionId = playbackSessionRef.current;
     try {
-      const engine = await ensureUnlockedAudioEngine();
-      if (!engine) return false;
-      if (engine.ctx.state === "suspended") {
-        await Promise.race([
-          engine.ctx.resume().catch(() => {}),
-          new Promise((r) => setTimeout(r, 250)),
-        ]);
-      }
-      if (engine.ctx.state !== "running" || playbackSessionRef.current !== sessionId) {
-        return false;
-      }
-
       if (!introAudioElRef.current) {
         const el = new Audio();
         el.crossOrigin = "anonymous";
@@ -823,10 +811,30 @@ export default function TalkingAvatar({
         introAudioElRef.current = el;
       }
       const el = introAudioElRef.current;
-      if (!introMediaSrcRef.current) {
-        const srcNode = engine.ctx.createMediaElementSource(el);
-        srcNode.connect(engine.analyser);
-        introMediaSrcRef.current = srcNode;
+      el.volume = 1.0;
+
+      // Resume AudioContext if present, and ONLY attach MediaElementSource once running
+      // so a suspended context never silences the welcome intro (same pattern as CaseStudyCarousel3D).
+      const ctx = audioCtxRef.current;
+      if (ctx?.state === "suspended") {
+        await Promise.race([
+          ctx.resume().catch(() => {}),
+          new Promise((r) => setTimeout(r, 200)),
+        ]);
+      }
+      if (
+        audioCtxRef.current &&
+        analyserRef.current &&
+        !introMediaSrcRef.current &&
+        audioCtxRef.current.state === "running"
+      ) {
+        try {
+          const srcNode = audioCtxRef.current.createMediaElementSource(el);
+          srcNode.connect(analyserRef.current);
+          introMediaSrcRef.current = srcNode;
+        } catch {
+          // ignore if already connected
+        }
       }
 
       const src = `/sounds/intro_${selectedLang}.wav?v=clean2`;
@@ -852,6 +860,17 @@ export default function TalkingAvatar({
       if (playbackSessionRef.current !== sessionId) {
         el.pause();
         return false;
+      }
+      // Now that we're inside a permitted playback state, ensure analyser is connected for lip-sync
+      const engine = await ensureUnlockedAudioEngine();
+      if (engine && engine.ctx.state === "running" && !introMediaSrcRef.current) {
+        try {
+          const srcNode = engine.ctx.createMediaElementSource(el);
+          srcNode.connect(engine.analyser);
+          introMediaSrcRef.current = srcNode;
+        } catch {
+          // ignore
+        }
       }
       setIsPlayingIntro(true);
       return true;
@@ -1438,10 +1457,10 @@ export default function TalkingAvatar({
   const ensureUnlockedAudioEngineRef = useRef(ensureUnlockedAudioEngine);
   ensureUnlockedAudioEngineRef.current = ensureUnlockedAudioEngine;
 
-  // Auto-play pre-recorded welcome message once the 3D avatar is visible (Bento only),
-  // and if the browser blocks autoplay until first gesture, play on the very first interaction.
+  // Auto-play pre-recorded welcome message immediately on arrival (Bento only),
+  // matching CaseStudyCarousel3D's exact autoplay + first-gesture retry pattern.
   useEffect(() => {
-    if (!isModelLoaded || welcomePlayedRef.current || !minimal) return;
+    if (welcomePlayedRef.current || !minimal) return;
     let cancelled = false;
     let introStoppedByScene = false;
 
@@ -1489,7 +1508,7 @@ export default function TalkingAvatar({
       cleanupListeners();
       window.removeEventListener("story-stop-intro", onStopIntro);
     };
-  }, [isModelLoaded, lang, minimal]);
+  }, [lang, minimal]);
 
   // Allow case study "Listen" buttons to narrate through the main 3D avatar
   useEffect(() => {
