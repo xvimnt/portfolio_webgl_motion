@@ -319,6 +319,8 @@ export default function TalkingAvatar({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const activeSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
+  const introAudioElRef = useRef<HTMLAudioElement | null>(null);
+  const introMediaSrcRef = useRef<MediaElementAudioSourceNode | null>(null);
   const nextStartTimeRef = useRef<number>(0);
   const activeAbortRef = useRef<AbortController | null>(null);
   const playbackSessionRef = useRef<number>(0);
@@ -547,6 +549,14 @@ export default function TalkingAvatar({
     if (activeAbortRef.current) {
       activeAbortRef.current.abort();
       activeAbortRef.current = null;
+    }
+    if (introAudioElRef.current) {
+      try {
+        introAudioElRef.current.pause();
+        introAudioElRef.current.currentTime = 0;
+      } catch {
+        // ignore
+      }
     }
     if (activeSourceRef.current) {
       try {
@@ -802,21 +812,49 @@ export default function TalkingAvatar({
           new Promise((r) => setTimeout(r, 250)),
         ]);
       }
-      if (engine.ctx.state !== "running") {
+      if (engine.ctx.state !== "running" || playbackSessionRef.current !== sessionId) {
         return false;
       }
-      const res = await fetch(`/sounds/intro_${selectedLang}.wav`);
-      if (!res.ok) {
-        stopAudioEngine();
+
+      if (!introAudioElRef.current) {
+        const el = new Audio();
+        el.crossOrigin = "anonymous";
+        el.preload = "auto";
+        introAudioElRef.current = el;
+      }
+      const el = introAudioElRef.current;
+      if (!introMediaSrcRef.current) {
+        const srcNode = engine.ctx.createMediaElementSource(el);
+        srcNode.connect(engine.analyser);
+        introMediaSrcRef.current = srcNode;
+      }
+
+      const src = `/sounds/intro_${selectedLang}.wav?v=clean2`;
+      if (!el.src.endsWith(src)) {
+        el.src = src;
+      } else {
+        el.currentTime = 0;
+      }
+      el.preservesPitch = true;
+      el.playbackRate = 1.12;
+      el.onended = () => {
+        if (playbackSessionRef.current === sessionId) {
+          setIsPlayingIntro(false);
+        }
+      };
+      el.onerror = () => {
+        if (playbackSessionRef.current === sessionId) {
+          setIsPlayingIntro(false);
+        }
+      };
+
+      await el.play();
+      if (playbackSessionRef.current !== sessionId) {
+        el.pause();
         return false;
       }
-      const rawBuffer = await res.arrayBuffer();
-      const played = await playAudioBuffer(rawBuffer, sessionId);
-      if (!played && playbackSessionRef.current === sessionId) {
-        stopAudioEngine();
-        return false;
-      }
-      return played;
+      setIsPlayingIntro(true);
+      return true;
     } catch {
       if (playbackSessionRef.current === sessionId) {
         stopAudioEngine();

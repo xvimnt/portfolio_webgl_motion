@@ -282,8 +282,8 @@ export default function CaseStudyCarousel3D({
         ensureAudio();
       }
 
-      const src = `/sounds/case_${caseId}_${selectedLang}.wav`;
-      if (el.src !== window.location.origin + src) {
+      const src = `/sounds/case_${caseId}_${selectedLang}.wav?v=clean2`;
+      if (!el.src.endsWith(src)) {
         el.src = src;
       } else {
         el.currentTime = 0;
