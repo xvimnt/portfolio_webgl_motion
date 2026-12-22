@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import TalkingAvatar from "./TalkingAvatar";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 import {
@@ -9,8 +10,6 @@ import {
   ArrowDownRight,
   Calendar,
   MapPin,
-  Mic,
-  Play,
   Send,
   Globe2,
 } from "lucide-react";
@@ -79,7 +78,7 @@ function RotatingShapeCanvas() {
 }
 
 export default function BentoGrids() {
-  const { lang, t } = useSiteLanguage();
+  const { t } = useSiteLanguage();
 
   const calendlyUrl =
     process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() ||
@@ -97,19 +96,21 @@ export default function BentoGrids() {
       href: "https://www.linkedin.com/in/xvimnt/",
       src: "/svgs/linkedin.svg",
       alt: "LinkedIn",
-      external: true,
     },
     {
-      href: "mailto:jvmonteros98@gmail.com?subject=AI%20%26%20Full-Stack%20Inquiry",
+      href: "https://api.whatsapp.com/send?phone=50259541638&text=%F0%9F%98%8E%20lets%20build%20something%20great",
+      src: "/svgs/whatsapp.svg",
+      alt: "WhatsApp",
+    },
+    {
+      href: "mailto:jvmonteros98@gmail.com?subject=Hello%20Xavi&body=Hey%20there!",
       src: "/svgs/gmail.svg",
-      alt: t.bento.email,
-      external: false,
+      alt: "Gmail",
     },
     {
       href: "https://github.com/xvimnt",
       src: "/svgs/github.svg",
       alt: "GitHub",
-      external: true,
     },
   ];
 
@@ -145,34 +146,51 @@ export default function BentoGrids() {
           />
         </div>
 
-        {/* Card 2: Direct channels (Calendly / LinkedIn / Email / GitHub — no +502 WhatsApp) */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 flex flex-col justify-center items-center gap-2.5 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0">
-          <h2 className="text-sm sm:text-base text-center font-semibold text-black leading-snug">
+        {/* Card 2: Social ("We have many ways to connect") + Calendly */}
+        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:p-4 2xl:p-5 flex flex-col justify-center items-center gap-2.5 2xl:gap-3 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0">
+          <h3 className="text-base sm:text-lg 2xl:text-xl text-center font-semibold text-black leading-snug">
             {t.bento.connectTitle}
-          </h2>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 w-full">
-            <a
-              href={calendlyUrl}
-              target={calendlyUrl.startsWith("http") ? "_blank" : undefined}
-              rel={calendlyUrl.startsWith("http") ? "noreferrer" : undefined}
-              className="inline-flex items-center gap-2 rounded-xl bg-black text-white px-4 h-11 text-xs sm:text-sm font-semibold hover:bg-black/85 transition-colors shadow-sm"
-            >
-              <Calendar className="h-4 w-4" />
-              {t.bento.bookCall}
-            </a>
-            {socialLinks.map(({ href, src, alt, external }) => (
+          </h3>
+          <div className="flex items-center justify-center gap-2.5 sm:gap-3.5 2xl:gap-4 w-full">
+            <div
+              aria-hidden
+              className="hidden 2xl:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-12 2xl:size-[52px]"
+            />
+            <div
+              aria-hidden
+              className="hidden md:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
+            />
+            {socialLinks.map(({ href, src, alt }) => (
               <a
                 key={href}
                 href={href}
-                target={external ? "_blank" : undefined}
-                rel={external ? "noreferrer" : undefined}
+                target="_blank"
+                rel="noreferrer"
                 aria-label={alt}
                 title={alt}
-                className="shrink-0 rounded-xl backdrop-blur-md bg-white/80 ring-1 ring-black/10 shadow-sm p-2.5 size-11 flex items-center justify-center hover:shadow-md transition-shadow active:scale-95"
+                className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:shadow-md transition-shadow active:scale-95"
               >
-                <Image src={src} alt={alt} width={28} height={28} className="opacity-90 size-6" />
+                <Image src={src} alt={alt} width={32} height={32} className="opacity-90 size-6 sm:size-7 2xl:size-8" />
               </a>
             ))}
+            <a
+              href={calendlyUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Calendly"
+              title="Calendly — Book a call"
+              className="shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:shadow-md transition-shadow active:scale-95 text-[#006BFF]"
+            >
+              <Calendar className="size-6 sm:size-7 2xl:size-8" />
+            </a>
+            <div
+              aria-hidden
+              className="hidden md:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
+            />
+            <div
+              aria-hidden
+              className="hidden 2xl:block shrink-0 rounded-xl backdrop-blur-md bg-white/60 ring-1 ring-black/5 shadow-sm opacity-40 pointer-events-none size-12 2xl:size-[52px]"
+            />
           </div>
         </div>
 
@@ -198,67 +216,83 @@ export default function BentoGrids() {
           </p>
         </div>
 
-        {/* Card 4: Guided Tour Preview (pre-recorded welcome + case studies, zero cold start) */}
-        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[400px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
-          <div className="relative z-10 flex h-full w-full flex-col items-center justify-end p-5 sm:p-6 text-center overflow-hidden">
-            <Image
-              src="/images/projects/interactive-3d-portfolio.jpg"
-              alt={t.bento.tryAssistantTitle}
-              fill
-              priority
-              sizes="(max-width: 1280px) 100vw, 50vw"
-              className="object-cover object-center opacity-95"
+        {/* Card 4: Center 3D Talking Avatar */}
+        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
+          {/* 3D Talking Avatar */}
+          <div className="relative z-10 h-full w-full">
+            <TalkingAvatar />
+          </div>
+
+          {/* Foreground corner plant */}
+          <div className="pointer-events-none absolute bottom-0 left-0 z-20">
+            <img
+              src="/images/plant2.png"
+              alt=""
+              aria-hidden
+              className="w-20 sm:w-28 lg:w-36 2xl:w-44 select-none"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15" />
-            <div className="relative z-10 flex flex-col items-center gap-2.5 max-w-md">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-medium text-white/95 ring-1 ring-white/20">
-                <Play className="h-3 w-3 fill-current" />
-                {lang === "fr"
-                  ? "Visite guidée vocale · 0 s d'attente"
-                  : lang === "es"
-                  ? "Recorrido guiado por voz · 0 s de espera"
-                  : "Guided voice tour · instant playback"}
-              </span>
-              <h2 className="text-lg sm:text-xl font-semibold text-white tracking-tight">
-                {t.bento.tryAssistantTitle}
-              </h2>
-              <p className="text-xs sm:text-sm text-white/80 leading-snug">
-                {lang === "fr"
-                  ? "Mon présentateur 3D vous accueille et commente chaque étude de cas au scroll. Questions en direct en bas de page."
-                  : lang === "es"
-                  ? "Mi presentador 3D te da la bienvenida y narra cada caso de estudio al hacer scroll. Preguntas en vivo abajo."
-                  : "My 3D presenter greets you and narrates each case study as you scroll. Live AI Q&A waits at the bottom."}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.dispatchEvent(
-                      new CustomEvent("presenter-play", {
-                        detail: { section: "welcome", unmute: true },
-                      })
-                    );
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white text-black px-4 py-2 text-xs sm:text-sm font-semibold shadow-lg hover:bg-white/90 active:scale-95 transition cursor-pointer"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  {lang === "fr"
-                    ? "Écouter la bienvenue"
-                    : lang === "es"
-                    ? "Escuchar bienvenida"
-                    : "Play Welcome"}
-                </button>
-                <a
-                  href="#ask-me"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md text-white ring-1 ring-white/25 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-white/25 transition"
-                >
-                  <Mic className="h-3.5 w-3.5" />
-                  {lang === "fr"
-                    ? "Questions en direct"
-                    : lang === "es"
-                    ? "Preguntas en vivo"
-                    : "Live Q&A"}
-                </a>
+          </div>
+
+          {/* Decorative arrow */}
+          <div className="pointer-events-none absolute top-16 left-6 sm:top-20 sm:left-10 md:top-20 md:left-16 lg:top-24 lg:left-20 xl:top-20 xl:left-12 2xl:top-20 2xl:left-14 z-30">
+            <img
+              src="/svgs/arrow1.svg"
+              alt=""
+              aria-hidden
+              className="w-24 sm:w-32 md:w-40 lg:w-44 xl:w-36 2xl:w-44 opacity-90 select-none"
+            />
+          </div>
+
+          {/* Floating Services / Return card */}
+          <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-40">
+            <div className="rounded-xl sm:rounded-2xl bg-white/85 ring-1 ring-white/60 shadow-[0_8px_24px_rgba(0,0,0,0.14)] px-2.5 py-1.5 sm:px-3 sm:py-2">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="min-w-[60px] sm:min-w-[78px]">
+                  <p className="text-[9px] sm:text-[11px] text-black font-medium">{t.bento.services}</p>
+                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-black/10 overflow-hidden">
+                    <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-green-400 to-green-500" />
+                  </div>
+                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-green-700 font-semibold">+172 (+11%)</p>
+                </div>
+
+                <div className="min-w-[60px] sm:min-w-[78px]">
+                  <p className="text-[9px] sm:text-[11px] text-black font-medium">{t.bento.returnLabel}</p>
+                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-black/10 overflow-hidden">
+                    <div className="h-full w-[60%] rounded-full bg-gradient-to-r from-sky-400 to-blue-500" />
+                  </div>
+                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-sky-700 font-semibold">+110 (+24%)</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Floating Projects this month card */}
+          <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 w-fit z-40">
+            <div className="rounded-xl sm:rounded-2xl bg-white/85 ring-1 ring-white/60 shadow-[0_8px_24px_rgba(0,0,0,0.14)] px-2.5 py-1.5 sm:px-3.5 sm:py-2 w-fit">
+              <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
+                <div className="relative w-8 h-8 sm:w-10 sm:h-10 shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
+                    <circle cx="18" cy="18" r="14" className="fill-none" stroke="rgba(255,255,255,0.4)" strokeWidth="4" />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="14"
+                      className="fill-none"
+                      stroke="#facc15"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeDasharray="87.96"
+                      strokeDashoffset="22"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-[10px] sm:text-xs font-bold text-yellow-700 select-none">+5</span>
+                  </div>
+                </div>
+                <div className="leading-tight select-none">
+                  <p className="text-[10px] sm:text-xs font-semibold text-black">{t.bento.projectsLabel}</p>
+                  <p className="text-[9px] sm:text-xs text-gray-600">{t.bento.thisMonth}</p>
+                </div>
               </div>
             </div>
           </div>
