@@ -8,6 +8,7 @@ import BentoGrids from "@/components/BentoGrids";
 import CaseStudyCarousel3D from "@/components/CaseStudyCarousel3D";
 import TalkingAvatar from "@/components/TalkingAvatar";
 import { useSiteLanguage } from "@/lib/i18n";
+import { requestModalWarmup } from "@/lib/clientWarmup";
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -82,9 +83,9 @@ export default function StorytellingExperience() {
     }
   }, [p, tourState]);
 
-  // Silent warmup on page load so Modal voice GPU + LLM are already hot when reaching Live AI
+  // Silent warmup on page load: sends "Hola." to Modal so it cold-starts early and stays hot
   useEffect(() => {
-    fetch("/api/tts/warmup", { method: "POST", cache: "no-store" }).catch(() => {});
+    void requestModalWarmup();
   }, []);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 const MODAL_DEFAULT_TTS_URL =
   "https://jvmonteros98--fish-speech-xavi-fishspeechworker-web.us-east.modal.run/tts";
-const WARM_TTL_MS = 180_000;
-const MODAL_COLD_START_TIMEOUT_MS = 150_000;
+const WARM_TTL_MS = 110_000;
+const MODAL_COLD_START_TIMEOUT_MS = 240_000;
 const POLL_WINDOW_MS = 45_000;
 const WARMUP_PHRASE = "Hola.";
 const WARMUP_LANGUAGE = "es";

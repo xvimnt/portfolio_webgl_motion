@@ -9,6 +9,7 @@ import { Loader2, Mic, Play, Send, Square, X } from "lucide-react";
 import CameraInterviewModal from "./CameraInterviewModal";
 import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
+import { requestModalWarmup } from "@/lib/clientWarmup";
 
 const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v9";
 const DRACO_PATH = "/draco/";
@@ -336,7 +337,7 @@ export default function TalkingAvatar({
 
   // Fire-and-forget background warmup for Modal TTS without blocking the 3D avatar
   useEffect(() => {
-    fetch("/api/tts/warmup", { method: "POST", cache: "no-store" }).catch(() => {});
+    void requestModalWarmup();
   }, []);
 
   useEffect(() => {
