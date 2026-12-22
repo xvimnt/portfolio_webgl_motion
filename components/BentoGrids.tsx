@@ -75,7 +75,19 @@ function RotatingShapeCanvas() {
   );
 }
 
-export default function BentoGrids() {
+function cardExitStyle(progress: number, start: number, end: number): React.CSSProperties {
+  if (progress <= 0) return {};
+  const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
+  const eased = t * t * (3 - 2 * t);
+  return {
+    opacity: 1 - eased,
+    transform: `translate3d(0, ${-eased * 44}px, 0) scale(${1 - eased * 0.06})`,
+    pointerEvents: eased > 0.5 ? "none" : undefined,
+    willChange: "transform, opacity",
+  };
+}
+
+export default function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
   const { lang, t } = useSiteLanguage();
 
   // Typewriter effect
@@ -156,7 +168,10 @@ export default function BentoGrids() {
     <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto pb-6 xl:pb-0">
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-[repeat(4,minmax(150px,1fr))] gap-4 lg:gap-5 2xl:gap-6">
         {/* Card 1: About ("I build...") */}
-        <div className="relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 overflow-hidden flex flex-col justify-between min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.16, 0.28)}
+          className="relative rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 overflow-hidden flex flex-col justify-between min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0"
+        >
           <h3 className="relative z-10 text-black text-xl sm:text-2xl 2xl:text-3xl font-semibold leading-tight">
             {t.bento.iBuild}
             <br />
@@ -171,7 +186,10 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 2: Social ("We have many ways to connect") + Calendly */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:p-4 2xl:p-5 flex flex-col justify-center items-center gap-2.5 2xl:gap-3 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.10, 0.22)}
+          className="rounded-2xl backdrop-blur-xl bg-white/60 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:p-4 2xl:p-5 flex flex-col justify-center items-center gap-2.5 2xl:gap-3 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0"
+        >
           <h3 className="text-base sm:text-lg 2xl:text-xl text-center font-semibold text-black leading-snug">
             {t.bento.connectTitle}
           </h3>
@@ -219,7 +237,10 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 3: Production Companies */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 flex flex-col items-center justify-center gap-3 overflow-hidden md:order-2 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.04, 0.16)}
+          className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 lg:p-6 flex flex-col items-center justify-center gap-3 overflow-hidden md:order-2 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0"
+        >
           <h2 className="text-black text-base sm:text-lg text-center font-semibold leading-snug">
             {t.bento.trustedBy}
             <br />
@@ -241,7 +262,10 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 4: Center 3D Talking Avatar */}
-        <div className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.44, 0.58)}
+          className="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm bg-white/75 flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0"
+        >
           {/* 3D Talking Avatar (minimal hero view: no input/listen controls) */}
           <div className="relative z-10 h-full w-full">
             <TalkingAvatar minimal />
@@ -331,7 +355,10 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 5: Verifiable Production Metrics (no fake +172 / +110 / +5 numbers) */}
-        <div className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 2xl:p-6 flex flex-col justify-center xl:justify-end gap-3.5 2xl:gap-4 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.28, 0.40)}
+          className="relative rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 2xl:p-6 flex flex-col justify-center xl:justify-end gap-3.5 2xl:gap-4 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0"
+        >
           <div className="pointer-events-none absolute top-2 right-2 opacity-60 hidden md:block">
             <Image src="/svgs/abstract-shape.svg" alt="" width={96} height={96} className="w-20 h-auto" />
           </div>
@@ -359,13 +386,19 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 6: 6+ Years Experience */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 flex flex-col justify-center items-center text-center overflow-hidden md:order-6 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-3 xl:row-span-1 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.22, 0.34)}
+          className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-5 flex flex-col justify-center items-center text-center overflow-hidden md:order-6 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-3 xl:row-span-1 min-w-0"
+        >
           <p className="text-5xl 2xl:text-6xl font-semibold text-black leading-none tabular-nums">6+</p>
           <p className="mt-1.5 text-xs text-black/65 leading-snug">{t.bento.yearsExperience}</p>
         </div>
 
         {/* Card 7: Languages */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.34, 0.46)}
+          className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0"
+        >
           <div className="flex flex-col items-center text-center min-w-0">
             <p className="h-8 sm:h-9 flex items-center text-lg sm:text-xl font-semibold text-black leading-tight">
               {t.bento.languages.native}
@@ -385,7 +418,10 @@ export default function BentoGrids() {
         </div>
 
         {/* Card 8: Concrete AI + Full-Stack value proposition */}
-        <div className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:px-6 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden md:order-8 md:col-span-2 xl:order-none xl:col-start-3 xl:col-span-2 xl:row-start-4 xl:row-span-1 min-w-0">
+        <div
+          style={cardExitStyle(scrollProgress, 0.38, 0.50)}
+          className="rounded-2xl backdrop-blur-xl bg-white/65 ring-1 ring-black/5 shadow-sm p-4 sm:p-5 xl:px-6 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden md:order-8 md:col-span-2 xl:order-none xl:col-start-3 xl:col-span-2 xl:row-start-4 xl:row-span-1 min-w-0"
+        >
           <p className="text-sm sm:text-base lg:text-lg font-semibold text-black leading-snug flex-1 min-w-0">
             {t.bento.aiFutureCard}
           </p>
