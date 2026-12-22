@@ -1,23 +1,21 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import {
   ArrowUpRight,
   Briefcase,
   Calendar,
   Camera,
-  Code2,
   FileText,
   MapPin,
   Mic,
   Sparkles,
-  Volume2,
 } from "lucide-react";
 import ThreeScene from "@/components/ThreeScene";
 import Header from "@/components/Header";
 import BentoGrids from "@/components/BentoGrids";
 import StorytellingReveal from "@/components/StorytellingReveal";
+import CaseStudyCarousel3D from "@/components/CaseStudyCarousel3D";
 import TalkingAvatar from "@/components/TalkingAvatar";
 import { useSiteLanguage } from "@/lib/i18n";
 
@@ -126,28 +124,18 @@ export default function StorytellingExperience() {
   const avatarAlpha = sceneAlpha(p, 0.17, 0.25, 0.34, 0.41);
   const avatarLocalP = clamp01((p - 0.17) / 0.24);
 
-  // 3 Case Studies appearing one by one in the exact same spot
-  const case0Alpha = sceneAlpha(p, 0.38, 0.43, 0.48, 0.52);
-  const case1Alpha = sceneAlpha(p, 0.49, 0.54, 0.59, 0.63);
-  const case2Alpha = sceneAlpha(p, 0.60, 0.65, 0.70, 0.74);
-  const caseAlphas = [case0Alpha, case1Alpha, case2Alpha];
+  // Scene 3: 3D Case Study Carousel rotating continuously with scroll (0.38 -> 0.74)
+  const carouselAlpha = sceneAlpha(p, 0.37, 0.42, 0.70, 0.75);
+  const carouselProgress = clamp01((p - 0.41) / 0.29);
 
   // Dual Funnel (Clients & Recruiters)
-  const funnelAlpha = sceneAlpha(p, 0.71, 0.76, 0.83, 0.88);
+  const funnelAlpha = sceneAlpha(p, 0.72, 0.77, 0.84, 0.89);
 
   // Final Live AI Interview (#ask-me) stays pinned at the end of scroll
-  const askAlpha = p <= 0.85 ? 0 : smooth((p - 0.85) / 0.06);
+  const askAlpha = p <= 0.86 ? 0 : smooth((p - 0.86) / 0.06);
 
   const activeChapter =
-    p < 0.20 ? 0 : p < 0.38 ? 1 : p < 0.71 ? 2 : p < 0.85 ? 3 : 4;
-
-  const playCaseAudio = (caseId: string) => {
-    window.dispatchEvent(
-      new CustomEvent("presenter-play", {
-        detail: { section: `case-${caseId}`, unmute: true },
-      })
-    );
-  };
+    p < 0.20 ? 0 : p < 0.37 ? 1 : p < 0.72 ? 2 : p < 0.86 ? 3 : 4;
 
   return (
     <div className="relative w-full">
@@ -234,98 +222,20 @@ export default function StorytellingExperience() {
           ) : null}
         </div>
 
-        {/* Scene 3: Case Studies — one by one in the exact same center stage */}
-        {s.cases.map((project, idx) => {
-          const alpha = caseAlphas[idx];
-          return (
-            <div
-              key={project.id}
-              className="absolute inset-0 z-30 flex items-center justify-center px-4 sm:px-6 pt-20 pb-8"
-              style={layerStyle(alpha, 32)}
-            >
-              <article className="w-full max-w-4xl rounded-3xl backdrop-blur-2xl bg-white/80 ring-1 ring-black/10 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
-                <div className="relative md:col-span-7 aspect-video md:aspect-auto md:min-h-[340px] bg-zinc-950">
-                  <Image
-                    src={project.image}
-                    alt={project.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 55vw"
-                    className="object-cover"
-                  />
-                  <span className="absolute top-3 left-3 rounded-full bg-black/70 backdrop-blur-md px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/15">
-                    0{idx + 1} / 03 · {project.badge}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => playCaseAudio(project.id)}
-                    aria-label={`Listen to ${project.title}`}
-                    className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/75 backdrop-blur-md px-3 py-1.5 text-[11px] font-semibold text-white ring-1 ring-white/20 hover:bg-black transition cursor-pointer"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    {lang === "fr" ? "Écouter" : lang === "es" ? "Escuchar" : "Listen"}
-                  </button>
-                </div>
-
-                <div className="md:col-span-5 p-5 sm:p-7 flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <h2 className="text-xl sm:text-2xl font-semibold text-black tracking-tight">
-                      {project.title}
-                    </h2>
-                    <div className="space-y-2 text-xs sm:text-sm text-black/75 leading-relaxed">
-                      <p>
-                        <span className="font-semibold text-black">{s.problemLabel}: </span>
-                        {project.problem}
-                      </p>
-                      <p>
-                        <span className="font-semibold text-black">{s.solutionLabel}: </span>
-                        {project.solution}
-                      </p>
-                      <p className="rounded-xl bg-emerald-500/10 ring-1 ring-emerald-700/15 px-3 py-2 text-emerald-950">
-                        <span className="font-semibold">{s.resultLabel}: </span>
-                        {project.result}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.stack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-medium text-black/75"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      {project.liveUrl ? (
-                        <a
-                          href={project.liveUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-black text-white px-4 py-2 text-xs font-semibold hover:bg-black/85 transition"
-                        >
-                          {s.viewLive}
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      ) : null}
-                      <a
-                        href={project.repoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-white ring-1 ring-black/15 text-black px-4 py-2 text-xs font-semibold hover:bg-black/5 transition"
-                      >
-                        <Code2 className="h-3.5 w-3.5" />
-                        {s.viewRepo}
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            </div>
-          );
-        })}
+        {/* Scene 3: 3D Perspective Case Study Carousel + Presenter Avatar */}
+        <div
+          className="absolute inset-0 z-30 flex items-center justify-center"
+          style={layerStyle(carouselAlpha, 24)}
+        >
+          <CaseStudyCarousel3D
+            progress={carouselProgress}
+            active={carouselAlpha > 0.35}
+            onJumpToIndex={(idx) => {
+              const target = 0.41 + (idx / Math.max(1, s.cases.length - 1)) * 0.29;
+              jumpTo(target);
+            }}
+          />
+        </div>
 
         {/* Scene 4: Dual Conversion Funnel (Clients & Recruiters) */}
         <div
