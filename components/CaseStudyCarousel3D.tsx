@@ -288,6 +288,8 @@ export default function CaseStudyCarousel3D({
       } else {
         el.currentTime = 0;
       }
+      el.preservesPitch = true;
+      el.playbackRate = 1.12;
       el.onended = () => setIsSpeaking(false);
       el.onerror = () => setIsSpeaking(false);
 
