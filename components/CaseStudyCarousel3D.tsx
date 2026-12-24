@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=suit-v9";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=street-v1";
 const DRACO_PATH = "/draco/";
 useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
@@ -110,6 +110,30 @@ function PresenterAvatarMesh({
     return list;
   }, [cloned]);
 
+  // Index gesture bones once with their rest rotations for natural talking ademanes
+  const gestureBones = useMemo(() => {
+    const names = [
+      "Spine",
+      "Spine1",
+      "Neck",
+      "Head",
+      "LeftArm",
+      "LeftForeArm",
+      "LeftHand",
+      "RightArm",
+      "RightForeArm",
+      "RightHand",
+    ] as const;
+    const map: Partial<Record<(typeof names)[number], { bone: THREE.Object3D; rest: THREE.Euler }>> = {};
+    cloned.traverse((child) => {
+      if ((names as readonly string[]).includes(child.name)) {
+        const key = child.name as (typeof names)[number];
+        map[key] = { bone: child, rest: child.rotation.clone() };
+      }
+    });
+    return map;
+  }, [cloned]);
+
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
@@ -150,6 +174,71 @@ function PresenterAvatarMesh({
       lerp(m.eyeBlinkLeft, blink, 24);
       lerp(m.eyeBlinkRight, blink, 24);
     }
+
+    // Natural full-body talking gestures (ademanes) driven by speech state & voice energy
+    const gAmt = isSpeaking ? 0.55 + energy * 0.75 : 0;
+    const dampRot = (
+      entry: { bone: THREE.Object3D; rest: THREE.Euler } | undefined,
+      dx: number,
+      dy: number,
+      dz: number,
+      k = 6
+    ) => {
+      if (!entry) return;
+      const f = Math.min(1, dt * k);
+      entry.bone.rotation.x += (entry.rest.x + dx - entry.bone.rotation.x) * f;
+      entry.bone.rotation.y += (entry.rest.y + dy - entry.bone.rotation.y) * f;
+      entry.bone.rotation.z += (entry.rest.z + dz - entry.bone.rotation.z) * f;
+    };
+
+    const breath = Math.sin(t * 1.45) * 0.018;
+    const talkWaveA = Math.sin(t * 2.15) * gAmt;
+    const talkWaveB = Math.sin(t * 1.65 + 1.4) * gAmt;
+    const emphasis = Math.sin(t * 3.4) * energy;
+
+    // Subtle upper-body breathing & presenter engagement
+    dampRot(gestureBones.Spine, breath + 0.02 * gAmt, talkWaveA * 0.04, 0, 5);
+    dampRot(gestureBones.Spine1, breath * 0.8 + 0.03 * gAmt, talkWaveB * 0.05, talkWaveA * 0.02, 5);
+    // Expressive head nods & slight tilt while speaking
+    dampRot(
+      gestureBones.Head,
+      Math.sin(t * 2.8) * 0.05 * gAmt + emphasis * 0.04,
+      Math.sin(t * 1.2) * 0.06 * (isSpeaking ? 1 : 0.35),
+      Math.sin(t * 1.7) * 0.035 * gAmt,
+      6
+    );
+    // Left arm & forearm expressive presenting arcs (negative X swings arm forward)
+    dampRot(
+      gestureBones.LeftArm,
+      -0.08 - (0.20 + 0.14 * Math.sin(t * 1.9)) * gAmt,
+      0.06 * talkWaveA,
+      -0.08 - 0.10 * gAmt + talkWaveB * 0.06,
+      5.5
+    );
+    dampRot(
+      gestureBones.LeftForeArm,
+      -0.12 - (0.42 + 0.22 * Math.sin(t * 2.3 + 0.6)) * gAmt,
+      0.12 * talkWaveA,
+      0.08 * talkWaveB,
+      6
+    );
+    dampRot(gestureBones.LeftHand, emphasis * 0.16, talkWaveA * 0.12, talkWaveB * 0.14, 8);
+    // Right arm & forearm alternating complementary gestures
+    dampRot(
+      gestureBones.RightArm,
+      -0.06 - (0.14 + 0.14 * Math.sin(t * 1.7 + 2.2)) * gAmt,
+      -0.06 * talkWaveB,
+      0.08 + 0.08 * gAmt - talkWaveA * 0.05,
+      5.5
+    );
+    dampRot(
+      gestureBones.RightForeArm,
+      -0.10 - (0.34 + 0.20 * Math.sin(t * 2.1 + 2.5)) * gAmt,
+      -0.10 * talkWaveB,
+      -0.08 * talkWaveA,
+      6
+    );
+    dampRot(gestureBones.RightHand, -emphasis * 0.14, -talkWaveB * 0.10, -talkWaveA * 0.12, 8);
   });
 
   return (
