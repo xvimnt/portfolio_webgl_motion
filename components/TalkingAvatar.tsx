@@ -11,7 +11,7 @@ import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
 import { requestModalWarmup } from "@/lib/clientWarmup";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-face-v6";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-face-v7";
 const DRACO_PATH = "/draco/";
 
 function detectSoftwareWebGL(): boolean {
