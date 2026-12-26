@@ -11,7 +11,7 @@ import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
 import { requestModalWarmup } from "@/lib/clientWarmup";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-clean-v5";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-face-v6";
 const DRACO_PATH = "/draco/";
 
 function detectSoftwareWebGL(): boolean {
@@ -31,6 +31,9 @@ function detectSoftwareWebGL(): boolean {
 }
 
 interface IndexedMorphTarget {
+  mesh: THREE.Mesh;
+  isMouth: boolean;
+  isEyelid: boolean;
   influences: number[];
   jawOpen: number;
   viseme_aa: number;
@@ -180,7 +183,13 @@ function AvatarModel({
 
         if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
           const d = mesh.morphTargetDictionary;
+          const isMouth = /mouth/i.test(mesh.name) || (d.jawOpen !== undefined && d.eyeBlinkLeft === undefined);
+          const isEyelid = /eyelid|lid/i.test(mesh.name) || (d.eyeBlinkLeft !== undefined && d.jawOpen === undefined);
+          if (isMouth || isEyelid) mesh.visible = false;
           list.push({
+            mesh,
+            isMouth,
+            isEyelid,
             influences: mesh.morphTargetInfluences,
             jawOpen: d.jawOpen ?? -1,
             viseme_aa: d.viseme_aa ?? -1,
@@ -338,11 +347,15 @@ function AvatarModel({
 
       // Light noise gate so pauses/silence keep the mouth cleanly closed
       if (amp > 0.04 || midAmp > 0.04) {
-        jawTarget = Math.min(0.65, amp * 0.65);
-        aaTarget = Math.min(0.30, midAmp * 0.30);
-        eTarget = Math.min(0.35, highAmp * 0.35);
-        oTarget = Math.min(0.35, Math.max(0, amp - highAmp) * 0.35);
-        uTarget = Math.min(0.30, Math.max(0, midAmp - amp) * 0.30);
+        const speech = Math.min(1, Math.max(amp, midAmp * 0.95));
+        jawTarget = Math.min(1.0, 0.25 + speech * 0.75);
+        // Normalized vowel shaping (pure additive deltas on top of jawOpen)
+        const vSum = midAmp + highAmp + Math.max(0, amp - highAmp) + Math.max(0, midAmp - amp) + 0.001;
+        const vScale = Math.min(0.85, jawTarget * 0.85) / vSum;
+        aaTarget = Math.min(0.75, midAmp * vScale);
+        eTarget = Math.min(0.75, highAmp * vScale);
+        oTarget = Math.min(0.75, Math.max(0, amp - highAmp) * vScale);
+        uTarget = Math.min(0.65, Math.max(0, midAmp - amp) * vScale);
         smileTarget = 0.12 + highAmp * 0.18;
       }
     } else if (isTalkingReply) {
@@ -351,11 +364,11 @@ function AvatarModel({
         Math.sin(t * 8.2) * 0.55 + Math.sin(t * 13.7) * 0.35 + 0.2
       );
       const vowelPhase = (Math.sin(t * 2.9) + 1) * 0.5;
-      jawTarget = Math.min(0.68, syllable * 0.62);
-      aaTarget = vowelPhase < 0.35 ? syllable * 0.25 : 0;
-      oTarget = vowelPhase >= 0.35 && vowelPhase < 0.65 ? syllable * 0.42 : 0;
-      eTarget = vowelPhase >= 0.65 && vowelPhase < 0.85 ? syllable * 0.35 : 0;
-      uTarget = vowelPhase >= 0.85 ? syllable * 0.38 : 0;
+      jawTarget = Math.min(1.0, syllable * 0.95);
+      aaTarget = vowelPhase < 0.35 ? jawTarget * 0.55 : 0;
+      oTarget = vowelPhase >= 0.35 && vowelPhase < 0.65 ? jawTarget * 0.65 : 0;
+      eTarget = vowelPhase >= 0.65 && vowelPhase < 0.85 ? jawTarget * 0.65 : 0;
+      uTarget = vowelPhase >= 0.85 ? jawTarget * 0.55 : 0;
       smileTarget = 0.14 + Math.max(0, Math.sin(t * 1.1)) * 0.12;
     }
 
@@ -373,6 +386,12 @@ function AvatarModel({
     for (let i = 0; i < indexedMorphs.length; i++) {
       const m = indexedMorphs[i];
       const inf = m.influences;
+      if (m.isEyelid) {
+        m.mesh.visible = s.eyeBlinkLeft > 0.02 || s.eyeBlinkRight > 0.02;
+      }
+      if (m.isMouth) {
+        m.mesh.visible = s.jawOpen > 0.035;
+      }
       if (m.jawOpen !== -1) inf[m.jawOpen] = s.jawOpen;
       if (m.viseme_aa !== -1) inf[m.viseme_aa] = s.viseme_aa;
       if (m.viseme_O !== -1) inf[m.viseme_O] = s.viseme_O;

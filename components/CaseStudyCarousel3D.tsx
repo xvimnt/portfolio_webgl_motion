@@ -13,11 +13,14 @@ import {
 } from "lucide-react";
 import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-clean-v5";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-face-v6";
 const DRACO_PATH = "/draco/";
 useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
 interface IndexedMorphTarget {
+  mesh: THREE.Mesh;
+  isMouth: boolean;
+  isEyelid: boolean;
   influences: number[];
   jawOpen: number;
   viseme_aa: number;
@@ -179,7 +182,13 @@ function PresenterAvatarMesh({
         }
         if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
           const d = mesh.morphTargetDictionary;
+          const isMouth = /mouth/i.test(mesh.name) || (d.jawOpen !== undefined && d.eyeBlinkLeft === undefined);
+          const isEyelid = /eyelid|lid/i.test(mesh.name) || (d.eyeBlinkLeft !== undefined && d.jawOpen === undefined);
+          if (isMouth || isEyelid) mesh.visible = false;
           list.push({
+            mesh,
+            isMouth,
+            isEyelid,
             influences: mesh.morphTargetInfluences,
             jawOpen: d.jawOpen ?? -1,
             viseme_aa: d.viseme_aa ?? -1,
@@ -222,19 +231,34 @@ function PresenterAvatarMesh({
     const blinkCycle = t % 4.1;
     const blink = blinkCycle > 3.92 ? Math.sin(((blinkCycle - 3.92) / 0.18) * Math.PI) : 0;
 
+    const jawTarget = energy > 0.04 ? Math.min(1.0, 0.22 + energy * 0.78) : 0;
+    const vowelPhase = (Math.sin(t * 3.4) + 1) * 0.5;
+    const aaTarget = jawTarget > 0 && vowelPhase < 0.35 ? jawTarget * 0.55 : 0;
+    const oTarget = jawTarget > 0 && vowelPhase >= 0.35 && vowelPhase < 0.62 ? jawTarget * 0.65 : 0;
+    const eTarget = jawTarget > 0 && vowelPhase >= 0.62 && vowelPhase < 0.85 ? jawTarget * 0.65 : 0;
+    const uTarget = jawTarget > 0 && vowelPhase >= 0.85 ? jawTarget * 0.55 : 0;
+
     for (const m of indexedMorphs) {
-      const lerp = (idx: number, target: number, speed = 16) => {
-        if (idx < 0) return;
+      const lerp = (idx: number, target: number, speed = 18) => {
+        if (idx < 0) return 0;
         const cur = m.influences[idx] ?? 0;
-        m.influences[idx] = cur + (target - cur) * Math.min(1, dt * speed);
+        const next = cur + (target - cur) * Math.min(1, dt * speed);
+        m.influences[idx] = next;
+        return next;
       };
-      lerp(m.jawOpen, energy * 0.65);
-      lerp(m.viseme_aa, energy * (0.45 + 0.3 * Math.sin(t * 13)));
-      lerp(m.viseme_O, energy * (0.2 + 0.25 * Math.cos(t * 9)));
-      lerp(m.viseme_E, energy * (0.15 + 0.2 * Math.sin(t * 17)));
-      lerp(m.viseme_U, energy * (0.1 + 0.15 * Math.cos(t * 11)));
-      lerp(m.eyeBlinkLeft, blink, 24);
-      lerp(m.eyeBlinkRight, blink, 24);
+      const curJaw = lerp(m.jawOpen, jawTarget);
+      lerp(m.viseme_aa, aaTarget);
+      lerp(m.viseme_O, oTarget);
+      lerp(m.viseme_E, eTarget);
+      lerp(m.viseme_U, uTarget);
+      const curBlinkL = lerp(m.eyeBlinkLeft, blink, 26);
+      const curBlinkR = lerp(m.eyeBlinkRight, blink, 26);
+      if (m.isEyelid) {
+        m.mesh.visible = curBlinkL > 0.02 || curBlinkR > 0.02;
+      }
+      if (m.isMouth) {
+        m.mesh.visible = curJaw > 0.035;
+      }
     }
   });
 
