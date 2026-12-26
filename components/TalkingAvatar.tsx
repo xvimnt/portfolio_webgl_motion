@@ -11,7 +11,7 @@ import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
 import { requestModalWarmup } from "@/lib/clientWarmup";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-tex-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-smooth-v2";
 const DRACO_PATH = "/draco/";
 
 function detectSoftwareWebGL(): boolean {
@@ -69,39 +69,85 @@ function AvatarModel({
     onLoaded?.();
   }, [clonedScene, onLoaded]);
 
-  // Periodically cycle through all embedded animations with smooth crossfades
+  // Cycle active animations randomly; ONLY trigger sleeping (human_000148) after >60s of user inactivity
   useEffect(() => {
     if (!animations || animations.length === 0) return;
-    const actions = animations.map((clip) => {
+    const isSleepClip = (name: string) =>
+      name.includes("000148") || /sleep/i.test(name);
+
+    const activeClips = animations.filter((c) => !isSleepClip(c.name));
+    const sleepClip = animations.find((c) => isSleepClip(c.name)) || null;
+    const pool = activeClips.length > 0 ? activeClips : animations;
+
+    const activeActions = pool.map((clip) => {
       const action = mixer.clipAction(clip);
       action.setLoop(THREE.LoopRepeat, Infinity);
       return action;
     });
+    const sleepAction = sleepClip ? mixer.clipAction(sleepClip) : null;
+    if (sleepAction) {
+      sleepAction.setLoop(THREE.LoopRepeat, Infinity);
+    }
+
     let activeIdx = 0;
-    let current = actions[0];
+    let isSleeping = false;
+    let current = activeActions[0];
     current.reset().fadeIn(0.4).play();
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const scheduleNext = () => {
-      if (actions.length <= 1) return;
-      const delayMs = 6000 + Math.floor(Math.random() * 4000);
-      timer = setTimeout(() => {
+    let cycleTimer: ReturnType<typeof setTimeout> | null = null;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNextActive = () => {
+      if (cycleTimer) clearTimeout(cycleTimer);
+      if (activeActions.length <= 1) return;
+      const delayMs = 7000 + Math.floor(Math.random() * 4000);
+      cycleTimer = setTimeout(() => {
+        if (isSleeping) return;
         let nextIdx = activeIdx;
         while (nextIdx === activeIdx) {
-          nextIdx = Math.floor(Math.random() * actions.length);
+          nextIdx = Math.floor(Math.random() * activeActions.length);
         }
-        const next = actions[nextIdx];
+        const next = activeActions[nextIdx];
         next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
         current.crossFadeTo(next, 0.65, true);
         current = next;
         activeIdx = nextIdx;
-        scheduleNext();
+        scheduleNextActive();
       }, delayMs);
     };
-    scheduleNext();
+
+    const resetInactivity = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (isSleeping && sleepAction) {
+        isSleeping = false;
+        const wake = activeActions[activeIdx];
+        wake.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+        sleepAction.crossFadeTo(wake, 0.6, true);
+        current = wake;
+        scheduleNextActive();
+      }
+      if (sleepAction) {
+        idleTimer = setTimeout(() => {
+          if (isSleeping) return;
+          isSleeping = true;
+          if (cycleTimer) clearTimeout(cycleTimer);
+          sleepAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          current.crossFadeTo(sleepAction, 0.85, true);
+          current = sleepAction;
+        }, 60_000);
+      }
+    };
+
+    scheduleNextActive();
+    resetInactivity();
+
+    const events = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+    events.forEach((ev) => window.addEventListener(ev, resetInactivity, { passive: true }));
 
     return () => {
-      if (timer) clearTimeout(timer);
+      if (cycleTimer) clearTimeout(cycleTimer);
+      if (idleTimer) clearTimeout(idleTimer);
+      events.forEach((ev) => window.removeEventListener(ev, resetInactivity));
       mixer.stopAllAction();
       mixer.uncacheRoot(clonedScene);
     };
@@ -228,10 +274,10 @@ function AvatarModel({
     if (headBone && modelOffsetRef.current && groupRef.current) {
       headBone.getWorldPosition(headWorldRef.current);
       groupRef.current.worldToLocal(headWorldRef.current);
-      // Offset model root in group-local space so Head sits dead-center at (0, -0.04, 0)
+      // Offset model root in group-local space so the large stylized Head sits cleanly centered with headroom
       const off = modelOffsetRef.current;
       const targetX = off.position.x - headWorldRef.current.x;
-      const targetY = off.position.y - (headWorldRef.current.y + 0.04);
+      const targetY = off.position.y - (headWorldRef.current.y + 0.14);
       const targetZ = off.position.z - headWorldRef.current.z;
       off.position.x = THREE.MathUtils.damp(off.position.x, targetX, 8, dt);
       off.position.y = THREE.MathUtils.damp(off.position.y, targetY, 8, dt);
@@ -1736,7 +1782,7 @@ export default function TalkingAvatar({
         <Canvas
           frameloop={shouldRenderLoop ? "always" : "never"}
           dpr={isSoftwareGl ? 1 : [1, 1.5]}
-          camera={{ position: [0, 0, 0.94], fov: 30, near: 0.05, far: 15 }}
+          camera={{ position: [0, 0, 1.72], fov: 32, near: 0.05, far: 15 }}
           gl={{
             alpha: true,
             antialias: !isSoftwareGl,

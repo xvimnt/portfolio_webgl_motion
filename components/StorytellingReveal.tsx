@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { ArrowDown } from "lucide-react";
 import { useSiteLanguage } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-tex-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-smooth-v2";
 const DRACO_PATH = "/draco/";
 
 function FullBodyStoryAvatar({ progress }: { progress: number }) {
