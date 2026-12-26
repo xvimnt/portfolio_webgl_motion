@@ -101,7 +101,7 @@ function Header() {
 
   return (
     <header className="sticky top-2 sm:top-6 md:top-8 z-50 w-full bg-transparent">
-      <div className="mx-auto w-[92vw] sm:w-[90vw] max-w-7xl p-2 sm:p-4 md:p-6 flex items-center justify-between gap-2 sm:gap-4 md:gap-6 rounded-2xl backdrop-blur-md bg-[#0b101c]/82 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
+      <div className="mx-auto w-[92vw] sm:w-[90vw] max-w-7xl p-2 sm:p-4 md:p-6 flex items-center justify-between gap-2 sm:gap-4 md:gap-6 rounded-2xl backdrop-blur-xl bg-[#0b101c]/68 ring-1 ring-[#94a3c2]/18 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
         {/* Left: signature + description */}
         <div className="flex items-center gap-2 min-w-0">
           <Link href="/" className="font-semibold tracking-tight flex items-center shrink-0">

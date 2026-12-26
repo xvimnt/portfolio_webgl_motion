@@ -197,12 +197,36 @@ a { text-underline-offset: 2px; }
   will-change: transform;
 }
 
+@keyframes neural-node-glow {
+  0%, 100% { opacity: 0.12; transform: scale(0.75); }
+  45%, 55% { opacity: 1; transform: scale(1.25); }
+}
+
+@keyframes neural-edge-pulse {
+  0%, 100% { stroke-opacity: 0.12; }
+  50% { stroke-opacity: 0.34; }
+}
+
+.neural-node-pulse {
+  animation: neural-node-glow 6.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.neural-edge-pulse {
+  animation: neural-edge-pulse 7.5s ease-in-out infinite;
+  will-change: stroke-opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambient-blob-a,
   .ambient-blob-b,
   .ambient-blob-c,
   .forest-sunbeam,
   .forest-firefly,
+  .neural-node-pulse,
+  .neural-edge-pulse,
   .warmup-orbit-slow,
   .warmup-halo,
   .warmup-wave-bar {
