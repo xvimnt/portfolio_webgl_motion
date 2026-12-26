@@ -11,10 +11,13 @@ const MAX_WARMUP_ATTEMPTS = 6;
 const RETRY_DELAY_MS = 2_500;
 const KEEPALIVE_INTERVAL_MS = 25_000;
 const VISIBILITY_PING_GAP_MS = 20_000;
+const MAX_SESSION_WARMUP_MS = 10 * 60 * 1000;
 
 let activeWarmupPromise: Promise<void> | null = null;
 let keepAliveSubscribers = 0;
 let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+let sessionStopTimer: ReturnType<typeof setTimeout> | null = null;
+let sessionStartedAt = 0;
 let keepAliveStopped = false;
 let lastSuccessfulBeatAt = 0;
 let visibilityListener: (() => void) | null = null;
@@ -29,10 +32,39 @@ function stopKeepAliveLoop(): void {
     clearInterval(keepAliveTimer);
     keepAliveTimer = null;
   }
+  if (sessionStopTimer !== null) {
+    clearTimeout(sessionStopTimer);
+    sessionStopTimer = null;
+  }
   if (visibilityListener && typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", visibilityListener);
     visibilityListener = null;
   }
+}
+
+function expireWarmupSessionIfNeeded(): boolean {
+  if (keepAliveStopped) return true;
+  if (sessionStartedAt === 0) {
+    sessionStartedAt = Date.now();
+    return false;
+  }
+  if (Date.now() - sessionStartedAt >= MAX_SESSION_WARMUP_MS) {
+    keepAliveStopped = true;
+    stopKeepAliveLoop();
+    return true;
+  }
+  return false;
+}
+
+function scheduleSessionExpiry(): void {
+  if (sessionStopTimer !== null || keepAliveStopped) return;
+  if (sessionStartedAt === 0) sessionStartedAt = Date.now();
+  const remainingMs = Math.max(0, MAX_SESSION_WARMUP_MS - (Date.now() - sessionStartedAt));
+  sessionStopTimer = setTimeout(() => {
+    sessionStopTimer = null;
+    keepAliveStopped = true;
+    stopKeepAliveLoop();
+  }, remainingMs);
 }
 
 function notifyVoiceRateLimited(): void {
@@ -47,7 +79,7 @@ function notifyVoiceRateLimited(): void {
 
 async function runWarmupLoop(): Promise<void> {
   for (let attempt = 0; attempt < MAX_WARMUP_ATTEMPTS; attempt++) {
-    if (keepAliveStopped) return;
+    if (expireWarmupSessionIfNeeded()) return;
     try {
       const res = await fetch("/api/tts/warmup", {
         method: "POST",
@@ -94,7 +126,7 @@ async function runWarmupLoop(): Promise<void> {
 }
 
 async function sendKeepAlivePing(): Promise<void> {
-  if (keepAliveStopped || activeWarmupPromise || pingInFlight) return;
+  if (expireWarmupSessionIfNeeded() || activeWarmupPromise || pingInFlight) return;
   pingInFlight = true;
   try {
     const res = await fetch("/api/tts/warmup", {
@@ -142,9 +174,10 @@ async function sendKeepAlivePing(): Promise<void> {
  * interview section cleanly if the voice model is rate-limited.
  */
 export function requestModalWarmup(): Promise<void> {
-  if (keepAliveStopped) {
+  if (expireWarmupSessionIfNeeded()) {
     return Promise.resolve();
   }
+  scheduleSessionExpiry();
   if (activeWarmupPromise) {
     return activeWarmupPromise;
   }
@@ -177,6 +210,11 @@ export function startModalKeepAlive(): () => void {
     return () => {};
   }
 
+  if (expireWarmupSessionIfNeeded()) {
+    return () => {};
+  }
+
+  scheduleSessionExpiry();
   keepAliveSubscribers += 1;
   void requestModalWarmup();
 
@@ -186,7 +224,7 @@ export function startModalKeepAlive(): () => void {
     }, KEEPALIVE_INTERVAL_MS);
 
     visibilityListener = () => {
-      if (document.visibilityState !== "visible" || keepAliveStopped) return;
+      if (document.visibilityState !== "visible" || expireWarmupSessionIfNeeded()) return;
       if (Date.now() - lastSuccessfulBeatAt >= VISIBILITY_PING_GAP_MS) {
         void sendKeepAlivePing();
       }
