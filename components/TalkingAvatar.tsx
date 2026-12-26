@@ -11,7 +11,7 @@ import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
 import { requestModalWarmup } from "@/lib/clientWarmup";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-anim-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-tex-v1";
 const DRACO_PATH = "/draco/";
 
 function detectSoftwareWebGL(): boolean {
@@ -106,6 +106,17 @@ function AvatarModel({
       mixer.uncacheRoot(clonedScene);
     };
   }, [animations, clonedScene, mixer]);
+
+  // Find the Head bone once so we can keep the head dead-center in the Bento Grid portrait frame
+  const headBone = useMemo(() => {
+    let found: THREE.Object3D | null = null;
+    clonedScene.traverse((child) => {
+      if (!found && /head/i.test(child.name)) found = child;
+    });
+    return found as THREE.Object3D | null;
+  }, [clonedScene]);
+  const headWorldRef = useRef(new THREE.Vector3());
+  const modelOffsetRef = useRef<THREE.Group>(null);
 
   // Pre-index morph targets once (zero per-frame allocations) & cull off-frame lower body mesh
   const indexedMorphs = useMemo(() => {
@@ -213,6 +224,20 @@ function AvatarModel({
     const dt = Math.min(delta, 0.05);
     mixer.update(dt);
 
+    // Smoothly keep the Head bone dead-center inside the Bento portrait card regardless of animation sway
+    if (headBone && modelOffsetRef.current && groupRef.current) {
+      headBone.getWorldPosition(headWorldRef.current);
+      groupRef.current.worldToLocal(headWorldRef.current);
+      // Offset model root in group-local space so Head sits dead-center at (0, -0.04, 0)
+      const off = modelOffsetRef.current;
+      const targetX = off.position.x - headWorldRef.current.x;
+      const targetY = off.position.y - (headWorldRef.current.y + 0.04);
+      const targetZ = off.position.z - headWorldRef.current.z;
+      off.position.x = THREE.MathUtils.damp(off.position.x, targetX, 8, dt);
+      off.position.y = THREE.MathUtils.damp(off.position.y, targetY, 8, dt);
+      off.position.z = THREE.MathUtils.damp(off.position.z, targetZ, 8, dt);
+    }
+
     // Subtle idle head movement + global window pointer tracking
     if (groupRef.current) {
       const px = pointerRef.current.x;
@@ -315,7 +340,9 @@ function AvatarModel({
 
   return (
     <group ref={groupRef}>
-      <primitive object={clonedScene} position={[0, -1.43, 0]} />
+      <group ref={modelOffsetRef} position={[0, -1.43, 0]}>
+        <primitive object={clonedScene} />
+      </group>
     </group>
   );
 }

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useSiteLanguage, type LangCode } from "@/lib/i18n";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-anim-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-tex-v1";
 const DRACO_PATH = "/draco/";
 useGLTF.preload(MODEL_PATH, DRACO_PATH);
 
