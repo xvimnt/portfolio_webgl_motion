@@ -25,7 +25,7 @@ function RotatingShape() {
   return (
     <mesh ref={meshRef} rotation={[0.6, 0.4, 0]}>
       <torusKnotGeometry args={[0.6, 0.22, 72, 16]} />
-      <meshStandardMaterial color="#d8b55d" metalness={0.62} roughness={0.28} />
+      <meshStandardMaterial color="#9ab0d4" metalness={0.68} roughness={0.24} />
     </mesh>
   );
 }
@@ -67,9 +67,9 @@ function RotatingShapeCanvas() {
         gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
         style={{ background: "transparent" }}
       >
-        <ambientLight intensity={0.75} color="#b7e0c2" />
-        <directionalLight position={[2, 3, 4]} intensity={1.55} color="#fff0c2" />
-        <directionalLight position={[-2, -2, -2]} intensity={0.85} color="#63ba84" />
+        <ambientLight intensity={0.75} color="#c5d4ed" />
+        <directionalLight position={[2, 3, 4]} intensity={1.55} color="#e8eefc" />
+        <directionalLight position={[-2, -2, -2]} intensity={0.85} color="#7f96bd" />
         <RotatingShape />
       </Canvas>
     </div>
@@ -171,12 +171,12 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
         {/* Card 1: About ("I build...") */}
         <div
           style={cardExitStyle(scrollProgress, 0.16, 0.28)}
-          className="relative rounded-2xl backdrop-blur-md bg-[#102119]/82 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-5 lg:p-6 overflow-hidden flex flex-col justify-between min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0"
+          className="relative rounded-2xl backdrop-blur-md bg-[#0d1320]/82 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-5 lg:p-6 overflow-hidden flex flex-col justify-between min-h-[150px] md:min-h-[180px] xl:min-h-0 md:order-1 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0"
         >
-          <h3 className="relative z-10 text-[#edf5ee] text-xl sm:text-2xl 2xl:text-3xl font-semibold leading-tight">
+          <h3 className="relative z-10 text-[#f2f0ec] font-serif text-2xl sm:text-3xl 2xl:text-[32px] font-normal tracking-[-0.015em] leading-tight">
             {t.bento.iBuild}
             <br />
-            <span className="text-lg sm:text-xl 2xl:text-2xl font-normal text-[#e8c468]">{twText}&nbsp;</span>
+            <span className="text-xl sm:text-2xl 2xl:text-[26px] font-normal text-[#8a9bb8]">{twText}&nbsp;</span>
           </h3>
           <img
             src="/svgs/waves-abstract.svg"
@@ -189,19 +189,19 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
         {/* Card 2: Social ("We have many ways to connect") + Calendly */}
         <div
           style={cardExitStyle(scrollProgress, 0.10, 0.22)}
-          className="rounded-2xl backdrop-blur-md bg-[#102119]/82 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-4 sm:p-5 xl:p-4 2xl:p-5 flex flex-col justify-center items-center gap-2.5 2xl:gap-3 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0"
+          className="rounded-2xl backdrop-blur-md bg-[#0d1320]/82 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-4 sm:p-5 xl:p-4 2xl:p-5 flex flex-col justify-center items-center gap-2.5 2xl:gap-3 overflow-hidden md:order-4 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-1 xl:row-span-1 min-w-0"
         >
-          <h3 className="text-base sm:text-lg 2xl:text-xl text-center font-semibold text-[#edf5ee] leading-snug">
+          <h3 className="text-base sm:text-lg 2xl:text-xl text-center font-serif font-normal text-[#f2f0ec] leading-snug">
             {t.bento.connectTitle}
           </h3>
           <div className="flex items-center justify-center gap-2.5 sm:gap-3.5 2xl:gap-4 w-full">
             <div
               aria-hidden
-              className="hidden 2xl:block shrink-0 rounded-xl bg-[#173024]/55 ring-1 ring-[#a7d4b3]/12 opacity-40 pointer-events-none size-12 2xl:size-[52px]"
+              className="hidden 2xl:block shrink-0 rounded-xl bg-[#121a2b]/55 ring-1 ring-[#94a3c2]/12 opacity-40 pointer-events-none size-12 2xl:size-[52px]"
             />
             <div
               aria-hidden
-              className="hidden md:block shrink-0 rounded-xl bg-[#173024]/55 ring-1 ring-[#a7d4b3]/12 opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
+              className="hidden md:block shrink-0 rounded-xl bg-[#121a2b]/55 ring-1 ring-[#94a3c2]/12 opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
             />
             {socialLinks.map(({ href, src, alt }) => (
               <a
@@ -211,7 +211,7 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
                 rel="noreferrer"
                 aria-label={alt}
                 title={alt}
-                className="shrink-0 rounded-xl bg-[#173024]/88 ring-1 ring-[#a7d4b3]/18 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:bg-[#1f4030] hover:ring-[#e8c468]/45 transition-all active:scale-95"
+                className="shrink-0 rounded-xl bg-[#121a2b]/88 ring-1 ring-[#94a3c2]/18 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:bg-[#19243b] hover:ring-[#9ab0d4]/50 transition-all active:scale-95"
               >
                 <Image
                   src={src}
@@ -228,17 +228,17 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
               rel="noreferrer"
               aria-label="Calendly"
               title="Calendly — Book a call"
-              className="shrink-0 rounded-xl bg-[#173024]/88 ring-1 ring-[#a7d4b3]/18 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:bg-[#1f4030] hover:ring-[#e8c468]/45 transition-all active:scale-95 text-[#e8c468]"
+              className="shrink-0 rounded-xl bg-[#121a2b]/88 ring-1 ring-[#94a3c2]/18 shadow-sm p-2 sm:p-2.5 size-11 lg:size-12 2xl:size-[52px] flex items-center justify-center hover:bg-[#19243b] hover:ring-[#9ab0d4]/50 transition-all active:scale-95 text-[#9ab0d4]"
             >
               <Calendar className="size-6 sm:size-7 2xl:size-8" />
             </a>
             <div
               aria-hidden
-              className="hidden md:block shrink-0 rounded-xl bg-[#173024]/55 ring-1 ring-[#a7d4b3]/12 opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
+              className="hidden md:block shrink-0 rounded-xl bg-[#121a2b]/55 ring-1 ring-[#94a3c2]/12 opacity-40 pointer-events-none size-11 lg:size-12 2xl:size-[52px]"
             />
             <div
               aria-hidden
-              className="hidden 2xl:block shrink-0 rounded-xl bg-[#173024]/55 ring-1 ring-[#a7d4b3]/12 opacity-40 pointer-events-none size-12 2xl:size-[52px]"
+              className="hidden 2xl:block shrink-0 rounded-xl bg-[#121a2b]/55 ring-1 ring-[#94a3c2]/12 opacity-40 pointer-events-none size-12 2xl:size-[52px]"
             />
           </div>
         </div>
@@ -246,24 +246,24 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
         {/* Card 3: Production Companies */}
         <div
           style={cardExitStyle(scrollProgress, 0.04, 0.16)}
-          className="rounded-2xl backdrop-blur-md bg-[#102119]/84 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-5 lg:p-6 flex flex-col items-center justify-center gap-3 overflow-hidden md:order-2 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0"
+          className="rounded-2xl backdrop-blur-md bg-[#0d1320]/84 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-5 lg:p-6 flex flex-col items-center justify-center gap-3 overflow-hidden md:order-2 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-1 xl:row-span-2 min-w-0"
         >
-          <h2 className="text-[#edf5ee] text-base sm:text-lg text-center font-semibold leading-snug">
+          <h2 className="text-[#f2f0ec] font-serif text-lg sm:text-xl text-center font-normal leading-snug">
             {t.bento.trustedBy}
             <br />
-            <span className="text-[#e8c468]">{t.bento.companiesCount}</span>
+            <span className="text-[#8a9bb8]">{t.bento.companiesCount}</span>
           </h2>
           <div className="w-full flex items-center justify-center">
             {companyLogos.map((src, i) => (
               <div
                 key={src}
-                className={`relative size-10 sm:size-11 rounded-full bg-[#edf5ee] ring-2 ring-[#102119] shadow-sm overflow-hidden hover:scale-[1.03] transition-transform shrink-0 ${i !== 0 ? "-ml-2.5" : ""}`}
+                className={`relative size-10 sm:size-11 rounded-full bg-[#f2f0ec] ring-2 ring-[#0d1320] shadow-sm overflow-hidden hover:scale-[1.03] transition-transform shrink-0 ${i !== 0 ? "-ml-2.5" : ""}`}
               >
                 <Image src={src} alt="Company logo" fill sizes="48px" className="object-contain p-1" />
               </div>
             ))}
           </div>
-          <p className="text-xs text-[#b8d1be] text-center leading-snug">
+          <p className="text-xs text-[#8a9bb8] text-center leading-snug">
             {t.bento.trustedSubtitle}
           </p>
         </div>
@@ -271,7 +271,7 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
         {/* Card 4: Center 3D Talking Avatar */}
         <div
           style={cardExitStyle(scrollProgress, 0.44, 0.58)}
-          className="relative overflow-hidden rounded-2xl ring-1 ring-[#a7d4b3]/18 shadow-[0_18px_48px_rgba(0,0,0,0.38)] bg-[radial-gradient(ellipse_at_50%_30%,rgba(232,196,104,0.14)_0%,rgba(22,52,37,0.78)_52%,rgba(9,23,16,0.92)_100%)] flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0"
+          className="relative overflow-hidden rounded-2xl ring-1 ring-[#94a3c2]/18 shadow-[0_18px_48px_rgba(0,0,0,0.48)] bg-[radial-gradient(ellipse_at_50%_30%,rgba(154,176,212,0.16)_0%,rgba(17,26,46,0.82)_52%,rgba(6,9,17,0.95)_100%)] flex items-center justify-center h-[340px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-full w-full order-first md:order-3 md:col-span-2 xl:order-none xl:col-start-2 xl:col-span-2 xl:row-start-2 xl:row-span-2 min-w-0"
         >
           {/* 3D Talking Avatar (minimal hero view: no input/listen controls) */}
           <div className="relative z-10 h-full w-full">
@@ -310,22 +310,22 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
 
           {/* Floating Services / Return card */}
           <div className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-40">
-            <div className="rounded-xl sm:rounded-2xl bg-[#0e1f17]/88 ring-1 ring-[#a7d4b3]/20 shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-2.5 py-1.5 sm:px-3 sm:py-2">
+            <div className="rounded-xl sm:rounded-2xl bg-[#0b101c]/88 ring-1 ring-[#94a3c2]/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] px-2.5 py-1.5 sm:px-3 sm:py-2">
               <div className="flex items-center gap-2 sm:gap-3">
                 <div className="min-w-[60px] sm:min-w-[78px]">
-                  <p className="text-[9px] sm:text-[11px] text-[#edf5ee] font-medium">{t.bento.services}</p>
-                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-[#a7d4b3]/18 overflow-hidden">
-                    <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-[#58a979] to-[#8ce0aa]" />
+                  <p className="text-[9px] sm:text-[11px] text-[#f2f0ec] font-medium">{t.bento.services}</p>
+                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-[#94a3c2]/18 overflow-hidden">
+                    <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-[#7f96bd] to-[#c5d4ed]" />
                   </div>
-                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-[#9ee6b8] font-semibold">+172 (+11%)</p>
+                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-[#c5d4ed] font-semibold">+172 (+11%)</p>
                 </div>
 
                 <div className="min-w-[60px] sm:min-w-[78px]">
-                  <p className="text-[9px] sm:text-[11px] text-[#edf5ee] font-medium">{t.bento.returnLabel}</p>
-                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-[#a7d4b3]/18 overflow-hidden">
-                    <div className="h-full w-[60%] rounded-full bg-gradient-to-r from-[#d29b4b] to-[#f4d47c]" />
+                  <p className="text-[9px] sm:text-[11px] text-[#f2f0ec] font-medium">{t.bento.returnLabel}</p>
+                  <div className="mt-0.5 h-1 sm:h-1.5 w-[48px] sm:w-[62px] rounded-full bg-[#94a3c2]/18 overflow-hidden">
+                    <div className="h-full w-[60%] rounded-full bg-gradient-to-r from-[#687fa6] to-[#9ab0d4]" />
                   </div>
-                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-[#e8c468] font-semibold">+110 (+24%)</p>
+                  <p className="mt-0.5 text-[9px] sm:text-[11px] text-[#9ab0d4] font-semibold">+110 (+24%)</p>
                 </div>
               </div>
             </div>
@@ -333,17 +333,17 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
 
           {/* Floating Projects this month card */}
           <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 w-fit z-40">
-            <div className="rounded-xl sm:rounded-2xl bg-[#0e1f17]/88 ring-1 ring-[#a7d4b3]/20 shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-2.5 py-1.5 sm:px-3.5 sm:py-2 w-fit">
+            <div className="rounded-xl sm:rounded-2xl bg-[#0b101c]/88 ring-1 ring-[#94a3c2]/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] px-2.5 py-1.5 sm:px-3.5 sm:py-2 w-fit">
               <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap">
                 <div className="relative w-8 h-8 sm:w-10 sm:h-10 shrink-0">
                   <svg viewBox="0 0 36 36" className="w-full h-full rotate-[-90deg]">
-                    <circle cx="18" cy="18" r="14" className="fill-none" stroke="rgba(167,212,179,0.22)" strokeWidth="4" />
+                    <circle cx="18" cy="18" r="14" className="fill-none" stroke="rgba(148,163,194,0.22)" strokeWidth="4" />
                     <circle
                       cx="18"
                       cy="18"
                       r="14"
                       className="fill-none"
-                      stroke="#e8c468"
+                      stroke="#9ab0d4"
                       strokeWidth="4"
                       strokeLinecap="round"
                       strokeDasharray="87.96"
@@ -351,12 +351,12 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
                     />
                   </svg>
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[10px] sm:text-xs font-bold text-[#e8c468] select-none">+5</span>
+                    <span className="text-[10px] sm:text-xs font-bold text-[#f2f0ec] select-none">+5</span>
                   </div>
                 </div>
                 <div className="leading-tight select-none">
-                  <p className="text-[10px] sm:text-xs font-semibold text-[#edf5ee]">{t.bento.projectsLabel}</p>
-                  <p className="text-[9px] sm:text-xs text-[#96b59f]">{t.bento.thisMonth}</p>
+                  <p className="text-[10px] sm:text-xs font-semibold text-[#f2f0ec]">{t.bento.projectsLabel}</p>
+                  <p className="text-[9px] sm:text-xs text-[#8a9bb8]">{t.bento.thisMonth}</p>
                 </div>
               </div>
             </div>
@@ -366,30 +366,30 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
         {/* Card 5: Verifiable Production Metrics (no fake +172 / +110 / +5 numbers) */}
         <div
           style={cardExitStyle(scrollProgress, 0.28, 0.40)}
-          className="relative rounded-2xl backdrop-blur-md bg-[#102119]/84 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-5 2xl:p-6 flex flex-col justify-center xl:justify-end gap-3.5 2xl:gap-4 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0"
+          className="relative rounded-2xl backdrop-blur-md bg-[#0d1320]/84 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-5 2xl:p-6 flex flex-col justify-center xl:justify-end gap-3.5 2xl:gap-4 overflow-hidden md:order-5 md:row-span-2 xl:order-none xl:col-start-1 xl:col-span-1 xl:row-start-3 xl:row-span-2 min-w-0"
         >
           <div className="pointer-events-none absolute top-2 right-2 opacity-15 hidden md:block">
             <Image src="/svgs/abstract-shape.svg" alt="" width={96} height={96} className="w-20 h-auto invert" />
           </div>
           <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <Activity className="h-6 w-6 text-[#78c796] shrink-0" />
+            <Activity className="h-6 w-6 text-[#9ab0d4] shrink-0" />
             <div className="flex flex-col min-w-0">
-              <p className="text-xl 2xl:text-2xl font-semibold text-[#edf5ee] leading-tight tabular-nums">19+</p>
-              <p className="text-xs text-[#b8d1be] leading-snug">{t.bento.monitoredServices}</p>
+              <p className="text-xl 2xl:text-2xl font-serif font-normal text-[#f2f0ec] leading-tight tabular-nums">19+</p>
+              <p className="text-xs text-[#b2bac9] leading-snug">{t.bento.monitoredServices}</p>
             </div>
           </div>
           <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <Send className="h-6 w-6 text-[#e8c468] shrink-0" />
+            <Send className="h-6 w-6 text-[#c5d4ed] shrink-0" />
             <div className="flex flex-col min-w-0">
-              <p className="text-xl 2xl:text-2xl font-semibold text-[#edf5ee] leading-tight tabular-nums">300+</p>
-              <p className="text-xs text-[#b8d1be] leading-snug">{t.bento.automatedApps}</p>
+              <p className="text-xl 2xl:text-2xl font-serif font-normal text-[#f2f0ec] leading-tight tabular-nums">300+</p>
+              <p className="text-xs text-[#b2bac9] leading-snug">{t.bento.automatedApps}</p>
             </div>
           </div>
           <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <Globe2 className="h-6 w-6 text-[#78c796] shrink-0" />
+            <Globe2 className="h-6 w-6 text-[#8a9bb8] shrink-0" />
             <div className="flex flex-col min-w-0">
-              <p className="text-xl 2xl:text-2xl font-semibold text-[#edf5ee] leading-tight tabular-nums">5</p>
-              <p className="text-xs text-[#b8d1be] leading-snug">{t.bento.countries}</p>
+              <p className="text-xl 2xl:text-2xl font-serif font-normal text-[#f2f0ec] leading-tight tabular-nums">5</p>
+              <p className="text-xs text-[#b2bac9] leading-snug">{t.bento.countries}</p>
             </div>
           </div>
         </div>
@@ -397,41 +397,41 @@ function BentoGrids({ scrollProgress = 0 }: { scrollProgress?: number } = {}) {
         {/* Card 6: 6+ Years Experience */}
         <div
           style={cardExitStyle(scrollProgress, 0.22, 0.34)}
-          className="rounded-2xl backdrop-blur-md bg-[#102119]/84 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-5 flex flex-col justify-center items-center text-center overflow-hidden md:order-6 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-3 xl:row-span-1 min-w-0"
+          className="rounded-2xl backdrop-blur-md bg-[#0d1320]/84 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-5 flex flex-col justify-center items-center text-center overflow-hidden md:order-6 xl:order-none xl:col-start-4 xl:col-span-1 xl:row-start-3 xl:row-span-1 min-w-0"
         >
-          <p className="text-5xl 2xl:text-6xl font-semibold text-[#e8c468] leading-none tabular-nums">6+</p>
-          <p className="mt-1.5 text-xs text-[#b8d1be] leading-snug">{t.bento.yearsExperience}</p>
+          <p className="text-5xl 2xl:text-6xl font-serif font-normal text-[#f2f0ec] leading-none tabular-nums">6+</p>
+          <p className="mt-1.5 text-xs text-[#8a9bb8] leading-snug">{t.bento.yearsExperience}</p>
         </div>
 
         {/* Card 7: Languages */}
         <div
           style={cardExitStyle(scrollProgress, 0.34, 0.46)}
-          className="rounded-2xl backdrop-blur-md bg-[#102119]/84 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0"
+          className="rounded-2xl backdrop-blur-md bg-[#0d1320]/84 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-4 flex flex-row gap-1.5 sm:gap-2.5 items-center justify-around overflow-hidden md:order-7 xl:order-none xl:col-start-2 xl:col-span-1 xl:row-start-4 xl:row-span-1 min-w-0"
         >
           <div className="flex flex-col items-center text-center min-w-0">
-            <p className="h-8 sm:h-9 flex items-center text-lg sm:text-xl font-semibold text-[#edf5ee] leading-tight">
+            <p className="h-8 sm:h-9 flex items-center text-lg sm:text-xl font-serif font-normal text-[#f2f0ec] leading-tight">
               {t.bento.languages.native}
             </p>
-            <p className="text-[11px] sm:text-xs text-[#b8d1be]">{t.bento.languages.spanish}</p>
+            <p className="text-[11px] sm:text-xs text-[#8a9bb8]">{t.bento.languages.spanish}</p>
           </div>
-          <span className="text-[#a7d4b3]/35 select-none" aria-hidden="true">•</span>
+          <span className="text-[#94a3c2]/35 select-none" aria-hidden="true">|</span>
           <div className="flex flex-col items-center text-center min-w-0">
-            <p className="h-8 sm:h-9 flex items-center text-2xl font-semibold text-[#edf5ee] leading-tight">C1</p>
-            <p className="text-[11px] sm:text-xs text-[#b8d1be]">{t.bento.languages.english}</p>
+            <p className="h-8 sm:h-9 flex items-center text-2xl font-serif font-normal text-[#f2f0ec] leading-tight">C1</p>
+            <p className="text-[11px] sm:text-xs text-[#8a9bb8]">{t.bento.languages.english}</p>
           </div>
-          <span className="text-[#a7d4b3]/35 select-none" aria-hidden="true">•</span>
+          <span className="text-[#94a3c2]/35 select-none" aria-hidden="true">|</span>
           <div className="flex flex-col items-center text-center min-w-0">
-            <p className="h-8 sm:h-9 flex items-center text-2xl font-semibold text-[#edf5ee] leading-tight">C1</p>
-            <p className="text-[11px] sm:text-xs text-[#b8d1be]">{t.bento.languages.french}</p>
+            <p className="h-8 sm:h-9 flex items-center text-2xl font-serif font-normal text-[#f2f0ec] leading-tight">C1</p>
+            <p className="text-[11px] sm:text-xs text-[#8a9bb8]">{t.bento.languages.french}</p>
           </div>
         </div>
 
         {/* Card 8: Concrete AI + Full-Stack value proposition */}
         <div
           style={cardExitStyle(scrollProgress, 0.38, 0.50)}
-          className="rounded-2xl backdrop-blur-md bg-[#102119]/84 ring-1 ring-[#a7d4b3]/15 shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-4 sm:p-5 xl:px-6 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden md:order-8 md:col-span-2 xl:order-none xl:col-start-3 xl:col-span-2 xl:row-start-4 xl:row-span-1 min-w-0"
+          className="rounded-2xl backdrop-blur-md bg-[#0d1320]/84 ring-1 ring-[#94a3c2]/15 shadow-[0_12px_32px_rgba(0,0,0,0.36)] p-4 sm:p-5 xl:px-6 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden md:order-8 md:col-span-2 xl:order-none xl:col-start-3 xl:col-span-2 xl:row-start-4 xl:row-span-1 min-w-0"
         >
-          <p className="text-sm sm:text-base lg:text-lg font-semibold text-[#edf5ee] leading-snug flex-1 min-w-0">
+          <p className="text-sm sm:text-base lg:text-lg font-normal text-[#b2bac9] leading-snug flex-1 min-w-0">
             {t.bento.aiFutureCard}
           </p>
           <RotatingShapeCanvas />

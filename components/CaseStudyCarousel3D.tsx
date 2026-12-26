@@ -518,13 +518,13 @@ function CaseStudyCarousel3D({
                   backfaceVisibility: "hidden",
                   willChange: "transform, opacity",
                 }}
-                className={`absolute w-[90vw] max-w-[600px] lg:max-w-[700px] xl:max-w-[760px] rounded-3xl bg-[#0f2118]/96 ring-1 overflow-hidden flex flex-col ${
+                className={`absolute w-[90vw] max-w-[600px] lg:max-w-[700px] xl:max-w-[760px] rounded-3xl bg-[#0d1320]/96 ring-1 overflow-hidden flex flex-col ${
                   isCenter
-                    ? "ring-[#e8c468]/32 shadow-[0_28px_64px_rgba(0,0,0,0.48)]"
-                    : "ring-[#a7d4b3]/15 shadow-[0_18px_40px_rgba(0,0,0,0.34)] cursor-pointer hover:brightness-[1.06]"
+                    ? "ring-[#9ab0d4]/35 shadow-[0_28px_64px_rgba(0,0,0,0.58)]"
+                    : "ring-[#94a3c2]/15 shadow-[0_18px_40px_rgba(0,0,0,0.42)] cursor-pointer hover:brightness-[1.06]"
                 }`}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#07120d]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#060911]">
                   <Image
                     src={project.image}
                     alt={project.title}
@@ -534,14 +534,14 @@ function CaseStudyCarousel3D({
                     priority={idx <= 1}
                     loading="eager"
                   />
-                  <span className="absolute top-3.5 left-3.5 rounded-full bg-[#07120d]/90 px-3 py-1 text-[11px] font-semibold text-[#e8c468] ring-1 ring-[#a7d4b3]/20">
+                  <span className="absolute top-3.5 left-3.5 rounded-full bg-[#060911]/90 px-3 py-1 text-[11px] font-semibold text-[#9ab0d4] ring-1 ring-[#94a3c2]/20">
                     0{idx + 1} / 0{count}
                   </span>
                 </div>
 
                 {/* Minimal footer: title + Live Demo button (when available) */}
                 <div className="px-5 py-3.5 flex items-center justify-between gap-3">
-                  <h3 className="text-base sm:text-lg font-semibold text-[#edf5ee] tracking-tight truncate">
+                  <h3 className="text-base sm:text-lg font-serif font-normal text-[#f2f0ec] tracking-tight truncate">
                     {project.title}
                   </h3>
                   {project.liveUrl ? (
@@ -550,7 +550,7 @@ function CaseStudyCarousel3D({
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e8c468] text-[#0c1912] px-3.5 py-1.5 text-[11px] font-semibold hover:bg-[#f2d47f] transition"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#9ab0d4] text-[#060911] px-3.5 py-1.5 text-[11px] font-semibold hover:bg-[#b8c9e6] transition"
                     >
                       {s.viewLive}
                       <ArrowUpRight className="h-3 w-3" />
@@ -565,7 +565,7 @@ function CaseStudyCarousel3D({
 
       {/* Scroll Hint & Navigation Dots */}
       <div className="relative z-40 mt-2 flex flex-col items-center gap-2">
-        <span className="rounded-full bg-[#0e1f17]/90 ring-1 ring-[#a7d4b3]/15 px-3.5 py-1 text-[11px] font-medium text-[#b8d1be] shadow-sm">
+        <span className="rounded-full bg-[#0b101c]/90 ring-1 ring-[#94a3c2]/15 px-3.5 py-1 text-[11px] font-medium text-[#8a9bb8] shadow-sm">
           {lang === "fr"
             ? "Faites défiler pour tourner le carrousel"
             : lang === "es"
@@ -579,7 +579,7 @@ function CaseStudyCarousel3D({
             disabled={activeIndex === 0}
             onClick={() => onJumpToIndex(Math.max(0, activeIndex - 1))}
             aria-label="Previous case study"
-            className="size-8 rounded-full bg-[#173024]/92 ring-1 ring-[#a7d4b3]/20 flex items-center justify-center text-[#edf5ee] hover:bg-[#e8c468] hover:text-[#0c1912] disabled:opacity-35 transition cursor-pointer shadow-sm"
+            className="size-8 rounded-full bg-[#121a2b]/92 ring-1 ring-[#94a3c2]/20 flex items-center justify-center text-[#f2f0ec] hover:bg-[#9ab0d4] hover:text-[#060911] disabled:opacity-35 transition cursor-pointer shadow-sm"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -593,8 +593,8 @@ function CaseStudyCarousel3D({
                 aria-label={c.title}
                 className={`rounded-full transition-all duration-300 cursor-pointer ${
                   idx === activeIndex
-                    ? "w-6 h-2 bg-[#e8c468]"
-                    : "size-2 bg-[#a7d4b3]/30 hover:bg-[#78c796]"
+                    ? "w-6 h-2 bg-[#9ab0d4]"
+                    : "size-2 bg-[#94a3c2]/30 hover:bg-[#c5d4ed]"
                 }`}
               />
             ))}
@@ -605,7 +605,7 @@ function CaseStudyCarousel3D({
             disabled={activeIndex === count - 1}
             onClick={() => onJumpToIndex(Math.min(count - 1, activeIndex + 1))}
             aria-label="Next case study"
-            className="size-8 rounded-full bg-[#173024]/92 ring-1 ring-[#a7d4b3]/20 flex items-center justify-center text-[#edf5ee] hover:bg-[#e8c468] hover:text-[#0c1912] disabled:opacity-35 transition cursor-pointer shadow-sm"
+            className="size-8 rounded-full bg-[#121a2b]/92 ring-1 ring-[#94a3c2]/20 flex items-center justify-center text-[#f2f0ec] hover:bg-[#9ab0d4] hover:text-[#060911] disabled:opacity-35 transition cursor-pointer shadow-sm"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -624,7 +624,7 @@ function CaseStudyCarousel3D({
               style={{ background: "transparent" }}
             >
               <ambientLight intensity={1.0} />
-              <hemisphereLight args={["#f4f8ee", "#345945", 1.7]} />
+              <hemisphereLight args={["#eef2fb", "#202d47", 1.7]} />
               <directionalLight position={[2.2, 3, 2]} intensity={1.25} color="#fff0c4" />
               <directionalLight position={[-2, 1, -2]} intensity={0.7} color="#9ee6b8" />
               <Suspense fallback={null}>

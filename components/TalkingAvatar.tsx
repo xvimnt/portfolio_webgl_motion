@@ -1811,11 +1811,11 @@ export default function TalkingAvatar({
           }}
           className="h-full w-full"
         >
-          {/* Warm forest-clearing diffuse lighting (no heavy PMREM Environment compile pass needed) */}
+          {/* Editorial cool studio diffuse lighting */}
           <ambientLight intensity={0.95} />
-          <hemisphereLight args={["#f4f8ee", "#355c47", 1.8]} />
-          <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.82} color="#fff0c4" />
-          <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.48} color="#a4ecc0" />
+          <hemisphereLight args={["#eef2fb", "#202d47", 1.8]} />
+          <directionalLight position={[2.8, 3.0, 1.0]} intensity={0.82} color="#f5f7fc" />
+          <directionalLight position={[-2.5, 1.2, 1.0]} intensity={0.48} color="#9ab0d4" />
           <directionalLight position={[0, 1.8, -2.2]} intensity={0.55} />
           <Suspense fallback={null}>
             <AvatarModel
@@ -1849,24 +1849,24 @@ export default function TalkingAvatar({
           }
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 shadow-sm transition ${
             isListening
-              ? "bg-[#153a28]/95 text-[#b9f4cd] ring-[#78c796]/45 cursor-default"
+              ? "bg-[#111c33]/95 text-[#c5d4ed] ring-[#9ab0d4]/45 cursor-default"
               : isThinking
-              ? "bg-[#2b2612]/95 text-[#f7e2a0] ring-[#e8c468]/45 cursor-wait"
-              : "bg-[#102119]/90 text-[#edf5ee] ring-[#a7d4b3]/22 hover:bg-[#1a3629] cursor-pointer"
+              ? "bg-[#1a2336]/95 text-[#dce6f7] ring-[#9ab0d4]/45 cursor-wait"
+              : "bg-[#0d1320]/90 text-[#f2f0ec] ring-[#94a3c2]/22 hover:bg-[#172136] cursor-pointer"
           }`}
         >
           {isListening ? (
             <>
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#78c796] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#78c796]" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#9ab0d4] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#9ab0d4]" />
               </span>
-              <Mic className="h-3 w-3 text-[#78c796]" />
+              <Mic className="h-3 w-3 text-[#9ab0d4]" />
               <span>{t.avatar.listening}</span>
             </>
           ) : isThinking ? (
             <>
-              <Loader2 className="h-3 w-3 animate-spin text-[#e8c468]" />
+              <Loader2 className="h-3 w-3 animate-spin text-[#9ab0d4]" />
               <span>{t.avatar.thinkingPlaceholder}</span>
             </>
           ) : isPlayingIntro ? (
@@ -1876,7 +1876,7 @@ export default function TalkingAvatar({
             </>
           ) : (
             <>
-              <Play className="h-3 w-3 text-[#e8c468] fill-[#e8c468]" />
+              <Play className="h-3 w-3 text-[#9ab0d4] fill-[#9ab0d4]" />
               <span>{t.avatar.voice}</span>
             </>
           )}
@@ -1889,9 +1889,9 @@ export default function TalkingAvatar({
         <div
           role="alert"
           aria-live="polite"
-          className="absolute top-14 right-3 sm:top-16 sm:right-5 z-50 max-w-xs sm:max-w-sm rounded-2xl bg-[#261f10]/95 px-3.5 py-2.5 text-[12px] leading-snug text-[#f9e7b2] ring-1 ring-[#e8c468]/45 shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex items-start gap-2.5"
+          className="absolute top-14 right-3 sm:top-16 sm:right-5 z-50 max-w-xs sm:max-w-sm rounded-2xl bg-[#0d1320]/95 px-3.5 py-2.5 text-[12px] leading-snug text-[#dce6f7] ring-1 ring-[#9ab0d4]/45 shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex items-start gap-2.5"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-[#e8c468] mt-0.5" aria-hidden="true" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#9ab0d4] mt-0.5" aria-hidden="true" />
           <p className="flex-1 min-w-0 font-medium">
             {isRateLimited ? t.avatar.rateLimitError : t.avatar.voiceRateLimitError}
           </p>
@@ -1899,7 +1899,7 @@ export default function TalkingAvatar({
             type="button"
             onClick={() => setRateNoticeDismissed(true)}
             aria-label={t.avatar.closeReplyAria}
-            className="shrink-0 inline-flex size-5 items-center justify-center rounded-full text-[#e8c468]/75 hover:bg-[#e8c468]/15 hover:text-[#f9e7b2] transition cursor-pointer"
+            className="shrink-0 inline-flex size-5 items-center justify-center rounded-full text-[#9ab0d4]/75 hover:bg-[#9ab0d4]/15 hover:text-[#f2f0ec] transition cursor-pointer"
           >
             <X className="h-3 w-3" />
           </button>
@@ -1910,7 +1910,7 @@ export default function TalkingAvatar({
       {!minimal && (
         <div className="absolute bottom-3 right-3 z-50 flex flex-col items-end gap-1.5 max-w-[65%] opacity-100">
         {reply && (
-          <div className="relative rounded-2xl bg-[#0e1f17]/94 pl-3 pr-7 py-2 text-[11px] leading-snug text-[#edf5ee] ring-1 ring-[#a7d4b3]/20 shadow-sm">
+          <div className="relative rounded-2xl bg-[#0d1320]/94 pl-3 pr-7 py-2 text-[11px] leading-snug text-[#f2f0ec] ring-1 ring-[#94a3c2]/20 shadow-sm">
             <button
               type="button"
               onClick={() => {
@@ -1922,7 +1922,7 @@ export default function TalkingAvatar({
                 setReply(null);
               }}
               aria-label={t.avatar.closeReplyAria}
-              className="absolute top-1.5 right-1.5 inline-flex size-4 items-center justify-center rounded-full text-[#96b59f] hover:bg-[#a7d4b3]/15 hover:text-[#edf5ee] transition cursor-pointer"
+              className="absolute top-1.5 right-1.5 inline-flex size-4 items-center justify-center rounded-full text-[#8a9bb8] hover:bg-[#94a3c2]/15 hover:text-[#f2f0ec] transition cursor-pointer"
             >
               <X className="h-2.5 w-2.5" />
             </button>
@@ -1931,7 +1931,7 @@ export default function TalkingAvatar({
         )}
         <form
           onSubmit={askAvatar}
-          className="flex items-center gap-1 rounded-full bg-[#0e1f17]/92 pl-3 pr-1 py-1 ring-1 ring-[#a7d4b3]/22 shadow-sm w-44 md:w-56"
+          className="flex items-center gap-1 rounded-full bg-[#0d1320]/92 pl-3 pr-1 py-1 ring-1 ring-[#94a3c2]/22 shadow-sm w-44 md:w-56"
         >
           <input
             type="text"
@@ -1942,12 +1942,12 @@ export default function TalkingAvatar({
                 ? t.avatar.thinkingPlaceholder
                 : t.avatar.askPlaceholder
             }
-            className="w-full bg-transparent text-[11px] text-[#edf5ee] placeholder:text-[#89aa92] focus:outline-none"
+            className="w-full bg-transparent text-[11px] text-[#f2f0ec] placeholder:text-[#8a9bb8] focus:outline-none"
           />
           <button
             type="submit"
             disabled={isThinking || !question.trim()}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8c468] text-[#0c1912] hover:bg-[#f2d47f] disabled:opacity-40 transition cursor-pointer"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#9ab0d4] text-[#060911] hover:bg-[#b8c9e6] disabled:opacity-40 transition cursor-pointer"
             title={t.avatar.askButtonTitle}
           >
             <Send className="h-3 w-3" />

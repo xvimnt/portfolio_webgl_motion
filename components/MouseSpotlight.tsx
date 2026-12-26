@@ -32,7 +32,7 @@ export default function MouseSpotlight({
   hueRange = 160,
   hueSpeed = 0.8,
   delayFrames = 6,
-  tailColors = ["#f7df94", "#7fd49c"],
+  tailColors = ["#dce8ff", "#7f96bd"],
   className = "",
 }: MouseSpotlightProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

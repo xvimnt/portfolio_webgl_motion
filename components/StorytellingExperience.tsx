@@ -248,7 +248,7 @@ export default function StorytellingExperience() {
               >
                 <span
                   className={`hidden sm:inline text-[10px] font-semibold tracking-wide transition-opacity ${
-                    active ? "opacity-100 text-[#e8c468]" : "opacity-0 group-hover:opacity-85 text-[#edf5ee]"
+                    active ? "opacity-100 text-[#9ab0d4]" : "opacity-0 group-hover:opacity-85 text-[#f2f0ec]"
                   }`}
                 >
                   {ch.label[lang]}
@@ -256,8 +256,8 @@ export default function StorytellingExperience() {
                 <span
                   className={`block rounded-full transition-all duration-300 ${
                     active
-                      ? "h-6 w-2 bg-[#e8c468] shadow-[0_0_12px_rgba(232,196,104,0.55)]"
-                      : "size-2 bg-[#a7d4b3]/35 group-hover:bg-[#78c796]"
+                      ? "h-6 w-2 bg-[#9ab0d4] shadow-[0_0_12px_rgba(154,176,212,0.55)]"
+                      : "size-2 bg-[#94a3c2]/35 group-hover:bg-[#c5d4ed]"
                   }`}
                 />
               </button>
@@ -285,7 +285,7 @@ export default function StorytellingExperience() {
                 "opacity 850ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 850ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 850ms cubic-bezier(0.22, 1, 0.36, 1)",
               pointerEvents: tourState === "revealing" ? "none" : "auto",
             }}
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-[#06120c]/48 cursor-pointer overflow-hidden border-0 outline-none select-none"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-[#060911]/58 cursor-pointer overflow-hidden border-0 outline-none select-none"
           >
             {/* Expanding luminous shockwave ring radiating from exact click point */}
             <span
@@ -301,7 +301,7 @@ export default function StorytellingExperience() {
                 transition:
                   "transform 900ms cubic-bezier(0.16, 1, 0.3, 1), opacity 850ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="pointer-events-none fixed size-24 rounded-full border-2 border-[#e8c468]/80 shadow-[0_0_60px_rgba(232,196,104,0.55)]"
+              className="pointer-events-none fixed size-24 rounded-full border-2 border-[#9ab0d4]/80 shadow-[0_0_60px_rgba(154,176,212,0.55)]"
             />
 
             {/* Second soft radial flash wave */}
@@ -318,7 +318,7 @@ export default function StorytellingExperience() {
                 transition:
                   "transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="pointer-events-none fixed size-24 rounded-full bg-[#e8c468]/35 blur-md"
+              className="pointer-events-none fixed size-24 rounded-full bg-[#9ab0d4]/35 blur-md"
             />
 
             {/* Minimal centered "Click here" prompt that lifts and expands away on click */}
@@ -335,11 +335,11 @@ export default function StorytellingExperience() {
               }}
               className="flex flex-col items-center gap-4"
             >
-              <span className="relative flex size-16 sm:size-20 items-center justify-center rounded-full bg-[#12261c]/70 backdrop-blur-md ring-1 ring-[#e8c468]/55 shadow-[0_0_40px_rgba(232,196,104,0.22)]">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#78c796]/30" />
-                <Volume2 className="relative h-6 w-6 sm:h-7 sm:w-7 text-[#e8c468] drop-shadow-sm" />
+              <span className="relative flex size-16 sm:size-20 items-center justify-center rounded-full bg-[#0d1320]/78 backdrop-blur-md ring-1 ring-[#9ab0d4]/55 shadow-[0_0_40px_rgba(154,176,212,0.24)]">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#c5d4ed]/25" />
+                <Volume2 className="relative h-6 w-6 sm:h-7 sm:w-7 text-[#9ab0d4] drop-shadow-sm" />
               </span>
-              <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.3em] text-[#edf5ee] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.3em] text-[#f2f0ec] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
                 {lang === "fr"
                   ? "Cliquez ici"
                   : lang === "es"
@@ -351,9 +351,9 @@ export default function StorytellingExperience() {
         ) : null}
 
         {/* Bottom thin scroll progress bar (GPU scaleX avoids layout reflow on scroll) */}
-        <div className="fixed bottom-0 inset-x-0 h-[3px] bg-[#a7d4b3]/10 z-50 pointer-events-none">
+        <div className="fixed bottom-0 inset-x-0 h-[3px] bg-[#94a3c2]/10 z-50 pointer-events-none">
           <div
-            className="h-full w-full origin-left bg-gradient-to-r from-[#78c796] to-[#e8c468]"
+            className="h-full w-full origin-left bg-gradient-to-r from-[#687fa6] to-[#c5d4ed]"
             style={{
               transform: `scaleX(${p.toFixed(4)})`,
               willChange: "transform",
@@ -395,17 +395,17 @@ export default function StorytellingExperience() {
             style={layerStyle(askAlpha, 28)}
           >
             <div className="w-[92vw] sm:w-[90vw] max-w-7xl mx-auto h-full flex flex-col gap-3">
-              <div className="relative flex-1 min-h-[320px] w-full rounded-2xl overflow-hidden bg-[#0f2018]/86 backdrop-blur-md ring-1 ring-[#a7d4b3]/18 shadow-[0_24px_64px_rgba(0,0,0,0.42)]">
+              <div className="relative flex-1 min-h-[320px] w-full rounded-2xl overflow-hidden bg-[#0c1220]/86 backdrop-blur-md ring-1 ring-[#94a3c2]/18 shadow-[0_24px_64px_rgba(0,0,0,0.52)]">
                 {/* Stylish floating title overlay inside the avatar card */}
                 <div className="pointer-events-none absolute top-5 left-5 sm:top-7 sm:left-8 z-20 flex flex-col items-start gap-2.5 max-w-[60%]">
-                  <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8c468]">
+                  <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a9bb8]">
                     {lang === "fr"
                       ? "Pose-moi une question"
                       : lang === "es"
                       ? "Pregúntame algo"
                       : "Ask me something"}
                   </span>
-                  <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.04em] leading-[0.95] bg-gradient-to-br from-[#f6fbf6] via-[#c7e6ce] to-[#e8c468] bg-clip-text text-transparent select-none">
+                  <h2 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal tracking-[-0.02em] leading-[0.98] bg-gradient-to-b from-[#f2f0ec] via-[#d5deed] to-[#8a9bb8] bg-clip-text text-transparent select-none">
                     {lang === "fr" ? (
                       <>
                         Parle
@@ -426,7 +426,7 @@ export default function StorytellingExperience() {
                       </>
                     )}
                   </h2>
-                  <p className="hidden sm:block text-xs sm:text-sm font-medium text-[#b8d1be] tracking-tight">
+                  <p className="hidden sm:block text-xs sm:text-sm font-normal text-[#8a9bb8] tracking-tight">
                     {lang === "fr"
                       ? "Voix, caméra ou texte · en direct"
                       : lang === "es"
