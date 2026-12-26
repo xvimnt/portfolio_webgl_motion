@@ -11,7 +11,7 @@ import { useCameraInterview } from "@/hooks/useCameraInterview";
 import { LangCode, TRANSLATIONS, useSiteLanguage } from "@/lib/i18n";
 import { requestModalWarmup } from "@/lib/clientWarmup";
 
-const MODEL_PATH = "/models/xavi_rigged.glb?v=street-v1";
+const MODEL_PATH = "/models/xavi_rigged.glb?v=xvi-anim-v1";
 const DRACO_PATH = "/draco/";
 
 function detectSoftwareWebGL(): boolean {
@@ -57,16 +57,55 @@ function AvatarModel({
   isTalkingReply,
   onLoaded,
 }: AvatarModelProps) {
-  const { scene } = useGLTF(MODEL_PATH, DRACO_PATH);
+  const { scene, animations } = useGLTF(MODEL_PATH, DRACO_PATH);
   // Clone rigged SkinnedMesh + Skeleton per Canvas instance so multiple TalkingAvatar
   // mounts (Bento + Live AI Interview) never reparent/steal the shared useGLTF scene.
   const clonedScene = useMemo(() => skeletonClone(scene), [scene]);
+  const mixer = useMemo(() => new THREE.AnimationMixer(clonedScene), [clonedScene]);
   const groupRef = useRef<THREE.Group>(null);
   const freqDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
 
   useEffect(() => {
     onLoaded?.();
   }, [clonedScene, onLoaded]);
+
+  // Periodically cycle through all embedded animations with smooth crossfades
+  useEffect(() => {
+    if (!animations || animations.length === 0) return;
+    const actions = animations.map((clip) => {
+      const action = mixer.clipAction(clip);
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      return action;
+    });
+    let activeIdx = 0;
+    let current = actions[0];
+    current.reset().fadeIn(0.4).play();
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleNext = () => {
+      if (actions.length <= 1) return;
+      const delayMs = 6000 + Math.floor(Math.random() * 4000);
+      timer = setTimeout(() => {
+        let nextIdx = activeIdx;
+        while (nextIdx === activeIdx) {
+          nextIdx = Math.floor(Math.random() * actions.length);
+        }
+        const next = actions[nextIdx];
+        next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+        current.crossFadeTo(next, 0.65, true);
+        current = next;
+        activeIdx = nextIdx;
+        scheduleNext();
+      }, delayMs);
+    };
+    scheduleNext();
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      mixer.stopAllAction();
+      mixer.uncacheRoot(clonedScene);
+    };
+  }, [animations, clonedScene, mixer]);
 
   // Pre-index morph targets once (zero per-frame allocations) & cull off-frame lower body mesh
   const indexedMorphs = useMemo(() => {
@@ -158,29 +197,6 @@ function AvatarModel({
     return list;
   }, [clonedScene]);
 
-  // Index gesture bones once with their rest rotations for natural talking ademanes
-  const gestureBones = useMemo(() => {
-    const names = [
-      "Spine",
-      "Spine1",
-      "Head",
-      "LeftArm",
-      "LeftForeArm",
-      "LeftHand",
-      "RightArm",
-      "RightForeArm",
-      "RightHand",
-    ] as const;
-    const map: Partial<Record<(typeof names)[number], { bone: THREE.Object3D; rest: THREE.Euler }>> = {};
-    clonedScene.traverse((child) => {
-      if ((names as readonly string[]).includes(child.name)) {
-        const key = child.name as (typeof names)[number];
-        map[key] = { bone: child, rest: child.rotation.clone() };
-      }
-    });
-    return map;
-  }, [clonedScene]);
-
   const smoothRef = useRef({
     jawOpen: 0,
     viseme_aa: 0,
@@ -195,6 +211,7 @@ function AvatarModel({
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
+    mixer.update(dt);
 
     // Subtle idle head movement + global window pointer tracking
     if (groupRef.current) {
@@ -294,67 +311,6 @@ function AvatarModel({
       if (m.eyeBlinkLeft !== -1) inf[m.eyeBlinkLeft] = s.eyeBlinkLeft;
       if (m.eyeBlinkRight !== -1) inf[m.eyeBlinkRight] = s.eyeBlinkRight;
     }
-
-    // Expressive talking gestures (ademanes) synced with voice activity
-    const isSpeakingNow = audioDriven || isTalkingReply;
-    const gAmt = isSpeakingNow ? 0.5 + Math.min(1, s.jawOpen * 1.6) * 0.7 : 0;
-    const dampRot = (
-      entry: { bone: THREE.Object3D; rest: THREE.Euler } | undefined,
-      dx: number,
-      dy: number,
-      dz: number,
-      k = 5.5
-    ) => {
-      if (!entry) return;
-      const f = Math.min(1, dt * k);
-      entry.bone.rotation.x += (entry.rest.x + dx - entry.bone.rotation.x) * f;
-      entry.bone.rotation.y += (entry.rest.y + dy - entry.bone.rotation.y) * f;
-      entry.bone.rotation.z += (entry.rest.z + dz - entry.bone.rotation.z) * f;
-    };
-
-    const breath = Math.sin(t * 1.45) * 0.015;
-    const talkA = Math.sin(t * 2.1) * gAmt;
-    const talkB = Math.sin(t * 1.6 + 1.5) * gAmt;
-
-    dampRot(gestureBones.Spine, breath + 0.018 * gAmt, talkA * 0.035, 0, 5);
-    dampRot(gestureBones.Spine1, breath * 0.7 + 0.024 * gAmt, talkB * 0.04, talkA * 0.02, 5);
-    dampRot(
-      gestureBones.Head,
-      Math.sin(t * 2.9) * 0.045 * gAmt,
-      Math.sin(t * 1.3) * 0.05 * gAmt,
-      Math.sin(t * 1.8) * 0.03 * gAmt,
-      6
-    );
-    dampRot(
-      gestureBones.LeftArm,
-      -0.06 - (0.18 + 0.12 * Math.sin(t * 1.9)) * gAmt,
-      0.05 * talkA,
-      -0.06 - 0.08 * gAmt + talkB * 0.05,
-      5.5
-    );
-    dampRot(
-      gestureBones.LeftForeArm,
-      -0.10 - (0.38 + 0.20 * Math.sin(t * 2.3 + 0.6)) * gAmt,
-      0.10 * talkA,
-      0.06 * talkB,
-      6
-    );
-    dampRot(gestureBones.LeftHand, talkA * 0.14, talkB * 0.10, talkA * 0.10, 7);
-    dampRot(
-      gestureBones.RightArm,
-      -0.05 - (0.14 + 0.12 * Math.sin(t * 1.7 + 2.2)) * gAmt,
-      -0.05 * talkB,
-      0.06 + 0.07 * gAmt - talkA * 0.04,
-      5.5
-    );
-    dampRot(
-      gestureBones.RightForeArm,
-      -0.08 - (0.32 + 0.18 * Math.sin(t * 2.1 + 2.5)) * gAmt,
-      -0.08 * talkB,
-      -0.06 * talkA,
-      6
-    );
-    dampRot(gestureBones.RightHand, -talkB * 0.12, -talkA * 0.08, -talkB * 0.10, 7);
   });
 
   return (
