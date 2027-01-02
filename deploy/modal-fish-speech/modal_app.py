@@ -28,22 +28,30 @@ REF_CONFIG = {
 }
 
 image = (
-    modal.Image.from_registry("zhaochenyang20/sglang-omni:dev")
+    modal.Image.from_registry(
+        "lmsysorg/sglang@sha256:a5e89fd879e37fe08dedf8f764c3a9af54a018350b5e316b73f4dea3942f1850"
+    )
     .env(
         {
             "DEBIAN_FRONTEND": "noninteractive",
             "PYTHONUNBUFFERED": "1",
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+            "FLASHINFER_WORKSPACE_BASE": "/root",
+            "FLASHINFER_JIT_DEBUG": "0",
+            "PATH": "/opt/sglang/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "LD_LIBRARY_PATH": "/opt/sglang/lib/python3.12/site-packages/nvidia/nccl/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64",
         }
     )
     .run_commands(
-        "pip install --no-cache-dir uv && "
-        "uv pip install --system --prerelease=allow 'sglang-omni==0.3.0' 'fastapi[standard]' httpx numpy soundfile huggingface_hub && "
-        "uv pip install --system --no-deps 'descript-audiotools==0.7.2' 'descript-audio-codec==1.0.0' && "
-        "uv pip install --system flatten-dict markdown2 argbind pystoi pyloudnorm julius randomname torch-stoi einops importlib-resources",
+        "apt-get update && apt-get install -y --no-install-recommends sox && rm -rf /var/lib/apt/lists/*",
+        "git clone --depth 1 https://github.com/sgl-project/sglang-omni.git /app/sglang-omni",
+        "/opt/sglang/bin/python3 -c 'import tomllib; print(\"\\n\".join(tomllib.load(open(\"/app/sglang-omni/pyproject.toml\", \"rb\"))[\"tool\"][\"uv\"][\"override-dependencies\"]))' > /tmp/omni-overrides.txt && "
+        "uv pip install --python /opt/sglang/bin/python3 --no-build-isolation --overrides /tmp/omni-overrides.txt -e /app/sglang-omni 'descript-audiotools==0.7.2' 'descript-audio-codec==1.0.0' 'fastapi[standard]' httpx numpy soundfile huggingface_hub && "
+        "uv pip install --python /opt/sglang/bin/python3 --no-deps --reinstall 'flashinfer-python==0.7.7' && "
+        "rm -f /tmp/omni-overrides.txt",
         "mkdir -p /app/checkpoints/s2-pro /app/references/es /app/references/en /app/references/fr",
-        "curl -fsSL 'https://raw.githubusercontent.com/sgl-project/sglang-omni/main/examples/configs/s2pro_tts.yaml' -o /app/s2pro_tts.yaml",
-        "python3 -c \"from huggingface_hub import snapshot_download; snapshot_download('fishaudio/s2-pro', local_dir='/app/checkpoints/s2-pro')\"",
+        "cp /app/sglang-omni/examples/configs/s2pro_tts.yaml /app/s2pro_tts.yaml",
+        "/opt/sglang/bin/python3 -c \"from huggingface_hub import snapshot_download; snapshot_download('fishaudio/s2-pro', local_dir='/app/checkpoints/s2-pro')\"",
         (
             "curl -fsSL 'https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_voice_14s.wav' -o /app/references/es/ref.wav && "
             "curl -fsSL 'https://raw.githubusercontent.com/xvimnt/portfolio_webgl_motion/main/public/sounds/xavi_en_14s.wav' -o /app/references/en/ref.wav && "
@@ -71,7 +79,7 @@ class FishSpeechWorker:
         import urllib.request
 
         cmd = [
-            "sgl-omni",
+            "/opt/sglang/bin/sgl-omni",
             "serve",
             "--model-path",
             "/app/checkpoints/s2-pro",
