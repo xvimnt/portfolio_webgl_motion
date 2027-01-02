@@ -105,10 +105,10 @@ Senior Software Engineer and AI Engineer with 6+ years of experience building Py
   - **Visual realism & character consistency:** Many ControlNet workflows replicated the geometry of the source depth map instead of preserving the character turnaround sheet identity, requiring careful prompt/conditioning tuning.
   - **Cloud & GPU cost control:** Learned firsthand how fast serverless/paid infrastructure costs add up when deploying everything on paid services early on, reinforcing the habit of benchmarking leaner/free-tier alternatives before scaling.
 
-### 2. Job Hunter Automation (`xvimnt/job-hunter-automation`)
-- **What it is:** Automated weekly job-hunting, ATS form-filling, and application-tracking system tailored for AI Engineering internships and roles across platforms like LinkedIn, Indeed, Welcome to the Jungle (WTTJ), Gestmax, and corporate ATS portals.
-- **Stack:** Python, browser automation / session management, SQLite (`applications.db`), Docker, GitHub Actions, tailored cover letter generation, and an analytics dashboard (`dashboard.py`).
-- **Highlights & real results:** Submitted **300+ job applications in 2 weeks** without manually touching a single form, generating a **tailored cover letter** for every posting — directly resulting in **5 technical assessments** and **3 interviews**. Deduplicates seen jobs (`seen_jobs.json`) and manages persistent browser sessions across unified ATS handlers.
+### 2. WeLookForYou (`xvimnt/welookforyou` · `https://welookforyou.pages.dev`)
+- **What it is:** Unified global job-hunting & startup outreach platform combining a **crowdsourced job graph** (`job_postings` global catalog + private `user_job_applications`), dynamic user-defined search profiles & CVs (CDI, CDD, Stage, Alternance, Freelance, custom), founder/recruiter outreach CRM, a Chrome/Brave extension, and a local Playwright desktop runner.
+- **Stack:** Python, FastAPI, Google Cloud Run, Supabase (PostgreSQL + RLS), Next.js 16, React 19, TypeScript, Tailwind CSS, Cloudflare Pages, Docker Hub, GitHub Actions, Playwright.
+- **Highlights & real results:** Submitted **370+ tailored applications** across LinkedIn, Welcome to the Jungle, Greenhouse, Ashby, Lever, SmartRecruiters, Workday, and Teamtailor, enriched **90+ startups & 296+ contacts**, and directly generated **5 technical assessments** and **3 interviews**.
 
 ### 3. Log Anomaly Detector (`xvimnt/log-anomaly`)
 - **What it is:** Production Machine Learning anomaly detection system that monitors application logs across ~19+ services in Sumo Logic, detects traffic, latency, error-signature, and deployment anomalies every 15 minutes, and sends actionable alerts to Microsoft Teams.
@@ -121,12 +121,7 @@ Senior Software Engineer and AI Engineer with 6+ years of experience building Py
 - **Stack:** Next.js, TypeScript, tRPC, Prisma, NextAuth.js, Tailwind CSS, TanStack Table & React Query, OpenAI SDK, Chart.js, React PDF Renderer, Vercel Blob, Zustand, Storybook.
 - **Highlights:** End-to-end type-safe APIs with tRPC + Zod, role-based internal operations management, and automated document/PDF workflows.
 
-### 5. Cold Reach CRM · France Startups (`xvimnt/french-startup-outreach-crm`)
-- **What it is:** Full-stack outreach mini-CRM designed to discover English-speaking tech and AI startups in France, enrich leadership/founder data from the French government registry (`recherche-entreprises.api.gouv.fr`) and Y Combinator, enrich contact emails via Hunter.io, and generate personalized cold-outreach drafts tailored from a CV.
-- **Stack:** Python, FastAPI, Supabase (PostgreSQL + migrations), httpx, Pydantic Settings, Next.js 16, React 19, TypeScript, Tailwind CSS.
-- **Highlights:** Automated French company & founder enrichment pipeline, persistent lead/outreach tracking in Supabase, and CV-grounded personalized outreach generation.
-
-### 6. Interactive 3D AI Portfolio & Live Voice Interview Avatar (`xvimnt/portfolio_webgl_motion` — this portfolio)
+### 5. Interactive 3D AI Portfolio & Live Voice Interview Avatar (`xvimnt/portfolio_webgl_motion` — this portfolio)
 - **What it is:** Real-time interactive 3D portfolio featuring a talking 3D avatar of Javier that visitors can interview hands-free using their webcam and microphone (or via text) in English, Spanish, or French, responding in Javier's own cloned voice with real-time audio-driven lip-sync.
 - **Pipelines & Architecture:**
   - **3D Rendering & Lip-Sync:** Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Three.js / React Three Fiber with a Draco-compressed rigged GLB avatar (`xavi_rigged.glb`), self-hosted Draco WASM decoder, and a persistent Web Audio API `AnalyserNode` driving real-time morph-target visemes (`jawOpen`, `viseme_aa/O/E/U`) and blinking.

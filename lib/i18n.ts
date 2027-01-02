@@ -120,21 +120,6 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
-          id: "job-hunter",
-          title: "Job Hunter Automation",
-          badge: "Automation & Tooling",
-          image: "/images/projects/job-hunter-automation.jpg",
-          problem:
-            "Manually tailoring cover letters and filling repetitive ATS portals wasted hours every week during technical job searches.",
-          solution:
-            "Built a Python automation engine with persistent browser sessions, unified ATS handlers, SQLite tracking, Docker, and tailored cover letter generation.",
-          result:
-            "300+ applications submitted in 2 weeks, directly generating 5 technical assessments and 3 interviews.",
-          stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
-          repoUrl: "https://github.com/xvimnt/job-hunter-automation",
-          liveUrl: "",
-        },
-        {
           id: "mi-real-estate",
           title: "MI Real Estate",
           badge: "Full-Stack SaaS",
@@ -150,19 +135,19 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
-          id: "cold-reach-crm",
-          title: "Cold Reach CRM",
-          badge: "AI Outreach SaaS",
+          id: "welookforyou",
+          title: "WeLookForYou",
+          badge: "Job Graph & Outreach SaaS",
           image: "/images/projects/cold-reach-crm.jpg",
           problem:
-            "Finding English-speaking French startups, enriching founder contacts, and personalizing outreach drafts took hours of manual research.",
+            "Job seekers waste hours juggling startup outreach, repetitive ATS forms, and separate trackers across multiple contract types.",
           solution:
-            "Built a FastAPI + Next.js mini-CRM backed by Supabase that enriches companies via the French government API, YC, and Hunter.io, generating CV-grounded emails.",
+            "Unified monorepo combining a FastAPI + Supabase crowdsourced job graph, Next.js 16 dashboard (Cloudflare Pages), browser extension, and local Playwright desktop runner.",
           result:
-            "Automated startup discovery, founder enrichment, and personalized outreach tracking in a single workspace.",
-          stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
-          repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
-          liveUrl: "https://french-startup-outreach-crm.pages.dev",
+            "370+ tailored applications, 90+ startups & 296+ enriched contacts, dynamic CV profiles (CDI/CDD/Stage/Freelance), and 5 assessments / 3 interviews.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/welookforyou",
+          liveUrl: "https://welookforyou.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
@@ -348,21 +333,6 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
-          id: "job-hunter",
-          title: "Job Hunter Automation",
-          badge: "Automatisation & Outils",
-          image: "/images/projects/job-hunter-automation.jpg",
-          problem:
-            "Personnaliser chaque lettre de motivation et remplir des formulaires ATS répétitifs prenait des heures chaque semaine.",
-          solution:
-            "Moteur Python avec sessions navigateur persistantes, handlers ATS unifiés, suivi SQLite, Docker et génération de lettres ciblées.",
-          result:
-            "300+ candidatures envoyées en 2 semaines, générant 5 tests techniques et 3 entretiens.",
-          stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
-          repoUrl: "https://github.com/xvimnt/job-hunter-automation",
-          liveUrl: "",
-        },
-        {
           id: "mi-real-estate",
           title: "MI Real Estate",
           badge: "SaaS Full-Stack",
@@ -378,19 +348,19 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
-          id: "cold-reach-crm",
-          title: "Cold Reach CRM",
-          badge: "SaaS Prospection IA",
+          id: "welookforyou",
+          title: "WeLookForYou",
+          badge: "Job Graph & Prospection IA",
           image: "/images/projects/cold-reach-crm.jpg",
           problem:
-            "Trouver des startups anglophones en France, enrichir les contacts fondateurs et personnaliser les emails prenait des heures.",
+            "Les candidats perdent des heures entre prospection de startups, formulaires ATS répétitifs et suivi séparé selon le type de contrat.",
           solution:
-            "Mini-CRM FastAPI + Next.js avec Supabase enrichi via l'API publique française, YC et Hunter.io pour générer des emails ciblés à partir du CV.",
+            "Monorepo unifié : API FastAPI + Supabase (job graph collaboratif), dashboard Next.js 16 (Cloudflare Pages), extension navigateur et Desktop Runner Playwright local.",
           result:
-            "Pipeline automatisé de découverte, enrichissement et suivi de prospection dans un seul espace.",
-          stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
-          repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
-          liveUrl: "https://french-startup-outreach-crm.pages.dev",
+            "370+ candidatures ciblées, 90+ startups & 296+ contacts enrichis, profils CV dynamiques (CDI/CDD/Stage/Freelance) et 5 tests / 3 entretiens.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/welookforyou",
+          liveUrl: "https://welookforyou.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
@@ -576,21 +546,6 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
-          id: "job-hunter",
-          title: "Job Hunter Automation",
-          badge: "Automatización",
-          image: "/images/projects/job-hunter-automation.jpg",
-          problem:
-            "Personalizar cartas y llenar portales ATS repetitivos consumía horas cada semana.",
-          solution:
-            "Motor en Python con sesiones persistentes, handlers ATS unificados, SQLite, Docker y generación de cartas a medida.",
-          result:
-            "300+ postulaciones en 2 semanas → 5 pruebas técnicas y 3 entrevistas.",
-          stack: ["Python", "SQLite", "Docker", "GitHub Actions", "Playwright"],
-          repoUrl: "https://github.com/xvimnt/job-hunter-automation",
-          liveUrl: "",
-        },
-        {
           id: "mi-real-estate",
           title: "MI Real Estate",
           badge: "SaaS Full-Stack",
@@ -606,19 +561,19 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
-          id: "cold-reach-crm",
-          title: "Cold Reach CRM",
-          badge: "SaaS Prospección IA",
+          id: "welookforyou",
+          title: "WeLookForYou",
+          badge: "Job Graph y Prospección IA",
           image: "/images/projects/cold-reach-crm.jpg",
           problem:
-            "Encontrar startups angloparlantes en Francia, enriquecer contactos y personalizar correos tomaba horas de investigación manual.",
+            "Los candidatos pierden horas alternando entre prospección de startups, formularios ATS repetitivos y seguimiento separado por tipo de contrato.",
           solution:
-            "Mini-CRM con FastAPI, Next.js y Supabase que enriquece empresas con la API oficial francesa, YC y Hunter.io generando correos desde el CV.",
+            "Monorepo unificado: API FastAPI + Supabase (job graph colaborativo), dashboard Next.js 16 (Cloudflare Pages), extensión de navegador y Desktop Runner local con Playwright.",
           result:
-            "Pipeline automatizado de descubrimiento, enriquecimiento y seguimiento en un solo lugar.",
-          stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
-          repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
-          liveUrl: "https://french-startup-outreach-crm.pages.dev",
+            "370+ candidaturas personalizadas, 90+ startups y 296+ contactos enriquecidos, perfiles de CV dinámicos (CDI/CDD/Stage/Freelance) y 5 pruebas / 3 entrevistas.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/welookforyou",
+          liveUrl: "https://welookforyou.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",

@@ -28,7 +28,7 @@ const SECTION_CAPTIONS: Record<LangCode, Record<SectionId, string>> = {
     "case-log-anomaly":
       "Log Anomaly Detector monitors 19+ microservices every 15 minutes with Isolation Forest and Teams alerts.",
     "case-job-hunter":
-      "Job Hunter Automation sent 300+ tailored applications in 2 weeks, earning 5 assessments and 3 interviews.",
+      "WeLookForYou combines startup outreach and automated job hunting with 370+ tailored applications, 5 assessments, and 3 interviews.",
   },
   fr: {
     welcome:
@@ -38,7 +38,7 @@ const SECTION_CAPTIONS: Record<LangCode, Record<SectionId, string>> = {
     "case-log-anomaly":
       "Log Anomaly Detector surveille 19+ microservices toutes les 15 minutes via Isolation Forest et alertes Teams.",
     "case-job-hunter":
-      "Job Hunter Automation a envoyé 300+ candidatures en 2 semaines, générant 5 tests techniques et 3 entretiens.",
+      "WeLookForYou combine prospection de startups et candidatures automatisées : 370+ envois, 5 tests techniques et 3 entretiens.",
   },
   es: {
     welcome:
@@ -48,7 +48,7 @@ const SECTION_CAPTIONS: Record<LangCode, Record<SectionId, string>> = {
     "case-log-anomaly":
       "Log Anomaly Detector monitorea 19+ microservicios cada 15 min con Isolation Forest y alertas a Teams.",
     "case-job-hunter":
-      "Job Hunter Automation envió 300+ postulaciones en 2 semanas, logrando 5 pruebas técnicas y 3 entrevistas.",
+      "WeLookForYou une prospección de startups y postulaciones automatizadas: 370+ envíos, 5 pruebas técnicas y 3 entrevistas.",
   },
 };
 
