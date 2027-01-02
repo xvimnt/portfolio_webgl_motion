@@ -117,7 +117,7 @@ export const TRANSLATIONS = {
             "370+ tailored applications, 90+ startups & 296+ enriched contacts, dynamic CV profiles (CDI/CDD/Stage/Freelance), and 5 assessments / 3 interviews.",
           stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
           repoUrl: "https://github.com/xvimnt/welookforyou",
-          liveUrl: "https://welookforyou.pages.dev",
+          liveUrl: "https://welookforyou.pages.dev/",
         },
         {
           id: "log-anomaly",
@@ -330,7 +330,7 @@ export const TRANSLATIONS = {
             "370+ candidatures ciblées, 90+ startups & 296+ contacts enrichis, profils CV dynamiques (CDI/CDD/Stage/Freelance) et 5 tests / 3 entretiens.",
           stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
           repoUrl: "https://github.com/xvimnt/welookforyou",
-          liveUrl: "https://welookforyou.pages.dev",
+          liveUrl: "https://welookforyou.pages.dev/",
         },
         {
           id: "log-anomaly",
@@ -543,7 +543,7 @@ export const TRANSLATIONS = {
             "370+ candidaturas personalizadas, 90+ startups y 296+ contactos enriquecidos, perfiles de CV dinámicos (CDI/CDD/Stage/Freelance) y 5 pruebas / 3 entrevistas.",
           stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
           repoUrl: "https://github.com/xvimnt/welookforyou",
-          liveUrl: "https://welookforyou.pages.dev",
+          liveUrl: "https://welookforyou.pages.dev/",
         },
         {
           id: "log-anomaly",
