@@ -162,7 +162,7 @@ export const TRANSLATIONS = {
             "Automated startup discovery, founder enrichment, and personalized outreach tracking in a single workspace.",
           stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
           repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
-          liveUrl: "",
+          liveUrl: "https://french-startup-outreach-crm.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
@@ -390,7 +390,7 @@ export const TRANSLATIONS = {
             "Pipeline automatisé de découverte, enrichissement et suivi de prospection dans un seul espace.",
           stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
           repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
-          liveUrl: "",
+          liveUrl: "https://french-startup-outreach-crm.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
@@ -618,7 +618,7 @@ export const TRANSLATIONS = {
             "Pipeline automatizado de descubrimiento, enriquecimiento y seguimiento en un solo lugar.",
           stack: ["Python", "FastAPI", "Supabase", "Next.js", "TypeScript"],
           repoUrl: "https://github.com/xvimnt/french-startup-outreach-crm",
-          liveUrl: "",
+          liveUrl: "https://french-startup-outreach-crm.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
