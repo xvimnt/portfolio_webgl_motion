@@ -105,6 +105,21 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
+          id: "welookforyou",
+          title: "WeLookForYou",
+          badge: "Job Graph & Outreach SaaS",
+          image: "/images/projects/cold-reach-crm.jpg",
+          problem:
+            "Job seekers waste hours juggling startup outreach, repetitive ATS forms, and separate trackers across multiple contract types.",
+          solution:
+            "Unified monorepo combining a FastAPI + Supabase crowdsourced job graph, Next.js 16 dashboard (Cloudflare Pages), browser extension, and local Playwright desktop runner.",
+          result:
+            "370+ tailored applications, 90+ startups & 296+ enriched contacts, dynamic CV profiles (CDI/CDD/Stage/Freelance), and 5 assessments / 3 interviews.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/welookforyou",
+          liveUrl: "https://welookforyou.pages.dev",
+        },
+        {
           id: "log-anomaly",
           title: "Log Anomaly Detector",
           badge: "ML Observability",
@@ -133,21 +148,6 @@ export const TRANSLATIONS = {
           stack: ["Next.js", "TypeScript", "tRPC", "Prisma", "OpenAI"],
           repoUrl: "https://github.com/xvimnt/MI",
           liveUrl: "",
-        },
-        {
-          id: "welookforyou",
-          title: "WeLookForYou",
-          badge: "Job Graph & Outreach SaaS",
-          image: "/images/projects/cold-reach-crm.jpg",
-          problem:
-            "Job seekers waste hours juggling startup outreach, repetitive ATS forms, and separate trackers across multiple contract types.",
-          solution:
-            "Unified monorepo combining a FastAPI + Supabase crowdsourced job graph, Next.js 16 dashboard (Cloudflare Pages), browser extension, and local Playwright desktop runner.",
-          result:
-            "370+ tailored applications, 90+ startups & 296+ enriched contacts, dynamic CV profiles (CDI/CDD/Stage/Freelance), and 5 assessments / 3 interviews.",
-          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
-          repoUrl: "https://github.com/xvimnt/welookforyou",
-          liveUrl: "https://welookforyou.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
@@ -318,6 +318,21 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
+          id: "welookforyou",
+          title: "WeLookForYou",
+          badge: "Job Graph & Prospection IA",
+          image: "/images/projects/cold-reach-crm.jpg",
+          problem:
+            "Les candidats perdent des heures entre prospection de startups, formulaires ATS répétitifs et suivi séparé selon le type de contrat.",
+          solution:
+            "Monorepo unifié : API FastAPI + Supabase (job graph collaboratif), dashboard Next.js 16 (Cloudflare Pages), extension navigateur et Desktop Runner Playwright local.",
+          result:
+            "370+ candidatures ciblées, 90+ startups & 296+ contacts enrichis, profils CV dynamiques (CDI/CDD/Stage/Freelance) et 5 tests / 3 entretiens.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/welookforyou",
+          liveUrl: "https://welookforyou.pages.dev",
+        },
+        {
           id: "log-anomaly",
           title: "Log Anomaly Detector",
           badge: "Observabilité ML",
@@ -346,21 +361,6 @@ export const TRANSLATIONS = {
           stack: ["Next.js", "TypeScript", "tRPC", "Prisma", "OpenAI"],
           repoUrl: "https://github.com/xvimnt/MI",
           liveUrl: "",
-        },
-        {
-          id: "welookforyou",
-          title: "WeLookForYou",
-          badge: "Job Graph & Prospection IA",
-          image: "/images/projects/cold-reach-crm.jpg",
-          problem:
-            "Les candidats perdent des heures entre prospection de startups, formulaires ATS répétitifs et suivi séparé selon le type de contrat.",
-          solution:
-            "Monorepo unifié : API FastAPI + Supabase (job graph collaboratif), dashboard Next.js 16 (Cloudflare Pages), extension navigateur et Desktop Runner Playwright local.",
-          result:
-            "370+ candidatures ciblées, 90+ startups & 296+ contacts enrichis, profils CV dynamiques (CDI/CDD/Stage/Freelance) et 5 tests / 3 entretiens.",
-          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
-          repoUrl: "https://github.com/xvimnt/welookforyou",
-          liveUrl: "https://welookforyou.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
@@ -531,6 +531,21 @@ export const TRANSLATIONS = {
           liveUrl: "",
         },
         {
+          id: "welookforyou",
+          title: "WeLookForYou",
+          badge: "Job Graph y Prospección IA",
+          image: "/images/projects/cold-reach-crm.jpg",
+          problem:
+            "Los candidatos pierden horas alternando entre prospección de startups, formularios ATS repetitivos y seguimiento separado por tipo de contrato.",
+          solution:
+            "Monorepo unificado: API FastAPI + Supabase (job graph colaborativo), dashboard Next.js 16 (Cloudflare Pages), extensión de navegador y Desktop Runner local con Playwright.",
+          result:
+            "370+ candidaturas personalizadas, 90+ startups y 296+ contactos enriquecidos, perfiles de CV dinámicos (CDI/CDD/Stage/Freelance) y 5 pruebas / 3 entrevistas.",
+          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
+          repoUrl: "https://github.com/xvimnt/welookforyou",
+          liveUrl: "https://welookforyou.pages.dev",
+        },
+        {
           id: "log-anomaly",
           title: "Log Anomaly Detector",
           badge: "Observabilidad ML",
@@ -559,21 +574,6 @@ export const TRANSLATIONS = {
           stack: ["Next.js", "TypeScript", "tRPC", "Prisma", "OpenAI"],
           repoUrl: "https://github.com/xvimnt/MI",
           liveUrl: "",
-        },
-        {
-          id: "welookforyou",
-          title: "WeLookForYou",
-          badge: "Job Graph y Prospección IA",
-          image: "/images/projects/cold-reach-crm.jpg",
-          problem:
-            "Los candidatos pierden horas alternando entre prospección de startups, formularios ATS repetitivos y seguimiento separado por tipo de contrato.",
-          solution:
-            "Monorepo unificado: API FastAPI + Supabase (job graph colaborativo), dashboard Next.js 16 (Cloudflare Pages), extensión de navegador y Desktop Runner local con Playwright.",
-          result:
-            "370+ candidaturas personalizadas, 90+ startups y 296+ contactos enriquecidos, perfiles de CV dinámicos (CDI/CDD/Stage/Freelance) y 5 pruebas / 3 entrevistas.",
-          stack: ["Python", "FastAPI", "Supabase", "Next.js", "Playwright", "Cloudflare"],
-          repoUrl: "https://github.com/xvimnt/welookforyou",
-          liveUrl: "https://welookforyou.pages.dev",
         },
         {
           id: "interactive-3d-portfolio",
